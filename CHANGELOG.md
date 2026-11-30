@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.5.1 — 2026-11-30
+
+- Check for new results cheaply and update the site in one command
+- Refresh results through 2026-11-29: 89663 singles, 20 competitions checked
+
 ## 1.5.0 — 2026-11-26
 
 - Show how far each athlete moved since the previous ranking list
