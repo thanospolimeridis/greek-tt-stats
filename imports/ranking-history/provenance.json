@@ -17166,7 +17166,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer_ranking.php?customer=24"
       },
-      "retrieved_at": "2026-11-26T20:41:41+00:00",
+      "retrieved_at": "2026-11-30T15:18:32+00:00",
       "sha256": "749e857f208a32d12be920c1414ad2d6e0a71a173ca52e03e16df8d334ac0cbf",
       "status": 200
     },
@@ -17625,7 +17625,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/robots.txt"
       },
-      "retrieved_at": "2026-11-26T20:41:38+00:00",
+      "retrieved_at": "2026-11-30T15:18:31+00:00",
       "sha256": "8fa3036c68bfcbd32365f6225d24333264093b7cd38d306e106b4dbdc934fd5b",
       "status": 200
     },
