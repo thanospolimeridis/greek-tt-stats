@@ -59,7 +59,19 @@ python3 scripts/refresh.py run          # one cycle through yesterday, staged on
 python3 scripts/refresh.py rehearse     # a whole cycle offline in a scratch folder; changes nothing
 ```
 
-Run it from the main checkout (the raw cache lives in its Git-ignored `capture/` folder), at `origin/develop` with a clean working tree. It never publishes: the public site changes only with a release. See [Refresh cycles](docs/BATCH_IMPORT.md#refresh-cycles) for what a refresh may change, what stops it for review and how to resume.
+A cycle that finds nothing new writes nothing: when no result, table, listing or ranking differs from what is published, the plan is put back and the cycle is dropped. A league where nothing was played costs only its own few pages, because every match sheet under an unchanged fixture list is carried forward.
+
+Run it from a checkout at `origin/develop` with a clean working tree. The raw cache lives in the Git-ignored `capture/` folder of the main checkout, and a worktree of it uses that folder. The refresh never publishes: the public site changes only with a release.
+
+To go from "is anything new?" to an updated site in one command:
+
+```sh
+python3 scripts/update_site.py            # check; if anything is new, refresh and stage it on develop
+python3 scripts/update_site.py --publish  # ... and publish it as a patch release
+python3 scripts/update_site.py --deep     # the slower pass: every match sheet and the latest rankings again
+```
+
+It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person stops it with exit status 2: a result the source changed, a rejected ranking list, a failed check, or (with `--deep`) a ranking list the source revised after it was imported. See [Refresh cycles](docs/BATCH_IMPORT.md#refresh-cycles) for what a refresh may change, what stops it for review and how to resume.
 
 The archive itself was built from a frozen queue of every eligible competition, in resumable batches:
 
@@ -160,7 +172,8 @@ PUBLISH=1 git push --force origin 'vX.Y.Z^{commit}:main'
 | `scripts/batch_import.py` | Season-balanced queue, event checkpoints and validated staged exports |
 | `scripts/validate_batch.py` | Baseline preservation, coverage reconciliation and source-cache audit |
 | `scripts/release_batch.py` | Consistent checkpoint snapshots, offline release audits and promotion |
-| `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop` |
+| `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop`; writes nothing when nothing is new |
+| `scripts/update_site.py` | One command from check to site: a refresh cycle and, with `--publish`, its patch release and deploy check |
 | `scripts/continue_archive.py` | Unattended supervisor for a large archive queue; stages each validated batch on `develop` |
 | `data/import-plan.json` | Frozen remaining competition queue and deferred listings |
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |

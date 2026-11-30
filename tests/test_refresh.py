@@ -3,6 +3,7 @@ import copy
 import csv
 import datetime as dt
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -278,7 +279,7 @@ class Source:
     def put(self, path, body, form=None):
         return store(self.cache, path, body, form, self.when)
 
-    def league(self, event, group, fixtures, table, sheets):
+    def league(self, event, group, fixtures, table, sheets, detail=True):
         """fixtures: [(game, 'yy-mm-dd', score)]; sheets: {game: (row id, home wins)} to write this time."""
         link = f'{BASE}/tournament_groups_league.php?event={event}&customer=24'
         self.put(f'/customer/24/event/{event}', f"<a onclick=\"loadQueryResults('{link}')\">League</a>")
@@ -289,7 +290,7 @@ class Source:
         rows = ''.join(f'<tr id="game-{game}"><td>1</td><td>{day} / 12:00</td><td>1</td><td>Club A - Club B</td><td></td><td>{score}</td></tr>'
                        for game, day, score in fixtures)
         self.put(f'/tournament_groups_league.php?group={group}&customer=24', f'<table class="scheduleTable">{rows}</table>')
-        if fixtures:
+        if fixtures and detail:
             first = fixtures[0][0]
             self.put(f'/game-team.php?game={first}&customer=24', f'<a href="/admin/ajax/team_games.php?game={first}">sheet</a>')
         for game, (row, home_wins) in sheets.items():
@@ -325,12 +326,13 @@ class RefreshCycleTests(unittest.TestCase):
         refresh.refresh_standings(cycle, plan, folder=self.standings)
         return plan, seeded, summary
 
-    def first_cycle(self):
+    TABLE = [(1, 'Club A - Club A', 1, 0, 0, 3), (2, 'Club B - Club B', 0, 1, 0, 1)]
+
+    def first_cycle(self, fixtures=(('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0')), sheets=None):
         """20 November: the open league has played one of its two fixtures; the past league is complete."""
         cycle = self.cycle('2026-11-20')
         source = Source(cycle.cache, '2026-11-20T07:00:00+00:00')
-        source.league('1', '77', [('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0')],
-                      [(1, 'Club A - Club A', 1, 0, 0, 3), (2, 'Club B - Club B', 0, 1, 0, 1)], {'101': ('1001', True)})
+        source.league('1', '77', list(fixtures), self.TABLE, sheets or {'101': ('1001', True)})
         source.league('2', '88', [('201', '26-01-10', '1-0')],
                       [(1, 'Club A - Club A', 1, 0, 0, 3), (2, 'Club B - Club B', 0, 1, 0, 1)], {'201': ('2001', True)})
         listing = Importer(Client(cycle.cache, offline=True))
@@ -365,6 +367,9 @@ class RefreshCycleTests(unittest.TestCase):
         plan, seeded, summary = self.run_cycle(cycle)
         self.assertEqual([(i['event'], i['scope'], i['recheck']) for i in plan['queue']], [('1', 'available_results', True)])
         self.assertEqual(seeded, 1)  # the sheet behind the published fixture was not requested again
+        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 1, 'quiet': {}, 'tables': ['1']})
+        self.assertEqual(refresh.whats_new(cycle, plan, ['2026-10-30']),
+                         ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)', 'official ranking of 2026-10-30'])
         key = refresh.sheet_key('101')
         self.assertEqual((cycle.cache/f'{key}.json').read_text(), (first.cache/f'{key}.json').read_text())
         after = {kind: rows(self.published, kind) for kind in before}
@@ -419,6 +424,7 @@ class RefreshCycleTests(unittest.TestCase):
         source.league('1', '77', [('101', '26-11-14', '1-0')], [(1, 'Club A - Club A', 1, 0, 0, 3), (2, 'Club B - Club B', 0, 1, 0, 1)], {})
         plan, _, _ = self.run_cycle(cycle)
         self.assertEqual(plan['catalog_changes'], {'added': ['3'], 'changed': [{'event': '1', 'field': 'end_date', 'from': '2027-02-28', 'to': '2027-03-07'}]})
+        self.assertEqual(refresh.whats_new(cycle, plan), ['1 new listing(s)', '1 changed listing field(s)'])
         self.assertEqual([d['event'] for d in plan['deferred']], ['3'])
         events = rows(self.published, 'events')
         self.assertEqual((events['ttscore-1']['end_date'], events['ttscore-3']['name']), ('2027-03-07', 'New Cup'))
@@ -428,6 +434,67 @@ class RefreshCycleTests(unittest.TestCase):
         with self.assertRaisesRegex(DataError, r'1 archived competition\(s\) are no longer in the public listing, first ttscore-3'):
             refresh.prepare(gone, offline=True)
         self.assertFalse((gone.base).exists())
+
+    def test_a_league_with_nothing_new_costs_no_sheet_and_leaves_no_trace(self):
+        # 103 was played, but its sheet disagrees with the listed score, so the fixture is not published.
+        played = (('101', '26-11-14', '1-0'), ('103', '26-11-15', '1-0'), ('102', '26-11-21', '0-0'))
+        first, _ = self.first_cycle(played, {'101': ('1001', True), '103': ('1003', False)})
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-201'])
+        published = {p.name: p.read_bytes() for p in self.published.iterdir()}
+        plan_before = (self.root/'plan.json').read_bytes()
+        # A week later the league shows exactly the same pages. The cycle's cache holds no sheet and no sheet page.
+        cycle = self.cycle('2026-11-27')
+        Source(cycle.cache, '2026-11-27T07:00:00+00:00').league('1', '77', list(played), self.TABLE, {}, detail=False)
+        plan = refresh.prepare(cycle, offline=True)
+        self.assertNotEqual((self.root/'plan.json').read_bytes(), plan_before)
+        seeded = refresh.collect(cycle, plan, offline=True)
+        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 0, 'tables': [],
+                                       'quiet': {'101': True, '103': True, '102': True}})
+        self.assertEqual(seeded, 3)  # both sheets, published or not, and the page that shows they are public
+        for key in (refresh.sheet_key('101'), refresh.sheet_key('103'), refresh.detail_key('101')):
+            self.assertEqual((cycle.cache/f'{key}.json').read_text(), (first.cache/f'{key}.json').read_text())
+        self.assertEqual(refresh.whats_new(cycle, plan), [])
+        refresh.abandon(cycle, {'requests': 9, 'result': 'nothing new'})
+        self.assertFalse(cycle.folder.exists())
+        self.assertEqual((self.root/'plan.json').read_bytes(), plan_before)
+        self.assertEqual({p.name: p.read_bytes() for p in self.published.iterdir()}, published)
+        self.assertEqual(json.loads((self.root/'cycles'/'checks.log').read_text()),
+                         {'as_of': '2026-11-27', 'checked_at': '2026-11-27T06:00:00+00:00', 'requests': 9, 'result': 'nothing new'})
+        # The next real cycle is unaffected: it starts from the same published archive.
+        later = self.second_cycle(fixtures=(('101', '26-11-14', '1-0'), ('103', '26-11-15', '1-0'), ('102', '26-11-21', '0-1')), as_of='2026-11-28')
+        Source(later.cache, '2026-11-28T07:00:00+00:00').put('/admin/ajax/team_games.php?game=103&customer=24', sheet('103', '1003', False))
+        plan, seeded, _ = self.run_cycle(later)
+        self.assertEqual(seeded, 1)  # under a changed list only the published sheet is carried; 103 was read again
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-102', 'ttscore-game-201'])
+
+    def test_a_league_that_finished_counts_as_news_even_without_new_results(self):
+        cycle = type('C', (), {'found': None})()
+        cycle.base = cycle.staged = self.published
+        self.first_cycle()
+        self.assertEqual(refresh.whats_new(cycle, {'queue': [{'event': '1', 'recheck': True}], 'catalog_changes': {}}),
+                         ['1 competition(s) finished'])
+        self.assertEqual(refresh.whats_new(cycle, {'queue': [{'event': '1', 'recheck': True, **OPEN}]}), [])
+
+    def test_new_ranking_dates_are_the_ones_on_offer_that_are_not_held(self):
+        cycle = self.cycle('2026-11-27')
+        history = self.published/'ranking-history'
+        history.mkdir(parents=True)
+        (self.published/'provenance.json').write_text(json.dumps({'coverage': {'rankings': [{'category': 'Women', 'date': '2026-10-01'}]}}))
+        selector = ('<select name="agecategoryid"><option value="15">Men</option><option value="10">Women</option></select>'
+                    '<select name="select-date"><option value="0">2026-10-30 Latest</option><option value="2026-10-01">2026-10-01</option>'
+                    '<option value="2026-08-01">2026-08-01</option></select>')
+        store(cycle.folder/'rankings-cache', '/robots.txt', 'User-agent: *\nAllow: /\n')
+        store(cycle.folder/'rankings-cache', '/customer_ranking.php?customer=24', selector)
+        form = lambda category: {'request': {'form': {'agecategoryid': category, 'select-date': '0'}}}  # noqa: E731
+        def hold(*snapshots):
+            (history/'provenance.json').write_text(json.dumps({'requests': {'a': form('15'), 'b': form('10'), 'c': {'request': {'form': None}}},
+                                                               'coverage': {'rankings': [{'category': c, 'date': d} for c, d in snapshots]}}))
+            return refresh.new_ranking_dates(cycle, offline=True)
+        self.assertEqual(hold(('Men', '2026-10-01')), ['2026-10-30'])  # Women's 1 October list is in the collector's own bundle
+        self.assertEqual(hold(('Men', '2026-10-01'), ('Men', '2026-10-30')), ['2026-10-30'])  # Women still lack it
+        self.assertEqual(hold(('Men', '2026-10-30'), ('Women', '2026-10-30')), [])
+        (history/'provenance.json').unlink()
+        self.assertEqual(refresh.new_ranking_dates(cycle, offline=True), [])
 
     def test_a_cycle_cannot_reach_back_before_the_last_check(self):
         self.first_cycle()
@@ -514,6 +581,26 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(calls, [porcelain])  # nothing was added, committed or pushed
         with self.git({}), patch.object(refresh, 'say', lambda text: None):
             self.assertIsNone(refresh.stage(cycle, summary))
+
+    def test_a_worktree_uses_the_capture_folder_of_its_main_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, tree = Path(tmp).resolve()/'main', Path(tmp).resolve()/'tree'
+            quiet = ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid']
+            main.mkdir()
+            subprocess.run(['git', 'init', '-q'], cwd=main, check=True)
+            (main/'README.md').write_text('x\n')
+            subprocess.run(['git', *quiet, 'add', '.'], cwd=main, check=True)
+            subprocess.run(['git', *quiet, 'commit', '-q', '-m', 'start'], cwd=main, check=True)
+            subprocess.run(['git', 'worktree', 'add', '-q', str(tree)], cwd=main, check=True)
+            with patch.object(refresh, 'ROOT', tree), patch.dict(os.environ, {}, clear=False):
+                os.environ.pop('GREEK_TT_CAPTURE', None)
+                self.assertEqual(refresh.capture_root(), tree/'capture')  # no shared folder yet: its own
+                (main/'capture').mkdir()
+                self.assertEqual(refresh.capture_root(), main/'capture')
+                (tree/'capture').mkdir()
+                self.assertEqual(refresh.capture_root(), tree/'capture')  # its own folder wins when it has one
+                os.environ['GREEK_TT_CAPTURE'] = str(main/'elsewhere')
+                self.assertEqual(refresh.capture_root(), main/'elsewhere')
 
     def test_the_refresh_is_outside_the_adapter_fingerprint(self):
         source = (Path(refresh.__file__).parent/'batch_import.py').read_text()

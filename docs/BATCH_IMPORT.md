@@ -114,10 +114,11 @@ One cycle, in order:
 
 1. **Listing.** The public catalog is read again. New competitions are added and changed listing fields (dates, names) are taken over; both are recorded in the plan as `catalog_changes`. A competition that is no longer listed stops the refresh for review.
 2. **Plan.** `data/import-plan.json` is replaced by a refresh plan (`kind: refresh`, `schema_version: 3`) that records the hash of the plan before it. It queues competitions that were open at their last check and ones never checked that have started. One that has finished since gets a complete check in place of its partial snapshot. Competitions already checked as finished are never queued again, and an undated listing from an earlier season is left alone. Listings that have not started are deferred.
-3. **Results.** The queue is collected by `batch_import.py` into the cycle's own cache folder, `capture/refresh/<cutoff>/cache`. The first cache, `capture/ttscore`, and the caches of earlier cycles are never written to, so a page fetched again does not overwrite the response that earlier results cite.
-4. **Audit and replay.** The release helper runs as for any batch, with every cache folder listed. It replays the cycle's competitions offline and requires byte-identical CSVs and provenance. The listing step is replayed from the cycle cache as well.
-5. **Rankings and standings.** New official ranking snapshots are added to `imports/ranking-history/`. The standings of the leagues the cycle checked are read again from the pages it already fetched (`import_standings.py --update`), so tables and fixtures show the same day and no extra requests are made.
-6. **Staging.** The site is rebuilt twice for the determinism check, both test suites run, and the changed inputs are committed and pushed to `develop` as `HEAD:develop`. The cycle then waits for the validation workflow. Nothing is published; that is a release (README, "Releases and versions").
+3. **Results.** The pages of every open league are read first (see [Fewer requests](#fewer-requests)). The queue is then collected by `batch_import.py` into the cycle's own cache folder, `capture/refresh/<cutoff>/cache`. The first cache, `capture/ttscore`, and the caches of earlier cycles are never written to, so a page fetched again does not overwrite the response that earlier results cite.
+4. **Anything new?** The collected tables are compared with the archive the cycle started from, row by row. If no result, athlete, club or listing differs, no league table changed, no competition finished and the source offers no new ranking date, the cycle ends here: the plan file is put back, the cycle folder is removed and one line is added to `capture/refresh/checks.log`. Nothing is committed. `--always` stages such a cycle anyway.
+5. **Audit and replay.** The release helper runs as for any batch, with every cache folder listed. It replays the cycle's competitions offline and requires byte-identical CSVs and provenance. The listing step is replayed from the cycle cache as well.
+6. **Rankings and standings.** New official ranking snapshots are added to `imports/ranking-history/`. The standings of the leagues the cycle checked are read again from the pages it already fetched (`import_standings.py --update`), so tables and fixtures show the same day and no extra requests are made.
+7. **Staging.** The site is rebuilt twice for the determinism check, both test suites run, and the changed inputs are committed and pushed to `develop` as `HEAD:develop`. The cycle then waits for the validation workflow. Nothing is published; that is a release (README, "Releases and versions").
 
 The default cutoff is yesterday in Athens. Results entered during a match day can still be incomplete at the source, and a half-entered team fixture can look like a finished one.
 
@@ -133,7 +134,18 @@ If the source has changed a published result, or no longer shows one, the collec
 
 ### Fewer requests
 
-A competition checked again asks for the sheet of every fixture. The sheets behind fixtures the archive already publishes are copied into the cycle's cache with their original retrieval record, so a weekly refresh costs the listing pages plus the new fixtures. A correction the source makes later to an old sheet is not seen this way; `--recheck-sheets` fetches every sheet again. A fixture whose listed score no longer matches its carried-forward sheet fails the usual cross-check, its published rows drop out of the worker's result, and the refresh stops as described above.
+A competition checked again asks for the sheet of every fixture. Before the collector runs, the refresh reads each open league's own pages (its categories, each category's table and each group's fixture list) and compares them with the responses the archive publishes for the same requests. Two kinds of sheet are then copied into the cycle's cache with their original retrieval record:
+
+- the sheets behind fixtures the archive already publishes;
+- every sheet the archive has cited for a game on a fixture list that is byte for byte unchanged, whether or not its fixture was published. On such a list no fixture was added, played, rescheduled or corrected. When none of a league's lists changed, the page that shows its sheets are public is carried forward too, so that league makes no request beyond its own pages.
+
+A refresh therefore costs the listing, the pages of the open leagues and the sheets of new fixtures. A correction the source makes later to an old sheet, without touching the fixture list, is not seen this way; `--recheck-sheets` fetches every sheet again, and `update_site.py --deep` runs the cycle that way. A fixture whose listed score no longer matches its carried-forward sheet fails the usual cross-check, its published rows drop out of the worker's result, and the refresh stops as described above.
+
+### One command
+
+`scripts/update_site.py` wraps a cycle for unattended use. It allows one run at a time (`capture/update.lock`), finishes an interrupted cycle before starting a new one, and ends with a one-line JSON summary. With `--publish` it runs from the checkout of `develop`, cuts a patch release with `scripts/release.py`, pushes it, waits for the deploy workflow and checks that the public `version.json` reports the new version. It does not publish when `develop` already held unreleased commits before the run: those wait for a deliberate release, and the refresh waits with them. `--deep` reads every match sheet again and then compares the newest ranking list of each category with the published rows; a revised list is reported for review and taken over with `import_rankings.py --replace`.
+
+Exit status 0 means the site is up to date, 2 that the run stopped for review, 3 that it could not run.
 
 ### Resuming and disk use
 
