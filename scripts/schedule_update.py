@@ -69,6 +69,23 @@ def job(checkout, python, capture, weekday=1, hour=7, minute=30):
     }
 
 
+def make_ready(checkout, python):
+    """Bring the develop checkout up to date and confirm its update script accepts what the job passes.
+
+    The job names its options once, at install time. A checkout that is behind would
+    run an older script that rejects them, and an unattended run would fail unseen.
+    Returns a reason when the checkout is not ready, else None.
+    """
+    for command in (['git', 'fetch', '--quiet', 'origin', BRANCH], ['git', 'merge', '--quiet', '--ff-only', f'origin/{BRANCH}']):
+        done = subprocess.run(command, cwd=checkout, text=True, capture_output=True)
+        if done.returncode:
+            return f"{' '.join(command)} failed in {checkout}: {done.stderr.strip()}"
+    usage = subprocess.run([str(python), str(Path(checkout)/'scripts'/'update_site.py'), '--help'], cwd=checkout, text=True, capture_output=True)
+    if usage.returncode or not all(option in usage.stdout for option in ('--publish', '--notify')):
+        return f'the update script in {checkout} does not accept --publish --notify; {BRANCH} needs the current scripts first'
+    return None
+
+
 def launchctl(*args):
     return subprocess.run(['launchctl', *args], text=True, capture_output=True)
 
@@ -105,6 +122,9 @@ def main():
         if args.command == 'show':
             sys.stdout.write(plistlib.dumps(definition).decode())
             return
+        problem = make_ready(checkout, sys.executable)
+        if problem:
+            raise SystemExit(f'Not installed: {problem}')
         target.parent.mkdir(parents=True, exist_ok=True)
         launchctl('bootout', f'{domain()}/{LABEL}')  # an earlier copy, if there is one
         target.write_bytes(plistlib.dumps(definition))

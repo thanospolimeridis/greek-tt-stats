@@ -31,6 +31,20 @@ class JobTests(unittest.TestCase):
         self.assertEqual(schedule_update.develop_checkout(listing), Path('/repo/.claude/worktrees/versioning'))
         self.assertIsNone(schedule_update.develop_checkout('worktree /repo\nHEAD aaa\nbranch refs/heads/main\n'))
 
+    def test_install_refuses_a_checkout_whose_script_does_not_know_the_job_options(self):
+        from unittest.mock import patch
+        answers = {'--help': (0, 'usage: update_site.py [-h] [--publish] [--deep]')}
+
+        def run(command, **kwargs):
+            code, out = answers.get(command[-1], (0, ''))
+            return type('Done', (), {'returncode': code, 'stdout': out, 'stderr': 'not a fast-forward'})()
+        with patch.object(schedule_update.subprocess, 'run', run):
+            self.assertIn('does not accept --publish --notify', schedule_update.make_ready('/repo/develop', 'python3'))
+            answers['--help'] = (0, 'usage: update_site.py [-h] [--publish] [--deep] [--as-of AS_OF] [--notify]')
+            self.assertIsNone(schedule_update.make_ready('/repo/develop', 'python3'))
+            answers[f'origin/{schedule_update.BRANCH}'] = (1, '')
+            self.assertIn('not a fast-forward', schedule_update.make_ready('/repo/develop', 'python3'))
+
     def test_the_last_runs_are_read_from_the_run_log(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:

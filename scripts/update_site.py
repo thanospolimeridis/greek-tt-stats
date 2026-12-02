@@ -9,6 +9,8 @@
 One run does this, and stops at the first step that has nothing to do:
 
 1. Only one run at a time; a cycle that was interrupted earlier is finished first.
+   In the checkout of develop the run first brings the checkout up to date, and
+   starts again if that changed the scripts, so it always runs the current ones.
 2. One refresh cycle (scripts/refresh.py). When the source shows nothing new, nothing
    is written and the run ends.
 3. With --publish, the refresh is published as a patch release, but only when develop
@@ -56,6 +58,13 @@ class Stop(Exception):
     def __init__(self, code, message, summary=None):
         super().__init__(message)
         self.code, self.summary = code, summary or {}
+
+
+class Restart(Exception):
+    """The checkout received newer scripts: the run starts again so that it uses them."""
+
+
+RESTARTED = 'GREEK_TT_UPDATE_RESTARTED'
 
 
 @contextlib.contextmanager
@@ -217,7 +226,11 @@ def update(args):
     if args.publish and branch != RELEASE_BRANCH:
         raise Stop(3, f'Publishing runs from the checkout of {RELEASE_BRANCH}; this one is on {branch or "no branch"}')
     if branch == RELEASE_BRANCH:
+        before = refresh.git('rev-parse', 'HEAD')
         refresh.git('merge', '--ff-only', f'origin/{RELEASE_BRANCH}')
+        # This process loaded the scripts as they were; what was just merged may have changed them.
+        if refresh.git('rev-parse', 'HEAD') != before and not os.environ.get(RESTARTED):
+            raise Restart
     waiting = int(refresh.git('rev-list', '--count', f'origin/main..origin/{RELEASE_BRANCH}'))
     resumed = unfinished(refresh.CYCLES)
     as_of = resumed or args.as_of or refresh.yesterday()
@@ -265,6 +278,10 @@ def main():
     try:
         with single_run(refresh.CAPTURE/'update.lock'):
             summary = update(args)
+    except Restart:
+        refresh.say('The checkout was brought up to date; starting again with the current scripts.')
+        sys.stdout.flush()
+        os.execve(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]], {**os.environ, RESTARTED: '1'})
     except Stop as stop:
         # What was done before the stop stays in the summary, e.g. a refresh that was staged.
         summary, code = {**stop.summary, 'done': stop.summary.get('status'), 'status': 'stopped' if stop.code == 2 else 'not_run',

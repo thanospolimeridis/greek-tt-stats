@@ -73,6 +73,24 @@ class RunTests(unittest.TestCase):
         self.assertEqual((summary['status'], len(cycles)), ('staged', 1))  # staging alone works from any checkout at origin/develop
         self.assertNotIn(('merge', '--ff-only', 'origin/develop'), calls)
 
+    def test_newer_scripts_pulled_into_the_checkout_restart_the_run_once(self):
+        heads = iter(['aaa', 'bbb', 'bbb', 'bbb'])
+
+        def git(*command):
+            if command == ('rev-parse', 'HEAD'):
+                return next(heads)
+            return {('branch', '--show-current'): 'develop', ('rev-list', '--count', 'origin/main..origin/develop'): '0'}.get(command, '')
+        ran = []
+        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', lambda ns: ran.append(ns) or self.QUIET), \
+                patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'unfinished', lambda cycles: None), \
+                patch.object(update_site, 'checked_through', lambda: '2026-11-22'), patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(update_site.RESTARTED, None)
+            with self.assertRaises(update_site.Restart):  # the merge moved HEAD from aaa to bbb
+                update_site.update(options())
+            self.assertEqual(ran, [])  # nothing was started with the scripts as they were
+            os.environ[update_site.RESTARTED] = '1'
+            self.assertEqual(update_site.update(options())['status'], 'nothing_new')  # the restarted run goes on
+
     def test_an_interrupted_cycle_is_finished_before_a_new_one(self):
         _, cycles, _, _ = self.run_update(options(), result=self.STAGED, unfinished='2026-11-27')
         self.assertEqual(cycles[0].as_of, '2026-11-27')
