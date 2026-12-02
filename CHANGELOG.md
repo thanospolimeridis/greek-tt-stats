@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.5.2 — 2026-12-02
+
+- Let the weekly update run and report without anyone starting it
+- Make sure an unattended update always runs the current scripts
+
 ## 1.5.1 — 2026-11-30
 
 - Check for new results cheaply and update the site in one command
