@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.5.3 — 2026-12-02
+
+- Name the capture folder in full when it lies outside the checkout
+
 ## 1.5.2 — 2026-12-02
 
 - Let the weekly update run and report without anyone starting it
