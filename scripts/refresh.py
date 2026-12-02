@@ -98,6 +98,17 @@ def say(text):
     print(text, flush=True)
 
 
+def shown(path):
+    """A path as messages name it: from the checkout when it is inside it, else in full.
+
+    The capture folder of a worktree belongs to its main checkout, outside the worktree.
+    """
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
+
+
 def copy_bundle(source, target):
     target.mkdir(parents=True, exist_ok=True)
     for name in BUNDLE:
@@ -632,7 +643,7 @@ def run(args):
         return {'result': 'already_staged', 'as_of': cycle.as_of}
     if not args.no_stage:
         check_checkout(resuming)
-    say(f"{'Resuming' if resuming else 'Starting'} the refresh through {cycle.as_of} in {cycle.folder.relative_to(ROOT)}")
+    say(f"{'Resuming' if resuming else 'Starting'} the refresh through {cycle.as_of} in {shown(cycle.folder)}")
     plan = prepare(cycle, args.offline)
     say(describe(plan))
     collect(cycle, plan, offline=args.offline, recheck_sheets=args.recheck_sheets,
@@ -709,7 +720,7 @@ def rehearse(args):
     copy_bundle(published, cycle.destination)
     shutil.copyfile(ROOT/'README.md', cycle.readme)
     shutil.copyfile(ROOT/'data'/'import-plan.json', cycle.plan_path)
-    say(f'Rehearsing a refresh through {as_of} in {folder.relative_to(ROOT)}, offline.')
+    say(f'Rehearsing a refresh through {as_of} in {shown(folder)}, offline.')
     link_latest(cycle)
     plan = prepare(cycle, offline=True)
     say(describe(plan))
@@ -718,7 +729,7 @@ def rehearse(args):
     different = [name for name in BUNDLE[:-1] if (published/name).read_bytes() != (cycle.destination/name).read_bytes()]
     say(f"  Audited and replayed {summary['checked']} competition(s) offline.")
     if different:
-        raise DataError(f"The rehearsal changed {', '.join(different)}; compare {cycle.destination.relative_to(ROOT)} with imports/")
+        raise DataError(f"The rehearsal changed {', '.join(different)}; compare {shown(cycle.destination)} with imports/")
     shutil.rmtree(folder)
     say('Rehearsal passed: all seven tables are byte for byte the published ones.')
 

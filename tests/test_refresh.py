@@ -602,6 +602,11 @@ class StagingTests(unittest.TestCase):
                 os.environ['GREEK_TT_CAPTURE'] = str(main/'elsewhere')
                 self.assertEqual(refresh.capture_root(), main/'elsewhere')
 
+    def test_messages_can_name_a_capture_folder_outside_the_checkout(self):
+        with patch.object(refresh, 'ROOT', Path('/repo/worktree')):
+            self.assertEqual(refresh.shown(Path('/repo/worktree/capture/refresh/2026-12-01')), Path('capture/refresh/2026-12-01'))
+            self.assertEqual(refresh.shown(Path('/repo/capture/refresh/2026-12-01')), Path('/repo/capture/refresh/2026-12-01'))
+
     def test_the_refresh_is_outside_the_adapter_fingerprint(self):
         source = (Path(refresh.__file__).parent/'batch_import.py').read_text()
         self.assertNotIn('refresh.py', source.split('def adapter_hash')[1].split('def ')[0])
