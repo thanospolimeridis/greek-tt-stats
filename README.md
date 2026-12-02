@@ -71,7 +71,18 @@ python3 scripts/update_site.py --publish  # ... and publish it as a patch releas
 python3 scripts/update_site.py --deep     # the slower pass: every match sheet and the latest rankings again
 ```
 
-It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person stops it with exit status 2: a result the source changed, a rejected ranking list, a failed check, or (with `--deep`) a ranking list the source revised after it was imported. See [Refresh cycles](docs/BATCH_IMPORT.md#refresh-cycles) for what a refresh may change, what stops it for review and how to resume.
+It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person stops it with exit status 2: a result the source changed, a rejected ranking list, a failed check, or (with `--deep`) a ranking list the source revised after it was imported.
+
+To have it run every week with nobody starting or watching it (macOS):
+
+```sh
+python3 scripts/schedule_update.py install   # a background job: Mondays at 07:30 (--weekday, --hour, --minute)
+python3 scripts/schedule_update.py run       # start it once now, and answer the macOS question about folder access
+python3 scripts/schedule_update.py status    # whether it is installed, and the last runs
+python3 scripts/schedule_update.py remove
+```
+
+The job runs `update_site.py --publish --notify` in the checkout of `develop`. Each run shows a desktop notification with its outcome, adds a line to `capture/update-runs.log` and writes its output to `capture/update-site.log`. If the Mac is asleep at the time, the run starts when it wakes; if it is switched off, that week is skipped. See [Refresh cycles](docs/BATCH_IMPORT.md#refresh-cycles) for what a refresh may change, what stops it for review and how to resume.
 
 The archive itself was built from a frozen queue of every eligible competition, in resumable batches:
 
@@ -174,6 +185,7 @@ PUBLISH=1 git push --force origin 'vX.Y.Z^{commit}:main'
 | `scripts/release_batch.py` | Consistent checkpoint snapshots, offline release audits and promotion |
 | `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop`; writes nothing when nothing is new |
 | `scripts/update_site.py` | One command from check to site: a refresh cycle and, with `--publish`, its patch release and deploy check |
+| `scripts/schedule_update.py` | Installs, starts, shows or removes the weekly macOS background job that runs `update_site.py` |
 | `scripts/continue_archive.py` | Unattended supervisor for a large archive queue; stages each validated batch on `develop` |
 | `data/import-plan.json` | Frozen remaining competition queue and deferred listings |
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |

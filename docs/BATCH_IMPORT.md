@@ -145,7 +145,7 @@ A refresh therefore costs the listing, the pages of the open leagues and the she
 
 `scripts/update_site.py` wraps a cycle for unattended use. It allows one run at a time (`capture/update.lock`), finishes an interrupted cycle before starting a new one, and ends with a one-line JSON summary. With `--publish` it runs from the checkout of `develop`, cuts a patch release with `scripts/release.py`, pushes it, waits for the deploy workflow and checks that the public `version.json` reports the new version. It does not publish when `develop` already held unreleased commits before the run: those wait for a deliberate release, and the refresh waits with them. `--deep` reads every match sheet again and then compares the newest ranking list of each category with the published rows; a revised list is reported for review and taken over with `import_rankings.py --replace`.
 
-Exit status 0 means the site is up to date, 2 that the run stopped for review, 3 that it could not run.
+Exit status 0 means the site is up to date, 2 that the run stopped for review, 3 that it could not run or failed. Every run appends its summary and time to `capture/update-runs.log`, and `--notify` shows the outcome as a macOS notification. `scripts/schedule_update.py` installs a launchd agent that runs `update_site.py --publish --notify` once a week; `status` lists the last runs.
 
 ### Resuming and disk use
 

@@ -4,6 +4,7 @@
     python3 scripts/update_site.py              check; if anything is new, refresh and stage it on develop
     python3 scripts/update_site.py --publish    ... and publish it as a patch release
     python3 scripts/update_site.py --deep       the slower pass: every match sheet and the latest rankings are read again
+    python3 scripts/update_site.py --publish --notify    as a scheduled job runs it (scripts/schedule_update.py)
 
 One run does this, and stops at the first step that has nothing to do:
 
@@ -20,7 +21,9 @@ for review; whatever was already published stays as it is. --deep also reports
 ranking lists the source revised after the archive imported them.
 
 Exit status: 0 the site is up to date (updated, or nothing new); 2 stopped for review;
-3 could not run. The last line printed is a one-line JSON summary.
+3 could not run or failed. The last line printed is a one-line JSON summary, which is also
+appended with its time to capture/update-runs.log. --notify shows the outcome as a
+desktop notification, so a run needs nobody to start it or to watch it.
 """
 import argparse
 import contextlib
@@ -172,6 +175,41 @@ def revised_rankings(cache):
     return revised
 
 
+def describe(summary):
+    """The outcome of a run in one or two plain sentences."""
+    status, news = summary.get('status'), '; '.join(summary.get('news') or [])
+    if status == 'published':
+        return f"Published as v{summary['version']}: {news or 'refreshed'}."
+    if status == 'staged':
+        return f'New results are staged but not published ({news}): other unreleased work is waiting on develop.'
+    if status == 'nothing_new':
+        return 'Nothing new at the source. Nothing was changed.'
+    done = {'published': f" (v{summary.get('version')} was published first)", 'staged': ' (new results were staged first)'}.get(summary.get('done'), '')
+    lead = {'stopped': 'Stopped for review', 'failed': 'Failed part-way'}.get(status, 'Could not run')
+    return f"{lead}{done}: {summary.get('reason', 'no reason given')}"
+
+
+def log_run(summary, path=None, now=None):
+    """Append the run's summary and its time to the run log: the record of every unattended run."""
+    path = path or refresh.CAPTURE/'update-runs.log'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    at = now or dt.datetime.now().astimezone().isoformat(timespec='seconds')
+    with path.open('a', encoding='utf-8') as log:
+        log.write(json.dumps({'at': at, **summary}, ensure_ascii=False, sort_keys=True)+'\n')
+
+
+def notify(text, title='Greek TT Archive'):
+    """Show a desktop notification on macOS. A machine that cannot show one is not an error."""
+    if sys.platform != 'darwin':
+        return False
+    quoted = lambda value: '"'+value.replace('\\', '\\\\').replace('"', '\\"')+'"'  # noqa: E731
+    script = f'display notification {quoted(text[:300])} with title {quoted(title)}'
+    try:
+        return subprocess.run(['osascript', '-e', script], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def update(args):
     """One run. Returns the summary; raises Stop when it cannot finish."""
     refresh.git('fetch', 'origin', RELEASE_BRANCH, 'main')
@@ -221,6 +259,7 @@ def main():
     parser.add_argument('--publish', action='store_true', help='Publish a refresh as a patch release when nothing else is waiting')
     parser.add_argument('--deep', action='store_true', help='Read every match sheet and the latest ranking lists again')
     parser.add_argument('--as-of', help='Result cutoff, YYYY-MM-DD (default: yesterday in Athens)')
+    parser.add_argument('--notify', action='store_true', help='Show the outcome as a desktop notification (macOS)')
     args = parser.parse_args()
     summary, code = {}, 0
     try:
@@ -234,6 +273,12 @@ def main():
     except DataError as exc:
         summary, code = {'status': 'not_run', 'reason': str(exc)}, 3
         refresh.say(f'Not run: {exc}')
+    except Exception as exc:  # an unattended run must always leave a record
+        summary, code = {'status': 'failed', 'reason': f'{type(exc).__name__}: {exc}'}, 3
+        refresh.say(f'Failed: {summary["reason"]}')
+    log_run(summary)
+    if args.notify:
+        notify(describe(summary))
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True), flush=True)
     raise SystemExit(code)
 

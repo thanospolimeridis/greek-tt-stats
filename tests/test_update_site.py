@@ -120,6 +120,40 @@ class HelperTests(unittest.TestCase):
             (cycles/'2026-11-29'/'cycle.json').write_text(json.dumps({'staged': 'def'}))
             self.assertIsNone(update_site.unfinished(cycles))
 
+    def test_every_outcome_has_a_plain_sentence(self):
+        say = update_site.describe
+        self.assertEqual(say({'status': 'published', 'version': '1.5.2', 'news': ['12 new singles', '3 new team fixtures']}),
+                         'Published as v1.5.2: 12 new singles; 3 new team fixtures.')
+        self.assertEqual(say({'status': 'nothing_new', 'requests': 102}), 'Nothing new at the source. Nothing was changed.')
+        self.assertIn('staged but not published (12 new singles)', say({'status': 'staged', 'news': ['12 new singles']}))
+        self.assertEqual(say({'status': 'stopped', 'reason': 'Event 874 changed'}), 'Stopped for review: Event 874 changed')
+        self.assertEqual(say({'status': 'stopped', 'done': 'published', 'version': '1.5.2', 'reason': 'a ranking list was revised'}),
+                         'Stopped for review (v1.5.2 was published first): a ranking list was revised')
+        self.assertEqual(say({'status': 'not_run', 'reason': 'Another update is running'}), 'Could not run: Another update is running')
+        self.assertEqual(say({'status': 'failed', 'reason': 'OSError: disk full'}), 'Failed part-way: OSError: disk full')
+
+    def test_each_run_is_added_to_the_run_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp)/'capture'/'update-runs.log'
+            update_site.log_run({'status': 'nothing_new'}, log, now='2026-12-07T07:31:00+02:00')
+            update_site.log_run({'status': 'published', 'version': '1.5.2', 'news': ['Πάτρα']}, log, now='2026-12-14T07:40:00+02:00')
+            lines = [json.loads(line) for line in log.read_text(encoding='utf-8').splitlines()]
+        self.assertEqual(lines, [{'at': '2026-12-07T07:31:00+02:00', 'status': 'nothing_new'},
+                                 {'at': '2026-12-14T07:40:00+02:00', 'status': 'published', 'version': '1.5.2', 'news': ['Πάτρα']}])
+
+    def test_the_notification_quotes_its_text_and_never_fails_the_run(self):
+        calls = []
+        done = type('Done', (), {'returncode': 0})()
+        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', lambda *a, **k: calls.append(a[0]) or done):
+            self.assertTrue(update_site.notify('Stopped: the "2010" club \\ again'))
+        self.assertEqual(calls, [['osascript', '-e', 'display notification "Stopped: the \\"2010\\" club \\\\ again" with title "Greek TT Archive"']])
+        def missing(*a, **k):
+            raise FileNotFoundError('osascript')
+        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', missing):
+            self.assertFalse(update_site.notify('x'))
+        with patch.object(update_site.sys, 'platform', 'linux'), patch.object(update_site.subprocess, 'run', missing):
+            self.assertFalse(update_site.notify('x'))
+
     def test_a_ranking_list_the_source_revised_is_named_and_an_excepted_club_is_not_a_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)/'ranking-history'
