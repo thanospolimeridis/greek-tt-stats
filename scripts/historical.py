@@ -267,16 +267,20 @@ class History(Importer):
         self.result_cutoff=cutoff if unfinished else None
         body,key=self.client.get('/customer/24/event/'+event)
         self.counts={'singles':0,'doubles':0,'unplayed_or_bye':0,'groups_visited':0,'categories_discovered':0,'categories_selected':0,'categories_visited':0}
-        phases=[]
+        phases,unread=[],[]
         # Only follow the actual navigation, including parameter ordering supplied by the source.
         links=re.findall(r"loadQueryResults\('https://app.ttscore.io/([^']+)'",body)
         for link in dict.fromkeys(links):
             if link.startswith('tournament_groups_league.php?'):phases.append(('league','/'+link,'agecategoryid_league',None))
             if link.startswith('rounds_schedule2.php?'):phases.append(('groups','/'+link,'agecategoryid_groups',None))
             if link.startswith('tournament_ko_games.php?'):
-                series=re.search(r'series=(\d+)',link)[1]
+                series=re.search(r'series=(\d+)',link)
+                if not series:unread.append(link);continue
+                series=series[1]
                 phases.append(('knockout' if series=='1' else 'consolation','/'+link,'agecategoryid_ko',series))
         start=len(self.coverage['issues'])
+        # A bracket link that names no series is neither knockout nor consolation: reported, never guessed.
+        for link in unread:self.issue(event,'navigation','bracket_link_without_series',source_id=key)
         for phase,path,field,series in phases:
             try:
                 if phase=='league':self.league(event)

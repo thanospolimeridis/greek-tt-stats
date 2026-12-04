@@ -277,6 +277,18 @@ class IdentitySafetyTests(unittest.TestCase):
         record=imp.event('8',as_of='2021-01-01')
         self.assertEqual(routed,[('knockout','agecategoryid_ko','1'),('consolation','agecategoryid_ko','2')])
         self.assertEqual(record['phases'],['knockout','consolation'])
+    def test_bracket_link_without_a_series_is_reported_and_the_other_views_are_still_read(self):
+        class FakeClient:
+            def get(self,*args):
+                return ("loadQueryResults('https://app.ttscore.io/rounds_schedule2.php?event=8&customer=24')"
+                        "loadQueryResults('https://app.ttscore.io/tournament_ko_games.php?event=8&customer=24')"),'source'
+        imp=History(FakeClient());imp.data['events']['ttscore-8']={'end_date':'2020-01-01'}
+        routed=[];imp.phase=lambda event,phase,path,field,series,limit:routed.append((phase,field,series))
+        record=imp.event('8',as_of='2021-01-01')
+        self.assertEqual(routed,[('groups','agecategoryid_groups',None)])
+        self.assertEqual(imp.coverage['issues'],[{'event':'8','phase':'navigation','reason':'bracket_link_without_series','source_id':'source'}])
+        # The event is never passed off as fully read: the issue is counted and the status says partial.
+        self.assertEqual((record['phases'],record['issues'],record['status']),(['groups'],1,'partial'))
 
 
 class ScheduleTests(unittest.TestCase):
