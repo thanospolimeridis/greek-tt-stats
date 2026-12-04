@@ -1,5 +1,11 @@
 # Greek TT Archive · Ελληνική Επιτραπέζια Αντισφαίριση
 
+[![Checks on develop](https://github.com/thanospolimeridis/greek-tt-stats/actions/workflows/ci.yml/badge.svg?branch=develop&event=push)](https://github.com/thanospolimeridis/greek-tt-stats/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![Publication of main](https://github.com/thanospolimeridis/greek-tt-stats/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/thanospolimeridis/greek-tt-stats/actions/workflows/deploy.yml)
+[![Published release](https://thanospolimeridis.github.io/greek-tt-stats/badges/release.svg)](CHANGELOG.md)
+[![Python test coverage](https://thanospolimeridis.github.io/greek-tt-stats/badges/python-coverage.svg)](#test-coverage)
+[![JavaScript test coverage](https://thanospolimeridis.github.io/greek-tt-stats/badges/js-coverage.svg)](#test-coverage)
+
 Free, open-source Greek table tennis statistics: **Python ingestion + a static, offline-ready website**. No database server, paid APIs, subscriptions or frontend dependencies. Independent project, not an official ΕΦΟΕπΑ service.
 
 ## Current coverage — 2 December 2026
@@ -27,7 +33,7 @@ python3 -m unittest discover -s tests -v
 node tests/smoke.js
 ```
 
-Python 3.10+ is sufficient for ingestion/build. Node is only needed for the zero-dependency frontend tests (CI uses Python 3.12 and Node 22). Builds do not contact TTScore.
+Python 3.10+ is sufficient for ingestion/build. Node is only needed for the zero-dependency frontend tests (CI uses Python 3.12 and Node 22). Builds do not contact TTScore. `scripts/check_all.sh` runs every check CI runs, in one command; see [Test coverage](#test-coverage) for what it can also measure.
 
 Implemented views: Greek/English navigation, accent-insensitive Greek and transliterated/alias search, one competitions list for tournaments and leagues (type taken from the source's own result views, never guessed from names), competition pages with per-player summaries, match cards, phase/category filters, doubles and team fixtures, league standings as the source publishes them (wins, losses, Disq and points per team; teams level on points share a position because the source gives no tie-break order), player profiles split by individual/team competitions with per-season tables, a match breakdown (score lines, final-game record, record by the opponent's official ranking position on the match day, best wins, most-played opponents), official ranking points over time across age categories, game-by-game histories, head to head by athlete search with a shareable address (`#h2h/<first>/<second>`), ranking snapshot selection, and club pages by season (league positions as the source publishes them, who played team matches for the club, fixtures from the club's side, and the roster in official ranking order). Original names and category labels retain their source language. Player club labels are dated ranking observations, not inferred current membership. The home page and About say how fresh the archive is: the date of the newest result, of the last check of the source and of the ranking in force. Each page sets its own title, and the footer and About page link to the route for corrections and removal requests. A feedback form (`#feedback`) is linked from the same two places once it is switched on (see [Feedback form](#feedback-form)).
 
@@ -174,6 +180,12 @@ PUBLISH=1 git push --force origin 'vX.Y.Z^{commit}:main'
 
 `develop` keeps the later work, and the next release moves `main` forward again.
 
+## Test coverage
+
+`scripts/check_all.sh` runs every check: the Python tests, the import and build from the committed CSVs, the Node suite and the reproducibility rebuild. `COVERAGE=.qa/coverage scripts/check_all.sh` runs the same checks while recording which code they execute into that folder, then prints the share per file (`scripts/code_coverage.py`). Recording needs [coverage.py](https://coverage.readthedocs.io) (`pip install coverage`); the checks themselves still need only Python and Node. Both workflows run the checks this way and show the tables in the run summary. Python is measured by coverage.py, in executable statements of `scripts/`; a script that no check imports counts in full as not run. JavaScript comes from V8's block coverage of `src/*.js`, counted the way c8 counts lines: every line of a file counts, and a line is missed when it lies wholly inside a block that never ran. The two figures are not added up.
+
+The badges at the top of this page need no badge service. GitHub Actions draws two: "Validate archive" is green when every check passed on the latest push to `develop`, and "Validate and publish static archive" when the latest release passed them and was deployed. The deploy workflow draws the other three (`scripts/badges.py`) and serves them with the site under `badges/`, so they describe the published release: its number, and its Python and JavaScript test coverage, bright green at 100%, green from 90%, yellow-green from 80% and yellow below. "Coverage" here means the code the checks run; how much of the source is imported is reported under "Current coverage" above, on the About page and in `coverage.json`.
+
 ## Project structure
 
 | Path | Purpose |
@@ -191,6 +203,9 @@ PUBLISH=1 git push --force origin 'vX.Y.Z^{commit}:main'
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |
 | `scripts/import_csv.py` | Validation and deterministic canonical dataset |
 | `scripts/build.py` | Portable HTML plus hosted pages with static result files |
+| `scripts/check_all.sh` | Every check CI runs, in one command; with `COVERAGE=<folder>` also records which code the checks run |
+| `scripts/code_coverage.py` | Test coverage report from such a recording: Python statements and JavaScript lines the checks ran |
+| `scripts/badges.py` | Draws the release and test coverage badges that the deploy workflow serves under `badges/` |
 | `src/` | Greek/English static application |
 | `imports/` | Normalized source CSVs and provenance manifest |
 | `imports/ranking-history/` | Official ranking snapshots (yearly CSV shards) with their own provenance; never read or written by the batch collector |

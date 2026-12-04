@@ -10,3 +10,4 @@ dist/
 /provenance.json
 /data/catalog.json
 /index.html
+.qa/

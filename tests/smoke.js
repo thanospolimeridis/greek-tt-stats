@@ -5,6 +5,9 @@ const vm=require('vm');
 const assert=require('assert');
 const root=path.join(__dirname,'..');
 const script=fs.readFileSync(path.join(root,'src','app.js'),'utf8');
+// The file's own text runs under its name, so a stack trace and the test coverage recording
+// (scripts/code_coverage.py) can place its lines. An edited copy is other text and stays unnamed.
+const scriptUrl=require('url').pathToFileURL(path.join(root,'src','app.js')).href;
 const published=JSON.parse(fs.readFileSync(path.join(root,'data','catalog.json'),'utf8'));
 const db={events:JSON.parse(fs.readFileSync(path.join(root,'data','verified_events.json'),'utf8')),players:[],clubs:[],matches:[],fixtures:[],rankings:[],meta:{data_coverage:'event_catalog_only'}};
 let checks=0;
@@ -18,7 +21,7 @@ function render(route,data=db,lang='el',fetcher,{source=script,...extras}={}){
     localStorage:{getItem(){return lang},setItem(){}},
     location:{hash:'#'+route},Intl,URL,encodeURIComponent,decodeURIComponent,console,fetch:fetcher,...extras
   };
-  vm.runInNewContext(source,context,{timeout:5000});
+  vm.runInNewContext(source,context,source===script?{timeout:5000,filename:scriptUrl}:{timeout:5000});
   return {get html(){return container.innerHTML},handlers,context,
     change(id,value){handlers.change({target:{id,value}})},
     click(id){handlers.click({target:{closest(sel){return sel==='#'+id?{}:null}}})},

@@ -19,11 +19,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # The checks need only the standard library; coverage.py records which code they run.
+      - run: pip install 'coverage>=7.6,<8'
+      # The same checks as "Validate archive"; the reproducibility rebuild leaves dist/ ready.
       - name: Validate CSV imports and create portable site
+        run: bash scripts/check_all.sh
+        env:
+          COVERAGE: ${{ runner.temp }}/coverage
+      # After the checks, which compare every file in dist/: the release and coverage badges the README shows.
+      - name: Show the test coverage and add the README badges to the site
         run: |
-          python scripts/check_reproducible_build.py
-          python -m unittest discover -s tests -v
-          node tests/smoke.js
+          python scripts/code_coverage.py "$RUNNER_TEMP/coverage" --markdown >> "$GITHUB_STEP_SUMMARY"
+          python scripts/badges.py "$RUNNER_TEMP/coverage" dist/badges
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

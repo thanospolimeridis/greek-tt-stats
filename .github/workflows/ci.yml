@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m unittest discover -s tests -v
-      - run: python scripts/check_reproducible_build.py
-      - run: node tests/smoke.js
+      # The checks need only the standard library; coverage.py records which code they run.
+      - run: pip install 'coverage>=7.6,<8'
+      # Every check, recording into COVERAGE (see "Test coverage" in the README).
+      - run: bash scripts/check_all.sh
+        env:
+          COVERAGE: ${{ runner.temp }}/coverage
+      - name: Show the test coverage in the run summary
+        run: python scripts/code_coverage.py "$RUNNER_TEMP/coverage" --markdown >> "$GITHUB_STEP_SUMMARY"
