@@ -12,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
 import import_rankings  # noqa: E402
 import ranking_history  # noqa: E402
-from ttscore import BASE, Importer, digest  # noqa: E402
+from ttscore import BASE, Importer, SourceAccessError, digest  # noqa: E402
 
 SELECTOR = ('<select name="agecategoryid"><option value="15">Men</option></select>'
             '<select name="select-date"><option value="0">{latest} Latest</option>{older}</select>')
@@ -261,13 +261,13 @@ class ImportCommandTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.folder = Path(self.tmp.name)/'ranking-history'
 
-    def run_import(self, pages, *options, catalog=CATALOG):
+    def run_import(self, pages, *options, catalog=CATALOG, source=FakeSource):
         """The lines main() prints, the last one read as its summary. Every path option points into the temporary folder."""
         tmp, out = self.tmp.name, io.StringIO()
         argv = ['import_rankings.py', '--imports', tmp, '--history', str(self.folder), '--cache', tmp+'/cache',
                 '--exceptions', tmp+'/no-exceptions.json', '--category', '15', *options]
         with patch.object(sys, 'argv', argv), patch.object(import_rankings, 'build', lambda *a: catalog), \
-                patch.object(import_rankings, 'Client', lambda *a: FakeSource(pages)), contextlib.redirect_stdout(out):
+                patch.object(import_rankings, 'Client', lambda *a: source(pages)), contextlib.redirect_stdout(out):
             import_rankings.main()
         *lines, summary = out.getvalue().splitlines()
         return lines, json.loads(summary)
@@ -338,6 +338,36 @@ class ImportCommandTests(unittest.TestCase):
         # Nothing of a rejected snapshot is kept: no row, and no athlete first seen in it.
         self.assertEqual({r['date'] for r in ranking_history.load(self.folder, CATALOG)['rankings']}, {'2026-10-01'})
         self.assertEqual([p['id'] for p in self.players()], ['httf-102'])
+
+    def test_a_snapshot_rejected_again_is_listed_once_and_not_at_all_once_it_is_imported(self):
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01', '2026-09-01')),
+                 SEPTEMBER: table([(1, '101', 'One', '900.5'), ('x', '104', 'Four', '1.0')]),
+                 DATED: table(OCTOBER), LATEST: table([(1, '101', 'One', '910.0'), (2, '102', 'Two', '805.0')])}
+        self.run_import(pages)
+        self.assertEqual(self.manifest()['coverage']['ranking_rejections'],
+                         [{'category': 'Men', 'date': '2026-09-01', 'reason': 'Malformed ranking row; snapshot rejected'}])
+        before = self.files()
+        lines, summary = self.run_import(pages)  # the next run tries the snapshot again and rejects it again
+        self.assertEqual((lines, summary['rejected']), (['1 snapshots to add', 'Rejected Men 2026-09-01 Malformed ranking row; snapshot rejected'], 1))
+        self.assertEqual(self.files(), before)  # the same rejection is not listed a second time, so nothing changes
+        # The source corrects its list: the snapshot is imported, and it is no longer listed as left out.
+        _, summary = self.run_import({**pages, SEPTEMBER: table([(1, '101', 'One', '900.5'), (2, '102', 'Two', '780.0')])})
+        self.assertEqual((summary['snapshots_added'], summary['rejected']), (1, 0))
+        coverage = self.manifest()['coverage']
+        self.assertEqual(([c['date'] for c in coverage['rankings']], 'ranking_rejections' in coverage),
+                         (['2026-09-01', '2026-10-01', '2026-10-30'], False))
+
+    def test_a_source_that_cannot_be_read_stops_the_import_instead_of_rejecting_the_snapshot(self):
+        class Unreachable(FakeSource):
+            def get(self, path, form=None):
+                if form == ranking_form('2026-10-01'):
+                    raise SourceAccessError('Network retrieval failed: '+path)
+                return super().get(path, form)
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01', '2026-09-01')),
+                 SEPTEMBER: table([(1, '101', 'One', '900.5'), (2, '102', 'Two', '780.0')]), LATEST: table(OCTOBER)}
+        with self.assertRaisesRegex(SourceAccessError, 'Network retrieval failed: /customer_ranking.php'):
+            self.run_import(pages, source=Unreachable)
+        self.assertFalse(self.folder.exists())  # not even the snapshot read before the outage is written
 
     def test_a_category_the_source_does_not_offer_is_refused_and_nothing_is_written(self):
         held(self.folder)

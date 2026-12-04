@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ttscore import ROOT, Client, DataError, Importer, digest, options  # noqa: E402
+from ttscore import ROOT, Client, DataError, Importer, SourceAccessError, digest, options  # noqa: E402
 from import_csv import build  # noqa: E402
 import ranking_history  # noqa: E402
 
@@ -216,6 +216,8 @@ def main():
     for category, date, request in todo:
         try:  # each snapshot is isolated, so a rejected one leaves nothing behind
             snapshot, found = read_snapshot(client, category, request, exceptions)
+        except SourceAccessError:  # the source could not be read, which says nothing about the snapshot
+            raise
         except DataError as exc:
             rejected.append({'category': names[category], 'date': date, 'reason': str(exc)})
             print('Rejected', names[category], date, exc, flush=True)
@@ -274,9 +276,12 @@ def main():
             redone = {(c['category'], c['date']) for c in coverage} | {(c, d) for _, c, d in moved}
             kept = [e for e in manifest['coverage'].get('source_exceptions', []) if (e['category'], e['date']) not in redone]
             manifest['coverage']['source_exceptions'] = sorted(kept+applied, key=lambda e: (e['date'], e['category'], e['row']))
-        if rejected or manifest['coverage'].get('ranking_rejections'):
-            manifest['coverage']['ranking_rejections'] = sorted(manifest['coverage'].get('ranking_rejections', [])+rejected,
-                                                                key=lambda r: (r['date'], r['category']))
+        # One entry per snapshot that is still left out: a later attempt replaces the earlier
+        # reason, and a snapshot the history holds by now is no longer listed.
+        left_out = {(r['date'], r['category']): r for r in manifest['coverage'].pop('ranking_rejections', [])+rejected}
+        still = sorted(set(left_out)-{(c['date'], c['category']) for c in manifest['coverage']['rankings']})
+        if still:
+            manifest['coverage']['ranking_rejections'] = [left_out[key] for key in still]
         manifest['csv_sha256'] = {p.name: digest(p.read_bytes()) for p in sorted(staging.glob('*.csv'))}
         (staging/'provenance.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True)+'\n', encoding='utf-8')
         ranking_history.load(staging, catalog)  # validate the whole folder before replacing anything
