@@ -1,15 +1,24 @@
 """Batch safety and source-routing regressions (synthetic competition data)."""
+import contextlib
 import csv
+import io
 import json
+import shutil
 import sys
 import tempfile
+import traceback
+import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+sys.path.insert(0,str(Path(__file__).resolve().parent))  # the shared fixtures, also when run as tests.test_batch_import
+import batch_import
 from batch_import import make_plan, merge_event, batch_coverage, catalog_fingerprint, resume_archive, prioritized_queue
 from historical import History
-from ttscore import DataError
+from ttscore import Client, DataError, Importer
 import test_ttscore
+from test_historical import Source, forget, no_network, rows
 
 
 class PlanTests(unittest.TestCase):
@@ -152,5 +161,173 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(len(imp.data['fixtures']),1)
         self.assertEqual(imp.data['matches']['ttscore-team-game-1']['phase'],'groups')
         self.assertEqual(imp.coverage['team_tournaments']['8']['singles_imported'],1)
+
+
+class BatchRunTests(unittest.TestCase):
+    """main() and its workers in this process: an offline cache, and every path inside one temporary folder."""
+    AS_OF='2026-11-20'
+    def setUp(self):
+        no_network(self)
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        folder=Path(tmp.name)
+        self.cache,self.base,self.out=folder/'cache',folder/'base',folder/'staged'
+        self.plan,self.state,self.pause,self.checkpoints=folder/'plan.json',folder/'state.json',folder/'pause',folder/'checkpoints'
+        self.source=Source(self.cache);self.source.tournament(details=False);self.source.league()
+        # The archive a batch starts from: the public listing, with no competition checked yet.
+        listing=Importer(Client(self.cache,offline=True));listing.catalog()
+        with contextlib.redirect_stdout(io.StringIO()):listing.export(self.base)
+        self.commands,self.errors=[],io.StringIO()
+    def paths(self):
+        return ['--output',str(self.out),'--plan',str(self.plan),'--checkpoint-dir',str(self.checkpoints),
+                '--state',str(self.state),'--stop-file',str(self.pause)]
+    def call(self,argv):
+        printed=io.StringIO()
+        with patch.object(sys,'argv',['batch_import.py',*argv]),contextlib.redirect_stdout(printed),contextlib.redirect_stderr(self.errors):
+            batch_import.main()
+        return printed.getvalue()
+    def worker_process(self,command):
+        """Stands in for the fresh interpreter: the worker command line main() built, run in this process."""
+        script=str(Path(batch_import.__file__).resolve())
+        if command[:3]!=[sys.executable,script,'--worker'] or '--offline' not in command:
+            raise AssertionError(f'Unexpected process: {command}')
+        self.commands.append(command)
+        try:
+            with patch.object(sys,'argv',[*command[1:],*self.paths()]):batch_import.main()
+        except DataError:
+            # An uncaught error ends a real worker with a traceback and a non-zero status.
+            traceback.print_exc();return types.SimpleNamespace(returncode=1)
+        return types.SimpleNamespace(returncode=0)
+    def run_batch(self,*options,offline=True,as_of=AS_OF):
+        argv=['--base',str(self.base),'--cache',str(self.cache),*self.paths(),'--as-of',as_of,*options]
+        if offline:argv.append('--offline')
+        with patch.object(batch_import,'subprocess',types.SimpleNamespace(run=self.worker_process)):
+            return self.call(argv)
+    def worker(self,event,*options,offline=True,as_of=AS_OF):
+        argv=['--worker',event,'--checkpoint-file',str(self.checkpoints/'one.json'),'--base',str(self.base),'--cache',str(self.cache),
+              *self.paths(),'--as-of',as_of,'--compact-brackets','--skip-bracket-byes',*options]
+        if offline:argv.append('--offline')
+        return self.call(argv)
+    def coverage(self):
+        return json.loads((self.out/'provenance.json').read_text())['coverage']
+    def progress(self):
+        return json.loads(self.state.read_text())
+    def test_offline_run_freezes_a_plan_checks_every_finished_competition_and_stages_the_archive(self):
+        printed=self.run_batch()
+        plan=json.loads(self.plan.read_text())
+        self.assertEqual(([i['event'] for i in plan['queue']],plan['deferred']),
+                         (['1','777'],[{'event':'3','season':'2025-26','end_date':'','reason':'undated'}]))
+        self.assertEqual([line for line in printed.splitlines() if line.startswith(('START','CHECKPOINT'))],
+                         ['START 1 2025-26','CHECKPOINT 1 1 / 2','START 777 2025-26','CHECKPOINT 777 2 / 2'])
+        coverage=self.coverage();batch=coverage['batch']
+        self.assertEqual(coverage['issues'],[])
+        self.assertEqual((batch['processed_order'],batch['pending'],batch['failed'],batch['historical_complete']),(['1','777'],0,[],False))
+        # A first check reads brackets compactly: the cache holds no bracket detail page, and the bye cost no request.
+        checked=coverage['events']['1']
+        self.assertEqual((checked['retrieval_mode'],checked['explicit_bracket_byes'],checked['adapter_sha256']),
+                         ('compact_brackets_v2',1,batch_import.adapter_hash()))
+        self.assertEqual(sorted(rows(self.out,'matches')),
+                         ['ttscore-game-10','ttscore-game-11','ttscore-game-20','ttscore-game-22','ttscore-team-game-1'])
+        self.assertEqual(sorted(rows(self.out,'doubles')),['ttscore-game-30','ttscore-team-game-2'])
+        self.assertEqual(rows(self.out,'events')['ttscore-777']['type'],'league')  # learned by the check, kept on the listing
+        athlete=rows(self.out,'players')['httf-111']
+        self.assertEqual((athlete['name'],athlete['aliases']),('Testopoulos A','Test A'))  # first seen wins; the other is an alias
+        state=self.progress()
+        self.assertEqual((state['state'],state['counts']['matches'],state['coverage']['pending_events']),('batch_finished',5,[]))
+        self.assertEqual(json.loads(printed.splitlines()[-1])['attempted'],2)
+        self.assertNotIn('ttscore-game-10',(self.base/'matches.csv').read_text())  # the archive it started from is untouched
+    def test_checked_competitions_are_not_retrieved_again_by_a_live_run(self):
+        self.run_batch()
+        staged,workers=(self.out/'provenance.json').read_bytes(),len(self.commands)
+        shutil.rmtree(self.cache)  # nothing left to read from, and any request would hit the network guard
+        printed=self.run_batch(offline=False)
+        self.assertNotIn('START',printed)
+        self.assertEqual(len(self.commands),workers)
+        self.assertEqual((self.out/'provenance.json').read_bytes(),staged)
+        self.assertEqual((self.progress()['state'],self.progress()['coverage']['pending']),('batch_finished',0))
+    def test_pause_file_stops_before_the_next_competition_and_leaves_it_pending(self):
+        self.pause.write_text('')
+        printed=self.run_batch()
+        state=self.progress()
+        self.assertEqual((state['state'],state['coverage']['attempted'],state['coverage']['pending_events']),('batch_finished',0,['1','777']))
+        self.assertEqual(self.commands,[])
+        self.assertNotIn('START',printed)
+        self.assertFalse(self.out.exists())
+    def test_existing_plan_is_frozen_against_a_wider_scope_and_a_changed_listing(self):
+        self.pause.write_text('');self.run_batch()  # freezes a plan without checking anything
+        frozen=self.plan.read_bytes()
+        with self.assertRaisesRegex(DataError,'Existing plan is frozen; use a new --plan path'):self.run_batch('--include-available')
+        listing=self.base/'events.csv';listing.write_text(listing.read_text().replace('Open','Renamed'))
+        with self.assertRaisesRegex(DataError,'Catalog differs from the frozen plan'):self.run_batch()
+        self.assertEqual(self.plan.read_bytes(),frozen)
+        self.assertEqual(self.commands,[])
+    def test_limit_counts_newly_checked_competitions_and_priority_chooses_the_next(self):
+        self.run_batch('--limit','1')
+        batch=self.coverage()['batch']
+        self.assertEqual((batch['processed_order'],batch['pending_events']),(['1'],['777']))
+        self.assertEqual(self.progress()['state'],'batch_finished')
+        self.run_batch('--limit','1','--priority','777')
+        batch=self.coverage()['batch']
+        self.assertEqual((batch['processed_order'],batch['pending_events']),(['1','777'],[]))
+        self.assertEqual([command[3] for command in self.commands],['1','777'])  # the limit stopped before the earlier check was repeated
+    def test_invalid_options_are_refused_before_a_plan_is_frozen(self):
+        for options,message in ((('--limit','0'),'--limit must be positive'),
+                                (('--skip-bracket-byes',),'Skipping bracket byes requires compact brackets')):
+            with self.subTest(options=options):
+                with self.assertRaises(SystemExit) as refusal:self.run_batch(*options)
+                self.assertEqual(refusal.exception.code,2)
+                self.assertIn(message,self.errors.getvalue())
+        self.assertFalse(self.plan.exists() or self.state.exists())
+    def test_failed_check_stops_the_run_and_keeps_what_was_already_staged(self):
+        forget(self.cache,'/admin/ajax/team_games.php?game=201&customer=24')  # the league's score sheet was never retrieved
+        with self.assertRaisesRegex(DataError,'Event 777 failed; completed exports are preserved'):self.run_batch()
+        self.assertIn('Offline cache miss: GET /admin/ajax/team_games.php?game=201',self.errors.getvalue())
+        state=self.progress()
+        self.assertEqual((state['state'],state['event'],state['returncode']),('stopped_on_error','777',1))
+        coverage=self.coverage()
+        self.assertEqual((coverage['batch']['processed_order'],coverage['batch']['pending_events']),(['1'],['777']))
+        self.assertNotIn('777',coverage['events'])
+        self.assertEqual([p.name.split('-')[0] for p in self.checkpoints.iterdir()],['1'])
+    def test_published_result_that_changed_at_the_source_stops_the_run_until_a_reviewer_accepts_it(self):
+        self.run_batch('--limit','1')
+        self.assertEqual(rows(self.out,'matches')['ttscore-game-10']['score2'],'0')
+        self.source.group_results(('10','25-11-08','Testopoulos A. - Test B.','11-5 5-11 11-5 11-5','3-1'),*Source.GROUP[1:])
+        with self.assertRaisesRegex(DataError,'Event 1: published matches record ttscore-game-10 differs at the source'):
+            self.run_batch('--limit','1')
+        state=self.progress()
+        self.assertEqual((state['state'],state['event']),('stopped_on_error','1'))
+        self.assertIn('accepted_source_changes',state['reason'])
+        self.assertEqual(rows(self.out,'matches')['ttscore-game-10']['score2'],'0')
+        plan=json.loads(self.plan.read_text());plan['accepted_source_changes']=['ttscore-game-10']
+        self.plan.write_text(json.dumps(plan))
+        self.run_batch('--limit','1')
+        self.assertEqual(rows(self.out,'matches')['ttscore-game-10']['score2'],'1')
+        self.assertEqual(self.progress()['state'],'batch_finished')
+    def test_open_competition_is_checked_only_through_the_cutoff(self):
+        self.source.tournament()  # a result after the cutoff is not taken from the bracket, so its detail page is read
+        self.run_batch('--include-available','--priority','1','--limit','1',as_of='2025-11-08')
+        plan=json.loads(self.plan.read_text())
+        self.assertEqual([(i['event'],i['scope'],i['date_status']) for i in plan['queue']],
+                         [('3','available_results','undated'),('1','available_results','ongoing'),('777','available_results','ongoing')])
+        self.assertTrue(plan['include_available_results'])
+        coverage=self.coverage();record=coverage['events']['1']
+        self.assertEqual((record['scope'],record['snapshot_date'],record['date_status'],record['status']),
+                         ('available_results','2025-11-08','ongoing','partial'))
+        self.assertEqual(sorted(rows(self.out,'matches')),['ttscore-game-10','ttscore-game-11'])
+        self.assertEqual([(i['reason'],i['game'],i['date']) for i in coverage['issues']],
+                         [('result_after_snapshot_cutoff','20','2025-11-09'),('result_after_snapshot_cutoff','22','2025-11-09')])
+        self.assertEqual(coverage['batch']['pending_events'],['3','777'])
+    def test_worker_reuses_a_checkpoint_only_for_the_same_cutoff(self):
+        lines=[json.loads(line) for line in self.worker('1').splitlines()]
+        self.assertEqual([(line['phase'],line['category']) for line in lines[:3]],[('groups','Men'),('groups','Men Doubles'),('knockout','Men')])
+        self.assertEqual((lines[-1]['singles'],lines[-1]['retrieval_mode']),(4,'compact_brackets_v2'))
+        checkpoint=self.checkpoints/'one.json';saved=checkpoint.read_bytes()
+        self.assertEqual(json.loads(self.worker('1',offline=False)),{'event':'1','checkpoint':'reused'})
+        self.assertEqual(checkpoint.read_bytes(),saved)
+        # Another cutoff is another check: read again (here wholly from the cache) and saved for that cutoff.
+        self.worker('1',offline=False,as_of='2026-11-27')
+        self.assertEqual(json.loads(checkpoint.read_text())['as_of'],'2026-11-27')
+    def test_worker_refuses_an_event_that_is_not_in_the_listing(self):
+        with self.assertRaisesRegex(DataError,'Unknown catalog event'):self.worker('999')
+        self.assertFalse(self.checkpoints.exists())
 
 if __name__=='__main__':unittest.main()

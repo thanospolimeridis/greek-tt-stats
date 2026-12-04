@@ -1,9 +1,12 @@
 """The test coverage report: how lines are counted, merged across processes and shown."""
+import contextlib
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 try:
     import coverage
@@ -12,6 +15,7 @@ except ImportError:  # the checks need only the standard library; recording test
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import code_coverage  # noqa: E402
 from code_coverage import (CoverageError, javascript_coverage, line_spans, lines_run,  # noqa: E402
                            markdown_report, measure, percent, python_coverage, text_report)
 
@@ -177,6 +181,25 @@ class ReportTests(unittest.TestCase):
             PythonTests.record(self, recording, {script: [1]})
             self.assertEqual([(key, files) for key, _, _, _, files in measure(recording, root)],
                              [('python', {'scripts/tool.py': (1, 2)}), ('js', {'src/app.js': (2, 5)})])
+
+    def report(self, *arguments, measured=None):
+        def measure(recording):
+            if isinstance(measured, Exception):
+                raise measured
+            return measured or self.MEASURED
+        with patch.object(code_coverage, 'measure', measure), patch.object(sys, 'argv', ['code_coverage.py', 'recording', *arguments]), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            code_coverage.main()
+        return printed.getvalue()
+
+    def test_the_command_prints_the_plain_report_or_the_tables_for_a_run_summary(self):
+        self.assertEqual(self.report(), text_report(self.MEASURED)+'\n')
+        self.assertEqual(self.report('--markdown'), markdown_report(self.MEASURED)+'\n')
+
+    def test_the_command_says_why_there_is_no_report(self):
+        with self.assertRaises(SystemExit) as stopped:
+            self.report(measured=CoverageError('scripts/new.py is missing from the Python recording'))
+        self.assertEqual(str(stopped.exception), 'No test coverage report: scripts/new.py is missing from the Python recording.')
 
 
 if __name__ == '__main__':

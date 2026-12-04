@@ -1,5 +1,7 @@
 """Adding ranking snapshots: a newer "latest" must not take over the request older rows cite (synthetic source only)."""
+import contextlib
 import csv
+import io
 import json
 from pathlib import Path
 import sys
@@ -239,6 +241,160 @@ class LatestSnapshotTests(unittest.TestCase):
                     'coverage': {'rankings': [{'category': 'Men', 'date': '2026-10-01', 'source_id': LATEST}]}}
         self.assertEqual(import_rankings.superseded_latest(manifest, [('2026-08-01', '2026-08-01'), ('2026-10-01', 'latest')]), [])
         self.assertEqual(len(import_rankings.superseded_latest(manifest, [('2026-10-01', '2026-10-01'), ('2026-10-30', 'latest')])), 1)
+
+
+OTHER = Importer(None).club('Other')
+SEPTEMBER, _ = key('/customer_ranking.php', ranking_form('2026-09-01'))
+NEW_PLAYER = {'id': 'httf-103', 'name': 'Three', 'aliases': '', 'source_id': DATED, 'identity_basis': 'federation_registration'}
+
+
+def dated(*dates):
+    """The selector's older dates, each offered under its own value."""
+    return ''.join(f'<option value="{date}">{date}</option>' for date in dates)
+
+
+class ImportCommandTests(unittest.TestCase):
+    """main() over a history in a temporary folder. The source is FakeSource, which fails on any request it was not given."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)/'ranking-history'
+
+    def run_import(self, pages, *options, catalog=CATALOG):
+        """The lines main() prints, the last one read as its summary. Every path option points into the temporary folder."""
+        tmp, out = self.tmp.name, io.StringIO()
+        argv = ['import_rankings.py', '--imports', tmp, '--history', str(self.folder), '--cache', tmp+'/cache',
+                '--exceptions', tmp+'/no-exceptions.json', '--category', '15', *options]
+        with patch.object(sys, 'argv', argv), patch.object(import_rankings, 'build', lambda *a: catalog), \
+                patch.object(import_rankings, 'Client', lambda *a: FakeSource(pages)), contextlib.redirect_stdout(out):
+            import_rankings.main()
+        *lines, summary = out.getvalue().splitlines()
+        return lines, json.loads(summary)
+
+    def files(self):
+        return {p.name: p.read_bytes() for p in self.folder.iterdir()}
+
+    def manifest(self):
+        return json.loads((self.folder/'provenance.json').read_text(encoding='utf-8'))
+
+    def players(self):
+        return import_rankings.read_rows(self.folder/'players.csv')
+
+    def test_the_first_import_creates_the_history_with_its_shard_its_players_and_its_manifest(self):
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=''), LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')])}
+        lines, summary = self.run_import(pages, '--since', '2026-10-01')
+        self.assertEqual(lines, ['1 snapshots to add', 'Added Men 2026-10-30 2'])
+        self.assertEqual(summary, {'snapshots_added': 1, 'rejected': 0, 'ranking_rows': 2, 'players_added': 1, 're_cited': 0,
+                                   'replaced': 0, 'exceptions_applied': 0})
+        self.assertEqual(sorted(self.files()), ['players.csv', 'provenance.json', 'rankings-2026.csv'])
+        history = ranking_history.load(self.folder, CATALOG)
+        self.assertEqual([(r['player_id'], r['rank'], r['points'], r['source_id']) for r in history['rankings']],
+                         [('httf-101', 2, 910.0, LATEST), ('httf-102', 1, 950.0, LATEST)])
+        self.assertEqual([p['id'] for p in self.players()], ['httf-102'])  # httf-101 is the collector's: not added again
+        manifest = self.manifest()
+        self.assertEqual((manifest['adapter'], sorted(manifest['requests'])), (import_rankings.ADAPTER, sorted([SELECTOR_KEY, LATEST])))
+        self.assertEqual(manifest['coverage'], {'rankings': [{'category': 'Men', 'date': '2026-10-30', 'rows': 2, 'source_id': LATEST}]})
+
+    def test_limit_stops_after_that_many_snapshots_oldest_first(self):
+        # No "latest" page is given: asking for the second snapshot would fail.
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01')), DATED: table(OCTOBER)}
+        lines, summary = self.run_import(pages, '--limit', '1')
+        self.assertEqual((lines[0], summary['snapshots_added']), ('1 snapshots to add', 1))
+        self.assertEqual([(c['date'], c['source_id']) for c in self.manifest()['coverage']['rankings']], [('2026-10-01', DATED)])
+
+    def test_an_athlete_new_in_two_snapshots_of_one_run_is_added_once_with_the_newest_club_and_both_names(self):
+        catalog = {**CATALOG, 'clubs': [*CATALOG['clubs'], {'id': OTHER, 'name': 'Other'}]}
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01')),
+                 DATED: table([(1, '103', 'Three', '700.0')]), LATEST: table([(1, '103', 'Three Renamed', '750.0', 'Other')])}
+        _, summary = self.run_import(pages, catalog=catalog)
+        self.assertEqual((summary['snapshots_added'], summary['players_added']), (2, 1))
+        self.assertEqual(self.players(), [{'id': 'httf-103', 'name': 'Three Renamed', 'aliases': 'Three', 'club_as_of': '2026-10-30',
+                                           'club_id': OTHER, 'identity_basis': 'federation_registration', 'source_id': LATEST}])
+        self.assertEqual(len(ranking_history.load(self.folder, catalog)['rankings']), 2)
+
+    def test_a_later_sighting_without_a_club_keeps_the_club_already_known_and_adds_its_name(self):
+        known = {**NEW_PLAYER, 'aliases': 'Tria', 'club_id': CLUB, 'club_as_of': '2026-10-01'}
+        later = {**NEW_PLAYER, 'name': 'Three Renamed', 'source_id': LATEST}  # no club in the list, so no club date either
+        self.assertEqual(import_rankings.merge_player(known, later), {**known, 'aliases': 'Three Renamed|Tria'})
+        self.assertEqual(import_rankings.merge_player(known, {**NEW_PLAYER, 'source_id': LATEST}), known)  # the same name is no alias
+        moved = {**later, 'club_id': OTHER, 'club_as_of': '2026-10-01'}  # a tie goes to the snapshot read last
+        self.assertEqual(import_rankings.merge_player(known, moved), {**moved, 'aliases': 'Three|Tria'})
+
+    def test_snapshots_that_fail_validation_are_left_out_whole_and_listed_in_coverage(self):
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01', '2026-09-01')),
+                 SEPTEMBER: table([(1, '101', 'One', '900.5'), ('x', '104', 'Four', '1.0')]),
+                 DATED: table(OCTOBER),
+                 LATEST: table([(1, '101', 'One', '910.0'), (2, '105', 'Five', '800.0', 'A club the collector has not seen')])}
+        lines, summary = self.run_import(pages)
+        self.assertEqual((summary['snapshots_added'], summary['rejected'], summary['ranking_rows'], summary['players_added']), (1, 2, 2, 1))
+        self.assertEqual(lines[1:], ['Rejected Men 2026-09-01 Malformed ranking row; snapshot rejected', 'Added Men 2026-10-01 2',
+                                     'Rejected Men 2026-10-30 unknown club'])
+        manifest = self.manifest()
+        self.assertEqual([c['date'] for c in manifest['coverage']['rankings']], ['2026-10-01'])
+        self.assertEqual(manifest['coverage']['ranking_rejections'], [
+            {'category': 'Men', 'date': '2026-09-01', 'reason': 'Malformed ranking row; snapshot rejected'},
+            {'category': 'Men', 'date': '2026-10-30', 'reason': 'club not in the collector catalog'}])
+        # Nothing of a rejected snapshot is kept: no row, and no athlete first seen in it.
+        self.assertEqual({r['date'] for r in ranking_history.load(self.folder, CATALOG)['rankings']}, {'2026-10-01'})
+        self.assertEqual([p['id'] for p in self.players()], ['httf-102'])
+
+    def test_a_category_the_source_does_not_offer_is_refused_and_nothing_is_written(self):
+        held(self.folder)
+        before = self.files()
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01'))}
+        with self.assertRaisesRegex(SystemExit, r"Unknown ranking categories: \['99'\]"):
+            self.run_import(pages, '--category', '99')
+        self.assertEqual(self.files(), before)
+
+    def test_replacing_a_snapshot_the_history_does_not_hold_is_refused(self):
+        held(self.folder)
+        before = self.files()
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-01', older='')}
+        with self.assertRaisesRegex(SystemExit, '--replace 15:2026-09-01: .* holds no Men snapshot of 2026-09-01'):
+            self.run_import(pages, '--replace', '15:2026-09-01')
+        self.assertEqual(self.files(), before)
+
+    def test_a_superseded_snapshot_that_cannot_be_read_by_its_date_stops_before_anything_is_written(self):
+        held(self.folder)
+        before = self.files()
+        pages = {SELECTOR_KEY: SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01')),
+                 LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')]), DATED: table([])}
+        with self.assertRaisesRegex(SystemExit, 'Could not read the Men ranking of 2026-10-01 by its date: Empty ranking snapshot'):
+            self.run_import(pages)
+        self.assertEqual(self.files(), before)
+
+    def test_one_request_cited_by_several_snapshots_is_left_for_review(self):
+        held(self.folder)
+        before = self.files()
+        with self.assertRaisesRegex(import_rankings.DataError, f'Request {LATEST[:12]} was cited by several snapshots; review by hand'):
+            import_rankings.recite(self.folder, {(LATEST, 'Men', '2026-10-01'): DATED, (LATEST, 'Men', '2026-09-01'): SEPTEMBER})
+        self.assertEqual(self.files(), before)
+
+
+class ExceptionFileTests(unittest.TestCase):
+    ENTRY = {'player_id': 'httf-1', 'source_club': '2010', 'reviewed': '2026-11-26', 'evidence': 'a year in the club field'}
+
+    def load(self, spec):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'exceptions.json'
+            path.write_text(json.dumps(spec), encoding='utf-8')
+            return import_rankings.load_exceptions(path)
+
+    def test_entries_are_found_by_athlete_and_the_club_the_source_shows(self):
+        other = {**self.ENTRY, 'source_club': '2011'}
+        self.assertEqual(self.load({'version': 1, 'note': 'reviewed by hand', 'clubs': [self.ENTRY, other]}),
+                         {('httf-1', '2010'): self.ENTRY, ('httf-1', '2011'): other})
+        self.assertEqual(self.load({'version': 1}), {})
+
+    def test_another_version_or_an_unknown_section_is_refused(self):
+        for spec in ({'version': 2, 'clubs': [self.ENTRY]}, {'clubs': [self.ENTRY]}, {'version': 1, 'clubs': [], 'players': []}):
+            with self.subTest(spec=spec), self.assertRaisesRegex(import_rankings.DataError, r'exceptions\.json: unsupported format'):
+                self.load(spec)
+
+    def test_an_athlete_listed_twice_for_the_same_source_club_is_refused(self):
+        with self.assertRaisesRegex(import_rankings.DataError, r"exceptions\.json: httf-1 listed twice for '2010'"):
+            self.load({'version': 1, 'clubs': [self.ENTRY, {**self.ENTRY, 'evidence': 'seen again'}]})
 
 
 if __name__ == '__main__':

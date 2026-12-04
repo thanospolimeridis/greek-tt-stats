@@ -1,5 +1,7 @@
+import contextlib
 import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -7,12 +9,16 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import import_standings  # noqa: E402
 import standings  # noqa: E402
 from build import build_site  # noqa: E402
 from import_csv import DataError  # noqa: E402
 from import_standings import collect  # noqa: E402
+from ttscore import BASE, SourceAccessError, digest  # noqa: E402
 
 URL = 'https://app.ttscore.io/tournament_groups_league.php?event=7&customer=24'
 CLUB_A = 'club-name-'+hashlib.sha256('Club A'.encode()).hexdigest()[:16]
@@ -168,6 +174,185 @@ class LoadTests(unittest.TestCase):
 
     def test_unlinked_club_is_allowed(self):
         self.assertEqual(self.load([standing('55', 1, 6, club='Club Z', club_id='')])['rows'][0]['club_id'], '')
+
+    def test_a_catalog_without_standings_is_merged_unchanged(self):
+        self.assertEqual(standings.merge(catalog(), None), catalog())
+
+    def test_a_table_with_other_columns_or_ragged_rows_is_rejected(self):
+        header = ','.join(standings.COLUMNS)
+        for message, text in (('standings.csv: columns do not match the standings table', header.replace(',points,', ',pts,')+'\n'),
+                              ('standings.csv: inconsistent column count', header+'\n'+','.join(['x']*(len(standings.COLUMNS)+1))+'\n'),
+                              ('standings.csv: inconsistent column count', header+'\nttscore-standing-55-1,ttscore-7\n')):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)/'standings'
+                folder.mkdir()
+                (folder/'standings.csv').write_text(text, encoding='utf-8')
+                manifest = {'requests': {}, 'coverage': {'standings': []},
+                            'csv_sha256': {'standings.csv': hashlib.sha256(text.encode()).hexdigest()}}
+                (folder/'provenance.json').write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(DataError, message):
+                    standings.load(folder, catalog())
+
+
+def store(cache, path, body, form=None, when='2026-11-20T23:41:33+00:00'):
+    """Write one response the way the collector's client caches it. Returns the request key."""
+    request = {'url': BASE+path, 'method': 'POST' if form is not None else 'GET', 'form': form}
+    key, data = digest(json.dumps(request, sort_keys=True).encode()), body.encode()
+    cache.mkdir(parents=True, exist_ok=True)
+    (cache/f'{key}.body').write_bytes(data)
+    (cache/f'{key}.json').write_text(json.dumps({'request': request, 'retrieved_at': when, 'sha256': digest(data),
+                                                 'bytes': len(data), 'status': 200}), encoding='utf-8')
+    return key
+
+
+class ImportCommandTests(unittest.TestCase):
+    """main() in this process: the real catalog build and the real client, offline, over a cache in a temporary folder."""
+
+    MEN_7 = [(1, 'Club A - Club A', 2, 0, 0, 4), (2, 'Χ - X - BYE', 0, 0, 0, 0), (3, 'Club Z - Club Z', 0, 2, 0, 2)]
+    MEN_8 = [(1, 'Club A - Club A II', 1, 0, 0, 2), (2, 'Club B - Club B', 0, 1, 0, 1)]
+    UNREADABLE = [(1, 'Person A. - ', 1, 0, 0, 2)]
+    CATEGORIES = {'Men': '281', 'Women': '282'}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.imports, self.cache, self.output = self.root/'imports', self.root/'cache', self.root/'standings'
+        self.imports.mkdir()
+        for kind, rows in (('events', [{'id': f'ttscore-{n}', 'name': f'League {n}', 'season': '2026-27',
+                                        'source_url': f'{BASE}/customer/24/event/{n}'} for n in ('7', '8')]),
+                           ('clubs', [{'id': CLUB_A, 'name': 'Club A'}])):
+            with (self.imports/f'{kind}.csv').open('w', encoding='utf-8', newline='') as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows(rows)
+        manifest = {'adapter': 'test', 'requests': {}, 'coverage': {'leagues': {'7': {}, '8': {}}},
+                    'csv_sha256': {p.name: digest(p.read_bytes()) for p in sorted(self.imports.glob('*.csv'))}}
+        (self.imports/'provenance.json').write_text(json.dumps(manifest), encoding='utf-8')
+        self.keys = {**self.league(self.cache, '7', Men=table('55', self.MEN_7), Women=table('56', self.UNREADABLE)),
+                     **self.league(self.cache, '8', Men=table('60', self.MEN_8), Women=table('61', self.UNREADABLE))}
+
+    def league(self, cache, event, when='2026-11-20T23:41:33+00:00', **overviews):
+        """One league as the source showed it at one moment: robots.txt, its page and one overview per category.
+
+        Returns the key of each overview by (event, category).
+        """
+        store(cache, '/robots.txt', 'User-agent: *\nAllow: /\n', when=when)
+        choices = ''.join(f'<option value="{self.CATEGORIES[name]}">{name}</option>' for name in overviews)
+        store(cache, f'/tournament_groups_league.php?event={event}&customer=24',
+              f'<select name="agecategoryid_league">{choices}</select>', when=when)
+        return {(event, name): store(cache, '/tournament_groups_league.php', body, {
+            'event': event, 'customer': '24', 'getStats': '1', 'agecategoryid_league': self.CATEGORIES[name]}, when)
+            for name, body in overviews.items()}
+
+    def run_import(self, *options, cache=None):
+        """The summary main() prints. Every path option points into the temporary folder and the client is offline;
+        a request or a wait would fail the test instead of reaching the network."""
+        argv = ['import_standings.py', '--imports', str(self.imports), '--output', str(self.output),
+                '--cache', str(cache or self.cache), '--offline', *options]
+        out, self.err = io.StringIO(), io.StringIO()
+        with patch.object(sys, 'argv', argv), contextlib.redirect_stdout(out), contextlib.redirect_stderr(self.err), \
+                patch.object(urllib.request.OpenerDirector, 'open', side_effect=AssertionError('network request')), \
+                patch('time.sleep', side_effect=AssertionError('waited')):
+            import_standings.main()
+        return json.loads(out.getvalue())
+
+    def published(self):
+        return standings.read_rows(self.output/'standings.csv')
+
+    def manifest(self):
+        return json.loads((self.output/'provenance.json').read_text(encoding='utf-8'))
+
+    def cached(self):
+        return sorted(p.stem for p in self.cache.glob('*.json'))
+
+    def test_a_run_from_the_cache_writes_every_league_table_with_its_manifest(self):
+        summary = self.run_import()
+        self.assertEqual(summary, {'events': 2, 'groups': 2, 'rows': 4, 'placeholders_skipped': 1, 'rejected': 2})
+        men7, men8 = self.keys['7', 'Men'], self.keys['8', 'Men']
+        self.assertEqual([(r['id'], r['event_id'], r['club_name'], r['team_name'], r['club_id'], r['points'], r['as_of'], r['source_id'])
+                          for r in self.published()], [
+            ('ttscore-standing-55-1', 'ttscore-7', 'Club A', 'Club A', CLUB_A, '4', '2026-11-20', men7),
+            ('ttscore-standing-55-3', 'ttscore-7', 'Club Z', 'Club Z', '', '2', '2026-11-20', men7),
+            ('ttscore-standing-60-1', 'ttscore-8', 'Club A', 'Club A II', CLUB_A, '2', '2026-11-20', men8),
+            ('ttscore-standing-60-2', 'ttscore-8', 'Club B', 'Club B', '', '1', '2026-11-20', men8)])
+        manifest = self.manifest()
+        self.assertEqual(manifest['adapter'], import_standings.ADAPTER)
+        self.assertEqual(manifest['coverage']['standings'], [
+            {'event': '7', 'group': '55', 'category': 'Men', 'rows': 2, 'placeholders_skipped': 1, 'as_of': '2026-11-20', 'source_id': men7},
+            {'event': '8', 'group': '60', 'category': 'Men', 'rows': 2, 'placeholders_skipped': 0, 'as_of': '2026-11-20', 'source_id': men8}])
+        rejections = manifest['coverage']['standing_rejections']
+        self.assertEqual([(r['event'], r['category'], r['source_id']) for r in rejections],
+                         [('7', 'Women', self.keys['7', 'Women']), ('8', 'Women', self.keys['8', 'Women'])])
+        self.assertIn('Group 56: unexpected team label', rejections[0]['reason'])
+        # Every response read is recorded: robots.txt, the two league pages and the four overviews.
+        self.assertEqual((len(manifest['requests']), sorted(manifest['requests'])), (7, self.cached()))
+        self.assertEqual(manifest['csv_sha256'], {'standings.csv': digest((self.output/'standings.csv').read_bytes())})
+        self.assertEqual(sorted(p.name for p in self.output.iterdir()), ['provenance.json', 'standings.csv'])  # no temporary file is left
+        self.assertEqual(len(standings.load(self.output, catalog())['rows']), 4)
+
+    def test_a_second_run_from_the_same_cache_leaves_both_files_as_they_are(self):
+        self.run_import()
+        before = {p.name: (p.read_bytes(), p.stat().st_ino) for p in self.output.iterdir()}
+        self.assertEqual(self.run_import()['rows'], 4)
+        self.assertEqual({p.name: (p.read_bytes(), p.stat().st_ino) for p in self.output.iterdir()}, before)
+
+    def test_naming_leagues_without_update_rebuilds_the_folder_with_those_alone(self):
+        self.run_import()
+        summary = self.run_import('--event', '8')
+        self.assertEqual(summary, {'events': 1, 'groups': 1, 'rows': 2, 'placeholders_skipped': 0, 'rejected': 1})
+        self.assertEqual({r['event_id'] for r in self.published()}, {'ttscore-8'})
+        self.assertEqual([c['event'] for c in self.manifest()['coverage']['standings']], ['8'])
+
+    def test_update_reads_only_the_named_league_again_and_keeps_the_rest_of_the_folder(self):
+        self.run_import()
+        # A week later: a cache that holds league 7 alone, with one more result and a women's table that can be read.
+        later = self.root/'later'
+        again = self.league(later, '7', when='2026-11-27T07:00:00+00:00', Women=table('56', [(1, 'Club A - Club A', 1, 0, 0, 2)]),
+                            Men=table('55', [(1, 'Club A - Club A', 3, 0, 0, 6), (3, 'Club Z - Club Z', 0, 3, 0, 3)]))
+        summary = self.run_import('--event', '7', '--update', cache=later)
+        self.assertEqual(summary, {'events': 2, 'groups': 3, 'rows': 5, 'placeholders_skipped': 0, 'rejected': 1})
+        self.assertEqual([(r['id'], r['points'], r['as_of']) for r in self.published()], [
+            ('ttscore-standing-55-1', '6', '2026-11-27'), ('ttscore-standing-55-3', '3', '2026-11-27'),
+            ('ttscore-standing-56-1', '2', '2026-11-27'),
+            ('ttscore-standing-60-1', '2', '2026-11-20'), ('ttscore-standing-60-2', '1', '2026-11-20')])
+        manifest = self.manifest()
+        self.assertEqual([(c['event'], c['group'], c['as_of']) for c in manifest['coverage']['standings']],
+                         [('7', '55', '2026-11-27'), ('7', '56', '2026-11-27'), ('8', '60', '2026-11-20')])
+        # League 7's rejection went with the table that caused it; league 8's stays listed.
+        self.assertEqual([(r['event'], r['category']) for r in manifest['coverage']['standing_rejections']], [('8', 'Women')])
+        # A request made again replaces its record; league 8's records, which the later cache does not hold, are kept.
+        self.assertEqual(sorted(manifest['requests']), self.cached())
+        self.assertEqual({key: manifest['requests'][key]['retrieved_at'][:10] for key in self.keys.values()},
+                         {key: '2026-11-27' if key in again.values() else '2026-11-20' for key in self.keys.values()})
+        self.assertEqual(len(standings.load(self.output, catalog())['rows']), 5)
+
+    def test_update_into_a_folder_that_holds_nothing_yet_writes_just_the_named_league(self):
+        summary = self.run_import('--event', '8', '--update')
+        self.assertEqual(summary, {'events': 1, 'groups': 1, 'rows': 2, 'placeholders_skipped': 0, 'rejected': 1})
+        self.assertEqual([r['id'] for r in self.published()], ['ttscore-standing-60-1', 'ttscore-standing-60-2'])
+        self.assertEqual(len(standings.load(self.output, catalog())['rows']), 2)
+
+    def test_update_without_a_named_league_is_refused_and_writes_nothing(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.run_import('--update')
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn('--update needs the leagues to refresh, given with --event', self.err.getvalue())
+        self.assertFalse(self.output.exists())
+
+    def test_an_event_that_is_not_a_league_of_the_catalog_is_refused_before_anything_is_read(self):
+        unused = self.root/'unused-cache'
+        with self.assertRaisesRegex(SystemExit, r"Not league events in the catalog: \['9'\]"):
+            self.run_import('--event', '7', '--event', '9', cache=unused)
+        self.assertFalse(unused.exists() or self.output.exists())
+
+    def test_a_response_missing_from_the_offline_cache_stops_the_run_and_leaves_the_folder_as_it_was(self):
+        self.run_import()
+        before = {p.name: p.read_bytes() for p in self.output.iterdir()}
+        (self.cache/f"{self.keys['8', 'Men']}.body").unlink()
+        with self.assertRaisesRegex(SourceAccessError, r'Offline cache miss: POST /tournament_groups_league\.php'):
+            self.run_import()
+        self.assertEqual({p.name: p.read_bytes() for p in self.output.iterdir()}, before)
 
 
 class BuildTests(unittest.TestCase):

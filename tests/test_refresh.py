@@ -1,10 +1,14 @@
 """Refresh cycles: competitions checked again must keep what is published (synthetic source only)."""
+import argparse
+import contextlib
 import copy
 import csv
 import datetime as dt
+import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -302,8 +306,8 @@ def rows(folder, kind):
         return {row['id']: row for row in csv.DictReader(source)}
 
 
-class RefreshCycleTests(unittest.TestCase):
-    """Three cycles end to end, offline, with the real collector, audit, replay and promotion."""
+class CycleFixture(unittest.TestCase):
+    """A published archive and source pages in temporary folders, for cycles run offline."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -348,6 +352,10 @@ class RefreshCycleTests(unittest.TestCase):
         source.league('1', '77', list(fixtures), [(1, 'Club A - Club A', 1, 1, 0, 4), (2, 'Club B - Club B', 1, 1, 0, 4)],
                       {'102': ('1002', False)})
         return cycle
+
+
+class RefreshCycleTests(CycleFixture):
+    """Three cycles end to end, offline, with the real collector, audit, replay and promotion."""
 
     def test_the_first_check_takes_an_open_league_as_far_as_its_cutoff(self):
         cycle, (plan, seeded, summary) = self.first_cycle()
@@ -509,6 +517,127 @@ class RefreshCycleTests(unittest.TestCase):
         self.assertEqual(json.loads((cycle.folder/'plan.json').read_text())['as_of'], '2026-11-20')
 
 
+class RefreshCommandTests(CycleFixture):
+    """refresh.run() and its neighbours on the same offline cycles. The collector, the audit and the promotion are the
+    real ones, working in the temporary folders; the site checks, Git and GitHub are stand-ins, because the real ones
+    would rebuild, test, commit and push this very checkout."""
+
+    def run_command(self, cycle, *, frontend=0, staged_as='abc1234def', **options):
+        real_script, real_process = refresh.Cycle.run, refresh.subprocess.run
+        self.checks, self.said, self.git_calls = [], [], []
+
+        def script(this, *command):
+            name = Path(str(command[0])).name
+            if name in ('check_reproducible_build.py', '-m'):
+                self.checks.append(' '.join(str(part) for part in command[:2]) if name == '-m' else name)
+                return ''
+            if name in ('release_batch.py', 'import_standings.py'):
+                return real_script(this, *command)
+            raise AssertionError(f'unexpected script: {command}')  # fail closed
+
+        def process(command, **kwargs):
+            if command[0] == 'node':
+                self.checks.append(' '.join(command))
+                return type('Done', (), {'returncode': frontend})()
+            if command[0] == sys.executable and Path(command[1]).name in ('batch_import.py', 'release_batch.py', 'import_standings.py'):
+                paths = [Path(part) for part in command[2:] if os.sep in str(part)]
+                assert all(self.root.resolve() in path.resolve().parents for path in paths), f'a path outside the test folder: {command}'
+                return real_process(command, **kwargs)
+            raise AssertionError(f'unexpected command: {command}')  # fail closed: no git, no gh, nothing else
+
+        def git(*command):
+            self.git_calls.append(command)
+            return {('remote', 'get-url', 'origin'): refresh.REMOTE}.get(command, '')
+        args = argparse.Namespace(**{'as_of': cycle.as_of, 'offline': True, 'recheck_sheets': False, 'no_rankings': True, 'no_standings': False,
+                                     'no_stage': True, 'always': False, 'retries': 0, 'retry_wait': 0, **options})
+        with patch.object(refresh.Cycle, 'run', script), patch.object(refresh, 'Cycle', lambda as_of: cycle), \
+                patch.object(refresh.subprocess, 'run', process), patch.object(refresh, 'git', git), \
+                patch.object(refresh, 'stage', lambda cycle, summary: staged_as), patch.object(refresh, 'say', self.said.append):
+            return refresh.run(args)
+
+    def test_a_run_with_new_results_promotes_them_checks_the_site_and_commits_nothing_when_told_not_to(self):
+        self.first_cycle()
+        result = self.run_command(self.second_cycle())
+        self.assertEqual((result['result'], result['as_of'], result['news']),
+                         ('not_staged', '2026-11-27', ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)']))
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-102', 'ttscore-game-201'])
+        self.assertEqual(self.checks, ['check_reproducible_build.py', '-m unittest', 'node tests/smoke.js'],
+                         'the promoted inputs are rebuilt and tested before anything could be staged')
+        self.assertEqual(self.git_calls, [], '--no-stage neither reads nor writes Git')
+        self.assertIn('Done. Nothing was committed (--no-stage).', self.said)
+        self.assertIn('ttscore-standing-77-1', rows(self.published/'standings', 'standings'))
+
+    def test_a_run_stopped_by_a_failing_check_is_resumed_then_staged_once(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+        with self.assertRaisesRegex(DataError, 'The frontend checks failed; see .*refresh.log'):
+            self.run_command(cycle, frontend=1, no_stage=False, no_standings=True)
+        self.assertNotIn('staged', json.loads(cycle.note.read_text()), 'a run that failed its checks is not staged')
+        result = self.run_command(cycle, no_stage=False, no_standings=True)
+        self.assertIn(f'Resuming the refresh through 2026-11-27 in {refresh.shown(cycle.folder)}', self.said)
+        self.assertEqual((result['result'], result['commit'], result['counts']['fixtures']), ('staged', 'abc1234def', 3))
+        self.assertEqual(self.git_calls[:2], [('remote', 'get-url', 'origin'), ('fetch', 'origin', 'develop')], 'the checkout is checked first')
+        self.assertEqual(json.loads(cycle.note.read_text())['staged'], 'abc1234def')
+        self.assertFalse(cycle.staged.exists(), 'the working copies of a finished cycle are dropped')
+        self.assertIn('Done. Staged on develop as abc1234. Publishing is a separate release: python3 scripts/release.py', self.said)
+        again = self.run_command(cycle, no_stage=False)
+        self.assertEqual((again, self.checks), ({'result': 'already_staged', 'as_of': '2026-11-27'}, []))
+
+    def test_a_run_that_finds_nothing_new_writes_nothing_and_checks_nothing(self):
+        played = (('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0'))
+        self.first_cycle(played)
+        published = {p.name: p.read_bytes() for p in self.published.iterdir() if p.is_file()}
+        cycle = self.cycle('2026-11-27')
+        Source(cycle.cache, '2026-11-27T07:00:00+00:00').league('1', '77', list(played), self.TABLE, {}, detail=False)
+        result = self.run_command(cycle)
+        self.assertEqual((result['result'], self.checks), ('nothing_new', []))
+        self.assertEqual({p.name: p.read_bytes() for p in self.published.iterdir() if p.is_file()}, published)
+        self.assertFalse(cycle.folder.exists())
+        self.assertIn('Nothing new at the source through 2026-11-27. Nothing was written; the archive stays as published.', self.said)
+
+    def project(self):
+        """The first cycle's published archive laid out as a checkout: imports/, data/import-plan.json and the capture folders."""
+        self.first_cycle()
+        shutil.copytree(self.published, self.root/'imports')
+        (self.root/'data').mkdir()
+        shutil.copyfile(self.root/'plan.json', self.root/'data'/'import-plan.json')
+        (self.root/'no-first-cache').mkdir()
+        return (patch.object(refresh, 'ROOT', self.root), patch.object(refresh, 'CAPTURE', self.root/'capture'),
+                patch.object(refresh, 'CYCLES', self.root/'cycles'), patch.object(refresh, 'FIRST_CACHE', self.root/'no-first-cache'))
+
+    def test_status_says_what_a_refresh_would_look_at_without_asking_the_source(self):
+        said = []
+        with contextlib.ExitStack() as stack:
+            for stand_in in (*self.project(), patch.object(refresh, 'say', said.append),
+                             patch.object(refresh, 'Client', lambda *a, **k: self.fail('status must not open the source'))):
+                stack.enter_context(stand_in)
+            refresh.status('2026-11-27')
+            later = list(said)
+            said.clear()
+            refresh.status('2026-11-20')
+        self.assertEqual(later[:2], ['The archive is checked through 2026-11-20.',
+                                     'A refresh through 2026-11-27 would look at (before reading the public listing again):'])
+        self.assertIn('  1 competition(s) checked before and still open at that time', later[2])
+        self.assertEqual(later[3], 'Cycles on disk: 2026-11-20')
+        self.assertIn('The cutoff 2026-11-20 is not later than that, so a refresh has nothing new to ask for yet. Still open:', said)
+
+    def test_a_rehearsal_replays_the_newest_cached_responses_and_leaves_nothing_behind(self):
+        said = []
+        with contextlib.ExitStack() as stack:
+            for stand_in in (*self.project(), patch.object(refresh, 'say', said.append)):
+                stack.enter_context(stand_in)
+            imports = {p.name: p.read_bytes() for p in (self.root/'imports').iterdir() if p.is_file()}
+            refresh.rehearse(argparse.Namespace())
+            self.assertEqual(said[-1], 'Rehearsal passed: all seven tables are byte for byte the published ones.')
+            self.assertFalse((self.root/'capture'/'refresh-rehearsal').exists())
+            self.assertEqual({p.name: p.read_bytes() for p in (self.root/'imports').iterdir() if p.is_file()}, imports, 'the archive is untouched')
+            # An archive that does not match what the cached responses give is reported, and its rehearsal is kept for comparison.
+            with (self.root/'imports'/'clubs.csv').open('a', encoding='utf-8') as clubs:
+                clubs.write('club-added-by-hand,Club X\n')
+            with self.assertRaises(DataError):
+                refresh.rehearse(argparse.Namespace())
+
+
 class StagingTests(unittest.TestCase):
     """The refreshed inputs go to develop as one commit; nothing else may ride along."""
     clean = {('remote', 'get-url', 'origin'): refresh.REMOTE, ('rev-parse', 'HEAD'): 'aaa', ('rev-parse', 'origin/develop'): 'aaa'}
@@ -582,6 +711,66 @@ class StagingTests(unittest.TestCase):
         with self.git({}), patch.object(refresh, 'say', lambda text: None):
             self.assertIsNone(refresh.stage(cycle, summary))
 
+    def test_staging_waits_for_the_validation_workflow_and_gives_up_after_the_time_allowed(self):
+        porcelain = ('status', '--porcelain', '--untracked-files=all')
+        answers = {porcelain: ' M imports/matches.csv', ('rev-parse', 'HEAD'): 'abc1234'}
+        summary, cycle = {'counts': {'matches': 90000}, 'checked': 21}, refresh.Cycle('2026-11-27')
+        done = lambda code, runs: type('Done', (), {'returncode': code, 'stdout': json.dumps(runs)})()
+        pending = [{'name': 'Validate archive', 'status': 'in_progress', 'conclusion': ''}]
+        passed = [{'name': 'Validate archive', 'status': 'completed', 'conclusion': 'success'}]
+        clock, naps = [0], []
+
+        def nap(seconds):
+            naps.append(seconds)
+            clock[0] += seconds
+        listings = iter([done(1, []), done(0, pending), done(0, passed)])  # gh not reachable, then running, then passed
+        with self.git(answers), patch.object(refresh.subprocess, 'run', lambda *a, **k: next(listings)), patch.object(refresh, 'say', lambda text: None), \
+                patch.object(refresh.time, 'sleep', nap), patch.object(refresh.time, 'monotonic', lambda: clock[0]):
+            self.assertEqual(refresh.stage(cycle, summary), 'abc1234')
+            self.assertEqual(naps, [20, 20])
+            naps.clear()
+            with patch.object(refresh.subprocess, 'run', lambda *a, **k: done(0, pending)), \
+                    self.assertRaisesRegex(DataError, 'Timed out waiting for "Validate archive" on abc1234'):
+                refresh.stage(cycle, summary, wait_minutes=2)
+            self.assertEqual(sum(naps), 120)
+
+    def test_a_git_command_that_fails_stops_the_refresh_with_what_git_said(self):
+        failed = type('Done', (), {'returncode': 128, 'stdout': '', 'stderr': 'fatal: not a git repository\n'})()
+        with patch.object(refresh.subprocess, 'run', lambda *a, **k: failed), \
+                self.assertRaisesRegex(DataError, 'git rev-parse HEAD failed: fatal: not a git repository'):
+            refresh.git('rev-parse', 'HEAD')
+
+    def test_a_project_script_that_fails_stops_the_cycle_and_names_its_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cycle = refresh.Cycle('2026-11-27', folder=Path(tmp))
+            outcome = type('Done', (), {'returncode': 0, 'stdout': 'first line\n{"checked": 3}\n'})()
+            asked = []
+            with patch.object(refresh.subprocess, 'run', lambda command, **k: asked.append(command) or outcome):
+                self.assertEqual(cycle.run(refresh.SCRIPTS/'release_batch.py', '--promote'), 'first line\n{"checked": 3}\n')
+                outcome.returncode = 1
+                with self.assertRaisesRegex(DataError, 'release_batch.py failed; see .*refresh.log'):
+                    cycle.run(refresh.SCRIPTS/'release_batch.py', '--promote')
+            self.assertEqual(asked[0], [sys.executable, str(refresh.SCRIPTS/'release_batch.py'), '--promote'])
+            self.assertIn('--promote\nfirst line', cycle.log.read_text(), 'the command and what it printed are in the cycle log')
+
+    def test_the_ranking_step_asks_for_every_held_category_since_the_latest_list_and_reports_what_happened(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cycle = refresh.Cycle('2026-11-27', folder=Path(tmp)/'cycle', destination=Path(tmp)/'published')
+            history = cycle.destination/'ranking-history'
+            history.mkdir(parents=True)
+            form = lambda category: {'request': {'form': {'agecategoryid': category, 'select-date': '0'}}}
+            (history/'provenance.json').write_text(json.dumps({
+                'requests': {'a': form('15'), 'b': form('9'), 'c': {'request': {'form': None}}},
+                'coverage': {'rankings': [{'category': 'Men', 'date': '2026-10-01'}, {'category': 'Men', 'date': '2026-10-30'}]}}))
+            asked, outcome = [], {'snapshots_added': 2, 'rejected': 0}
+            with patch.object(refresh.Cycle, 'run', lambda this, *command: asked.append([str(part) for part in command]) or 'progress\n'+json.dumps(outcome)):
+                self.assertEqual(refresh.refresh_rankings(cycle), '2 snapshot(s) added')
+                outcome.update(re_cited=1, rejected=3)
+                self.assertRegex(refresh.refresh_rankings(cycle, offline=True),
+                                 r'^2 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 3 REJECTED \(listed in ranking-history coverage; see .*refresh.log\)$')
+            self.assertEqual(asked[0][-6:], ['--since', '2026-10-30', '--category', '9', '--category', '15'])
+            self.assertEqual((asked[0][0], asked[1][-1]), (str(refresh.SCRIPTS/'import_rankings.py'), '--offline'))
+
     def test_a_worktree_uses_the_capture_folder_of_its_main_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
             main, tree = Path(tmp).resolve()/'main', Path(tmp).resolve()/'tree'
@@ -610,6 +799,54 @@ class StagingTests(unittest.TestCase):
     def test_the_refresh_is_outside_the_adapter_fingerprint(self):
         source = (Path(refresh.__file__).parent/'batch_import.py').read_text()
         self.assertNotIn('refresh.py', source.split('def adapter_hash')[1].split('def ')[0])
+
+
+class CommandLineTests(unittest.TestCase):
+    """main(): which step each command starts. The steps themselves are stand-ins, so nothing is fetched or written."""
+
+    def main(self, *arguments, fails=None):
+        started = []
+
+        def step(name):
+            def recorded(value):
+                started.append((name, value))
+                if fails:
+                    raise fails
+            return recorded
+        with patch.object(refresh, 'run', step('run')), patch.object(refresh, 'rehearse', step('rehearse')), patch.object(refresh, 'status', step('status')), \
+                patch.object(refresh, 'git', lambda *a: self.fail('main() itself must not reach Git')), patch.object(sys, 'argv', ['refresh.py', *arguments]):
+            refresh.main()
+        return started
+
+    def test_without_a_command_it_only_reports_and_the_cutoff_defaults_to_yesterday_in_athens(self):
+        (name, as_of), = self.main()
+        self.assertEqual((name, as_of), ('status', refresh.yesterday()))
+        self.assertLess(dt.date.fromisoformat(as_of), dt.datetime.now(dt.timezone.utc).date()+dt.timedelta(days=1))
+        self.assertEqual(self.main('--as-of', '2026-11-27'), [('status', '2026-11-27')])
+
+    def test_run_and_rehearse_receive_the_options_given(self):
+        (name, args), = self.main('run', '--as-of', '2026-11-27', '--recheck-sheets', '--no-stage', '--retries', '5')
+        self.assertEqual((name, args.as_of, args.recheck_sheets, args.no_stage, args.offline, args.always, args.retries, args.retry_wait),
+                         ('run', '2026-11-27', True, True, False, False, 5, 10))
+        self.assertEqual(self.main('rehearse')[0][0], 'rehearse')
+
+    def test_a_cutoff_that_is_not_a_date_is_refused_before_anything_starts(self):
+        with patch.object(sys, 'stderr', io.StringIO()) as said, self.assertRaises(SystemExit) as refused:
+            self.main('run', '--as-of', 'last friday')
+        self.assertEqual(refused.exception.code, 2)
+        self.assertIn('--as-of must be a date, YYYY-MM-DD', said.getvalue())
+
+    def test_a_stop_in_any_step_ends_the_command_with_the_reason(self):
+        with self.assertRaises(SystemExit) as stopped:
+            self.main('run', fails=DataError('Event 874: 1 published record(s) changed'))
+        self.assertEqual(str(stopped.exception), 'Refresh stopped: Event 874: 1 published record(s) changed')
+
+    def test_progress_is_printed_as_it_happens(self):
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            refresh.say('Starting the refresh through 2026-11-27')
+        self.assertEqual(printed.getvalue(), 'Starting the refresh through 2026-11-27\n')
+        self.assertEqual(refresh.number('ttscore-874'), 874)
+        self.assertRegex(refresh.now_utc(), r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$')
 
 
 class CoverageWordingTests(unittest.TestCase):
