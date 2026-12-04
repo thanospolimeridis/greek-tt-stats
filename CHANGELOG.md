@@ -4,6 +4,13 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.5.7 — 2026-12-04
+
+- Stop a ranking import when the source cannot be read, and list a rejected snapshot once
+- Refuse a standings update without a named league before any league is read
+- Treat a cached response that cannot be read as missing evidence instead of failing with a file error
+- Record a bracket link without a series number as an issue instead of failing the whole competition
+
 ## 1.5.6 — 2026-12-04
 
 - Link the website, the offline edition and the TTScore source at the top of the README
