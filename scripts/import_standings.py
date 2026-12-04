@@ -67,6 +67,8 @@ def main():
     ap.add_argument('--delay', type=float, default=3, help='Seconds between network requests')
     ap.add_argument('--offline', action='store_true')
     args = ap.parse_args()
+    if args.update and not args.event:  # before anything is read: a usage error costs the source no request
+        ap.error('--update needs the leagues to refresh, given with --event')
 
     catalog = build(args.imports, ROOT/'data'/'verified_events.json')
     leagues = sorted(catalog['meta']['provenance']['coverage'].get('leagues', {}), key=int)
@@ -77,8 +79,6 @@ def main():
     rows, coverage, rejected = collect(client, args.event or leagues, {c['id'] for c in catalog['clubs']})
     requests = dict(client.records)
     if args.update:
-        if not args.event:
-            ap.error('--update needs the leagues to refresh, given with --event')
         # Keep every other league as it is.
         chosen = set(args.event)
         manifest_path = args.output/'provenance.json'

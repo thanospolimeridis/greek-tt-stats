@@ -333,12 +333,13 @@ class ImportCommandTests(unittest.TestCase):
         self.assertEqual([r['id'] for r in self.published()], ['ttscore-standing-60-1', 'ttscore-standing-60-2'])
         self.assertEqual(len(standings.load(self.output, catalog())['rows']), 2)
 
-    def test_update_without_a_named_league_is_refused_and_writes_nothing(self):
+    def test_update_without_a_named_league_is_refused_before_anything_is_read(self):
+        unused = self.root/'unused-cache'
         with self.assertRaises(SystemExit) as stop:
-            self.run_import('--update')
+            self.run_import('--update', cache=unused)
         self.assertEqual(stop.exception.code, 2)
         self.assertIn('--update needs the leagues to refresh, given with --event', self.err.getvalue())
-        self.assertFalse(self.output.exists())
+        self.assertFalse(unused.exists() or self.output.exists())  # no client was made, so no league was asked for
 
     def test_an_event_that_is_not_a_league_of_the_catalog_is_refused_before_anything_is_read(self):
         unused = self.root/'unused-cache'
