@@ -6,6 +6,8 @@
 [![Python test coverage](https://thanospolimeridis.github.io/greek-tt-stats/badges/python-coverage.svg)](#test-coverage)
 [![JavaScript test coverage](https://thanospolimeridis.github.io/greek-tt-stats/badges/js-coverage.svg)](#test-coverage)
 
+[Website](https://thanospolimeridis.github.io/greek-tt-stats/) · [Offline edition](https://thanospolimeridis.github.io/greek-tt-stats/offline.html) · [Source results on TTScore](https://app.ttscore.io/customer/24)
+
 Free, open-source Greek table tennis statistics: **Python ingestion + a static, offline-ready website**. No database server, paid APIs, subscriptions or frontend dependencies. Independent project, not an official ΕΦΟΕπΑ service.
 
 ## Current coverage — 2 December 2026
