@@ -125,6 +125,17 @@ def audit(data, baseline, plan, *, allow_pending=False):
             'dataset_sha256':data['meta']['dataset_sha256']}
 
 
+def holds(cache, key, expected):
+    """Whether a cache folder holds exactly the published response to one request."""
+    try:
+        if json.loads((cache/f'{key}.json').read_text()) != expected:
+            return False
+        body = (cache/f'{key}.body').read_bytes()
+    except (OSError, ValueError):  # no entry here, or one that cannot be read: look in the next folder
+        return False
+    return sha256(body) == expected['sha256'] and len(body) == expected['bytes']
+
+
 def audit_cache(requests, caches):
     """Every published request must have its exact response in one of the cache folders.
 
@@ -135,13 +146,7 @@ def audit_cache(requests, caches):
     for key, expected in requests.items():
         if sha256(json.dumps(expected['request'], sort_keys=True).encode()) != key:
             raise DataError(f'Invalid request identity: {key}')
-        for cache in caches:
-            path = cache/f'{key}.json'
-            if path.exists() and json.loads(path.read_text()) == expected:
-                body = (cache/f'{key}.body').read_bytes()
-                if sha256(body) == expected['sha256'] and len(body) == expected['bytes']:
-                    break
-        else:
+        if not any(holds(cache, key, expected) for cache in caches):
             raise DataError(f'Source cache differs from published evidence: {key}')
     return len(requests)
 

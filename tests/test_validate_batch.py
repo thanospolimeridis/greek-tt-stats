@@ -3,6 +3,7 @@ import contextlib
 import copy
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -436,6 +437,19 @@ class AuditCommandTests(unittest.TestCase):
         self.assertEqual({call['cache'] for call in self.workers.calls}, {str(a.cache)})  # only the first folder is replayed
         with self.assertRaisesRegex(DataError, 'Source cache differs from published evidence: '+a.listing):
             self.audit('--cache', a.cache)
+
+    def test_an_entry_that_cannot_be_read_is_not_evidence_and_the_next_folder_is_asked(self):
+        a = self.archive
+        cited = json.loads((a.stage/'provenance.json').read_text())['requests']
+        intact = a.root/'intact-cache'
+        shutil.copytree(a.cache, intact)
+        record, page = a.cache/f'{a.listing}.json', a.cache/f'{a.listing}.body'
+        for damage, harm in (('the page is gone', page.unlink), ('the record is cut short', lambda: record.write_text('{"request": '))):
+            harm()
+            with self.subTest(damage=damage):
+                with self.assertRaisesRegex(DataError, 'Source cache differs from published evidence: '+a.listing):
+                    audit_cache(cited, a.cache)
+                self.assertEqual(audit_cache(cited, [a.cache, intact]), 3)
 
     def test_replay_without_a_cache_is_refused_as_a_usage_error(self):
         log = io.StringIO()
