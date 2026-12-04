@@ -583,6 +583,31 @@ class RefreshCommandTests(CycleFixture):
         again = self.run_command(cycle, no_stage=False)
         self.assertEqual((again, self.checks), ({'result': 'already_staged', 'as_of': '2026-11-27'}, []))
 
+    def test_a_ranking_list_rejected_in_the_run_is_named_in_its_result(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+        left_out = [{'category': 'Men', 'date': '2026-11-25', 'reason': 'Malformed ranking row; snapshot rejected'}]
+        steps = []
+
+        def rankings(cycle, offline):
+            steps.append(offline)
+            return '0 snapshot(s) added, 1 REJECTED', left_out
+        with patch.object(refresh, 'new_ranking_dates', lambda cycle, offline: ['2026-11-25']), patch.object(refresh, 'refresh_rankings', rankings):
+            result = self.run_command(cycle, no_rankings=False)
+            self.assertEqual((result['result'], result['rejected_rankings']), ('not_staged', left_out))
+            self.assertIn('official ranking of 2026-11-25', result['news'])
+            self.assertIn('  Rankings: 0 snapshot(s) added, 1 REJECTED', self.said)
+            # The refresh itself goes on: the rest is checked and staged, and the result still names the list.
+            result = self.run_command(cycle, no_rankings=False, no_stage=False)
+            self.assertEqual((result['result'], result['commit'], result['rejected_rankings']), ('staged', 'abc1234def', left_out))
+        self.assertEqual(steps, [True, True])
+        self.assertEqual(self.checks, ['check_reproducible_build.py', '-m unittest', 'node tests/smoke.js'])
+
+    def test_a_run_without_the_ranking_step_names_no_rejected_list(self):
+        self.first_cycle()
+        result = self.run_command(self.second_cycle(), no_stage=False, staged_as=None)
+        self.assertEqual((result['result'], result['commit'], result['rejected_rankings']), ('unchanged', None, []))
+
     def test_a_run_that_finds_nothing_new_writes_nothing_and_checks_nothing(self):
         played = (('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0'))
         self.first_cycle(played)
@@ -762,12 +787,15 @@ class StagingTests(unittest.TestCase):
             (history/'provenance.json').write_text(json.dumps({
                 'requests': {'a': form('15'), 'b': form('9'), 'c': {'request': {'form': None}}},
                 'coverage': {'rankings': [{'category': 'Men', 'date': '2026-10-01'}, {'category': 'Men', 'date': '2026-10-30'}]}}))
-            asked, outcome = [], {'snapshots_added': 2, 'rejected': 0}
+            asked, outcome = [], {'snapshots_added': 2, 'rejected': 0, 'rejected_snapshots': []}
+            left_out = [{'category': 'Men', 'date': '2026-11-25', 'reason': 'Malformed ranking row; snapshot rejected'}]
             with patch.object(refresh.Cycle, 'run', lambda this, *command: asked.append([str(part) for part in command]) or 'progress\n'+json.dumps(outcome)):
-                self.assertEqual(refresh.refresh_rankings(cycle), '2 snapshot(s) added')
-                outcome.update(re_cited=1, rejected=3)
-                self.assertRegex(refresh.refresh_rankings(cycle, offline=True),
-                                 r'^2 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 3 REJECTED \(listed in ranking-history coverage; see .*refresh.log\)$')
+                self.assertEqual(refresh.refresh_rankings(cycle), ('2 snapshot(s) added', []))
+                outcome.update(re_cited=1, rejected=1, rejected_snapshots=left_out)
+                text, rejected = refresh.refresh_rankings(cycle, offline=True)
+                self.assertRegex(text, r'^2 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 1 REJECTED '
+                                       r'\(listed in ranking-history coverage; see .*refresh.log\)$')
+                self.assertEqual(rejected, left_out, 'the lists left out are handed on, so an unattended run can stop for review')
             self.assertEqual(asked[0][-6:], ['--since', '2026-10-30', '--category', '9', '--category', '15'])
             self.assertEqual((asked[0][0], asked[1][-1]), (str(refresh.SCRIPTS/'import_rankings.py'), '--offline'))
 

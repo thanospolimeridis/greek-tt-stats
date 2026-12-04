@@ -18,9 +18,11 @@ One run does this, and stops at the first step that has nothing to do:
    the public site. The run then waits for the deploy and confirms that the public
    site reports the new version.
 
-A result the source changed, a rejected ranking list or a failed check stops the run
-for review; whatever was already published stays as it is. --deep also reports
-ranking lists the source revised after the archive imported them.
+A result the source changed or a failed check stops the run for review before
+anything is staged; whatever was already published stays as it is. A ranking list
+that was rejected is left out and reported once the rest of the refresh is staged
+and published, and the run then ends as stopped for review. --deep reports ranking
+lists the source revised after the archive imported them in the same way.
 
 Exit status: 0 the site is up to date (updated, or nothing new); 2 stopped for review;
 3 could not run or failed. The last line printed is a one-line JSON summary, which is also
@@ -244,6 +246,10 @@ def update(args):
     except DataError as exc:
         raise Stop(2, f'The refresh through {as_of} stopped: {exc}', summary) from None
     summary.update(requests=result.get('requests'), news=result.get('news', []))
+    # Only what this run's importer rejected: an older entry in the history's coverage is not news.
+    rejected = [f"{r['category']} {r['date']} ({r['reason']})" for r in result.get('rejected_rankings') or []]
+    if rejected:
+        summary['rejected_rankings'] = rejected
     if result['result'] != 'staged':
         summary['status'] = 'nothing_new'
     else:
@@ -257,13 +263,20 @@ def update(args):
             except Stop as stop:
                 raise Stop(stop.code, str(stop), summary) from None
             refresh.say(f"Published as release {summary['version']}: {SITE}")
+    # What a person has to look at is reported once the refresh itself is staged and published.
+    review = []
+    if rejected:
+        review.append('Ranking list(s) rejected and left out of the archive: '+'; '.join(rejected)
+                      + '. Review them at the source; each is listed with its reason in the ranking history coverage.')
     if args.deep:
         day = dt.datetime.now(dt.timezone.utc).date().isoformat()
         revised = revised_rankings(refresh.CAPTURE/'rankings'/f'{day}-check'/'cache')
         if revised:
-            raise Stop(2, 'The source revised ranking list(s) the archive already holds: '+'; '.join(revised)
-                       + '. Review them, then take each over with scripts/import_rankings.py --replace.',
-                       {**summary, 'revised_rankings': revised})
+            summary['revised_rankings'] = revised
+            review.append('The source revised ranking list(s) the archive already holds: '+'; '.join(revised)
+                          + '. Review them, then take each over with scripts/import_rankings.py --replace.')
+    if review:
+        raise Stop(2, ' '.join(review), summary)
     return summary
 
 

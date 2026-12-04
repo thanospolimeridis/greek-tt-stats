@@ -293,7 +293,8 @@ def main():
                 temporary.write_bytes(path.read_bytes())
                 temporary.replace(target)
     print(json.dumps({'snapshots_added': len(coverage), 'rejected': len(rejected), 'ranking_rows': len(rankings),
-                      'players_added': len(added), 're_cited': len(moved), 'replaced': len(replaced), 'exceptions_applied': len(applied)}), flush=True)
+                      'players_added': len(added), 're_cited': len(moved), 'replaced': len(replaced), 'exceptions_applied': len(applied),
+                      'rejected_snapshots': rejected}), flush=True)
 
 
 if __name__ == '__main__':

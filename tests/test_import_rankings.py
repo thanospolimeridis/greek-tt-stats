@@ -286,7 +286,7 @@ class ImportCommandTests(unittest.TestCase):
         lines, summary = self.run_import(pages, '--since', '2026-10-01')
         self.assertEqual(lines, ['1 snapshots to add', 'Added Men 2026-10-30 2'])
         self.assertEqual(summary, {'snapshots_added': 1, 'rejected': 0, 'ranking_rows': 2, 'players_added': 1, 're_cited': 0,
-                                   'replaced': 0, 'exceptions_applied': 0})
+                                   'replaced': 0, 'exceptions_applied': 0, 'rejected_snapshots': []})
         self.assertEqual(sorted(self.files()), ['players.csv', 'provenance.json', 'rankings-2026.csv'])
         history = ranking_history.load(self.folder, CATALOG)
         self.assertEqual([(r['player_id'], r['rank'], r['points'], r['source_id']) for r in history['rankings']],
@@ -335,6 +335,8 @@ class ImportCommandTests(unittest.TestCase):
         self.assertEqual(manifest['coverage']['ranking_rejections'], [
             {'category': 'Men', 'date': '2026-09-01', 'reason': 'Malformed ranking row; snapshot rejected'},
             {'category': 'Men', 'date': '2026-10-30', 'reason': 'club not in the collector catalog'}])
+        # The summary names them too, so whoever started the import can stop for review.
+        self.assertEqual(summary['rejected_snapshots'], manifest['coverage']['ranking_rejections'])
         # Nothing of a rejected snapshot is kept: no row, and no athlete first seen in it.
         self.assertEqual({r['date'] for r in ranking_history.load(self.folder, CATALOG)['rankings']}, {'2026-10-01'})
         self.assertEqual([p['id'] for p in self.players()], ['httf-102'])
@@ -350,9 +352,11 @@ class ImportCommandTests(unittest.TestCase):
         lines, summary = self.run_import(pages)  # the next run tries the snapshot again and rejects it again
         self.assertEqual((lines, summary['rejected']), (['1 snapshots to add', 'Rejected Men 2026-09-01 Malformed ranking row; snapshot rejected'], 1))
         self.assertEqual(self.files(), before)  # the same rejection is not listed a second time, so nothing changes
+        # The summary is about this run: the list was rejected again, so it is named again.
+        self.assertEqual(summary['rejected_snapshots'], [{'category': 'Men', 'date': '2026-09-01', 'reason': 'Malformed ranking row; snapshot rejected'}])
         # The source corrects its list: the snapshot is imported, and it is no longer listed as left out.
         _, summary = self.run_import({**pages, SEPTEMBER: table([(1, '101', 'One', '900.5'), (2, '102', 'Two', '780.0')])})
-        self.assertEqual((summary['snapshots_added'], summary['rejected']), (1, 0))
+        self.assertEqual((summary['snapshots_added'], summary['rejected'], summary['rejected_snapshots']), (1, 0, []))
         coverage = self.manifest()['coverage']
         self.assertEqual(([c['date'] for c in coverage['rankings']], 'ranking_rejections' in coverage),
                          (['2026-09-01', '2026-10-01', '2026-10-30'], False))

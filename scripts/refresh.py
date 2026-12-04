@@ -446,7 +446,11 @@ def release(cycle):
 
 
 def refresh_rankings(cycle, offline=False):
-    """Add official ranking snapshots published since the last one. Returns what the importer did."""
+    """Add official ranking snapshots published since the last one.
+
+    Returns what the importer did, in words, and the lists it rejected in this run
+    (category, date and reason each). A rejected list is left out whole.
+    """
     history = cycle.destination/'ranking-history'
     manifest = json.loads((history/'provenance.json').read_text(encoding='utf-8'))
     categories = sorted({r['request']['form']['agecategoryid'] for r in manifest['requests'].values()
@@ -464,7 +468,7 @@ def refresh_rankings(cycle, offline=False):
         text += f", {result['re_cited']} earlier one(s) moved to their dated request"
     if result['rejected']:
         text += f", {result['rejected']} REJECTED (listed in ranking-history coverage; see {cycle.log})"
-    return text
+    return text, result['rejected_snapshots']
 
 
 def refresh_standings(cycle, plan, folder=None):
@@ -665,8 +669,10 @@ def run(args):
     summary = release(cycle)
     counts = summary['counts']
     say(f"  Audited, replayed and promoted: {counts['matches']} singles, {counts['doubles']} doubles, {counts['fixtures']} fixtures.")
+    rejected = []
     if not args.no_rankings:
-        say('  Rankings: '+refresh_rankings(cycle, args.offline))
+        text, rejected = refresh_rankings(cycle, args.offline)
+        say('  Rankings: '+text)
     if not args.no_standings:
         say(f'  Standings read again for {refresh_standings(cycle, plan)} league(s).')
     say('  Rebuilding the site and running every check.')
@@ -677,14 +683,14 @@ def run(args):
             raise DataError(f'The frontend checks failed; see {cycle.log}')
     if args.no_stage:
         say('Done. Nothing was committed (--no-stage).')
-        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news}
+        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news, 'rejected_rankings': rejected}
     commit = stage(cycle, summary)
     atomic_json(cycle.note, {**json.loads(cycle.note.read_text()), 'staged': commit or 'unchanged'})
     tidy(cycle)
     say(f"Done. {'Staged on '+STAGING_BRANCH+' as '+commit[:7] if commit else 'Nothing to stage'}. "
         'Publishing is a separate release: python3 scripts/release.py')
     return {'result': 'staged' if commit else 'unchanged', 'as_of': cycle.as_of, 'requests': requests, 'news': news,
-            'commit': commit, 'counts': counts}
+            'commit': commit, 'counts': counts, 'rejected_rankings': rejected}
 
 
 def link_latest(cycle):

@@ -51,6 +51,11 @@ class RunTests(unittest.TestCase):
 
     STAGED = {'result': 'staged', 'commit': 'abc1234', 'requests': 150, 'news': ['12 new singles']}
     QUIET = {'result': 'nothing_new', 'requests': 101}
+    REJECTED = [{'category': 'Men', 'date': '2026-12-01', 'reason': 'Malformed ranking row; snapshot rejected'}]
+    LEFT_OUT = ('Ranking list(s) rejected and left out of the archive: Men 2026-12-01 (Malformed ranking row; snapshot rejected). '
+                'Review them at the source; each is listed with its reason in the ranking history coverage.')
+    REVISED = ('The source revised ranking list(s) the archive already holds: Men 2026-10-30 (--replace 15:2026-10-30). '
+               'Review them, then take each over with scripts/import_rankings.py --replace.')
 
     def test_nothing_new_ends_the_run_without_a_release(self):
         summary, cycles, published, calls = self.run_update(options(publish=True), result=self.QUIET)
@@ -110,7 +115,8 @@ class RunTests(unittest.TestCase):
         def refused():
             raise Stop(2, 'Release 1.5.2 is cut locally, but the push was refused: hook declined')
         git = lambda *command: {('branch', '--show-current'): 'develop', ('rev-list', '--count', 'origin/main..origin/develop'): '0'}.get(command, '')
-        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', lambda namespace: self.STAGED), \
+        staged = {**self.STAGED, 'rejected_rankings': self.REJECTED}
+        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', lambda namespace: staged), \
                 patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'unfinished', lambda cycles: None), \
                 patch.object(update_site, 'checked_through', lambda: '2026-11-22'), patch.object(update_site, 'publish', refused):
             with self.assertRaises(Stop) as stopped:
@@ -118,6 +124,8 @@ class RunTests(unittest.TestCase):
         stop = stopped.exception
         self.assertEqual((stop.code, stop.summary['status'], stop.summary['commit']), (2, 'staged', 'abc1234'))
         self.assertIn('the push was refused', str(stop))
+        self.assertEqual(stop.summary['rejected_rankings'], ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)'],
+                         'a ranking list rejected in the same run stays in the record')
 
     def test_the_deep_pass_reads_every_sheet_and_reports_revised_rankings_after_publishing(self):
         summary, cycles, _, _ = self.run_update(options(deep=True), result=self.QUIET)
@@ -125,6 +133,61 @@ class RunTests(unittest.TestCase):
         stop, _, published, _ = self.run_update(options(deep=True, publish=True), result=self.STAGED, revised=['Men 2026-10-30 (--replace 15:2026-10-30)'])
         self.assertEqual((stop.code, stop.summary['status'], stop.summary['revised_rankings'], published),
                          (2, 'published', ['Men 2026-10-30 (--replace 15:2026-10-30)'], [True]))
+        self.assertEqual(str(stop), self.REVISED)
+        self.assertNotIn('rejected_rankings', stop.summary)
+
+    def test_a_rejected_ranking_list_stops_the_run_for_review_once_the_rest_is_published(self):
+        staged = {**self.STAGED, 'rejected_rankings': self.REJECTED}
+        stop, _, published, _ = self.run_update(options(publish=True), result=staged)
+        self.assertEqual((stop.code, str(stop), published), (2, self.LEFT_OUT, [True]), 'the results are published first, then the run stops')
+        self.assertEqual((stop.summary['status'], stop.summary['version'], stop.summary['commit'], stop.summary['rejected_rankings']),
+                         ('published', '1.5.1', 'abc1234', ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)']))
+        # Without a release the refresh is staged as usual, and the run still ends as stopped.
+        for args, waiting in ((options(), '0'), (options(publish=True), '2')):
+            stop, _, published, _ = self.run_update(args, result=staged, waiting=waiting)
+            self.assertEqual((stop.code, str(stop), stop.summary['status'], published), (2, self.LEFT_OUT, 'staged', []))
+
+    def test_a_rejected_ranking_list_stops_a_run_that_had_nothing_else_to_stage(self):
+        unchanged = {'result': 'unchanged', 'commit': None, 'requests': 150, 'news': ['official ranking of 2026-12-01'],
+                     'rejected_rankings': self.REJECTED}
+        stop, _, published, _ = self.run_update(options(publish=True), result=unchanged)
+        self.assertEqual((stop.code, str(stop), stop.summary['status'], published), (2, self.LEFT_OUT, 'nothing_new', []))
+        # Only a list rejected in this run stops it: the same refresh with every list imported ends cleanly.
+        summary, _, _, _ = self.run_update(options(publish=True), result={**unchanged, 'rejected_rankings': []})
+        self.assertEqual((summary['status'], 'rejected_rankings' in summary), ('nothing_new', False))
+
+    def test_a_rejected_list_and_a_revised_one_are_reported_in_one_stop(self):
+        stop, _, published, _ = self.run_update(options(deep=True, publish=True), result={**self.STAGED, 'rejected_rankings': self.REJECTED},
+                                                revised=['Men 2026-10-30 (--replace 15:2026-10-30)'])
+        self.assertEqual((stop.code, str(stop), published), (2, self.LEFT_OUT+' '+self.REVISED, [True]))
+        self.assertEqual((stop.summary['status'], stop.summary['rejected_rankings'], stop.summary['revised_rankings']),
+                         ('published', ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)'], ['Men 2026-10-30 (--replace 15:2026-10-30)']))
+
+    def test_the_stop_names_the_list_the_importer_itself_reported_as_rejected(self):
+        """The importer and the ranking step are the real ones, so a renamed field between them cannot pass unnoticed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            cycle = update_site.refresh.Cycle('2026-11-29', folder=Path(tmp)/'cycle', destination=Path(tmp)/'published')
+            source.held(cycle.destination/'ranking-history')  # the 1 October list, imported while it was the latest
+            pages = {source.SELECTOR_KEY: source.SELECTOR.format(latest='2026-10-30', older=source.dated('2026-10-01')),
+                     source.DATED: source.table(source.OCTOBER),
+                     source.LATEST: source.table([(1, '101', 'One', '910.0'), ('x', '102', 'Two', '805.0')])}
+
+            def importer(this, script, *arguments):
+                self.assertEqual(Path(script).name, 'import_rankings.py')  # fail closed: the ranking step starts nothing else
+                printed = io.StringIO()
+                argv = ['import_rankings.py', *(str(part) for part in arguments), '--exceptions', tmp+'/no-exceptions.json']
+                with patch.object(sys, 'argv', argv), patch.object(import_rankings, 'build', lambda *a: source.CATALOG), \
+                        patch.object(import_rankings, 'Client', lambda *a: source.FakeSource(pages)), contextlib.redirect_stdout(printed):
+                    import_rankings.main()
+                return printed.getvalue()
+            with patch.object(update_site.refresh.Cycle, 'run', importer):
+                text, rejected = update_site.refresh.refresh_rankings(cycle)
+            held = [c['date'] for c in json.loads((cycle.destination/'ranking-history'/'provenance.json').read_text())['coverage']['rankings']]
+        self.assertRegex(text, r'^0 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 1 REJECTED ')
+        self.assertEqual(held, ['2026-10-01'], 'the rejected list is left out')
+        stop, _, published, _ = self.run_update(options(publish=True), result={**self.STAGED, 'rejected_rankings': rejected})
+        self.assertEqual((stop.code, published), (2, [True]))
+        self.assertEqual(str(stop), self.LEFT_OUT.replace('2026-12-01', '2026-10-30'))
 
 
 class HelperTests(unittest.TestCase):
@@ -368,6 +431,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(summary, {'status': 'stopped', 'done': 'staged', 'commit': 'abc1234', 'as_of': '2026-12-06',
                                    'reason': 'The source revised ranking list(s)'})
         self.assertEqual(notes, ['Stopped for review (new results were staged first): The source revised ranking list(s)'])
+
+    def test_a_rejected_ranking_list_ends_the_run_with_status_2_after_the_release_and_says_so(self):
+        left_out = ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)']
+        stop = Stop(2, RunTests.LEFT_OUT, {'status': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06',
+                                           'rejected_rankings': left_out})
+        code, summary, notes = self.run_main(stop, '--publish', '--notify')
+        self.assertEqual(code, 2)
+        self.assertEqual(summary, {'status': 'stopped', 'done': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06',
+                                   'rejected_rankings': left_out, 'reason': RunTests.LEFT_OUT})
+        self.assertEqual(notes, ['Stopped for review (v1.5.9 was published first): '+RunTests.LEFT_OUT])
 
     def test_a_run_that_could_not_start_and_one_that_failed_are_told_apart(self):
         code, summary, _ = self.run_main(Stop(3, 'Publishing runs from the checkout of develop; this one is on main'))

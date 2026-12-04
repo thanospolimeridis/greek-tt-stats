@@ -79,7 +79,7 @@ python3 scripts/update_site.py --publish  # ... and publish it as a patch releas
 python3 scripts/update_site.py --deep     # the slower pass: every match sheet and the latest rankings again
 ```
 
-It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person stops it with exit status 2: a result the source changed, a rejected ranking list, a failed check, or (with `--deep`) a ranking list the source revised after it was imported.
+It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person ends it with exit status 2. A result the source changed or a failed check stops the run before anything is staged. A ranking list that was rejected is left out, the rest of the refresh is staged and published as usual, and the run then ends with status 2 and names the list; the same goes (with `--deep`) for a ranking list the source revised after it was imported.
 
 To have it run every week with nobody starting or watching it (macOS):
 
