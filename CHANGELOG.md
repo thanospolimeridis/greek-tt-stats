@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.5.6 — 2026-12-04
+
+- Link the website, the offline edition and the TTScore source at the top of the README
+- Raise Python test coverage from 71% to 97% with tests for the collector, the importers and the release tooling
+
 ## 1.5.5 — 2026-12-04
 
 - Measure test coverage in the checks and show it on README badges
