@@ -132,30 +132,51 @@ def unfinished(cycles):
     return found
 
 
-def drop_unfinished():
-    """Drop every cycle that was cut short, with what it left in the checkout. Returns what was done, in sentences.
+def committed(folder):
+    """Whether a cycle's results are in the commit checked out here: its plan is the committed one."""
+    try:
+        note = json.loads((folder/'cycle.json').read_text())
+        plan = json.loads(refresh.git('show', 'HEAD:data/import-plan.json'))
+    except (OSError, ValueError, AttributeError, DataError):
+        return False
+    return plan.get('kind') == 'refresh' and bool(note.get('created_at')) and plan.get('created_at') == note['created_at']
 
-    Such a cycle is not taken up again. A response it cached may be the very thing
-    that stopped it (a page the source served wrongly for a moment), its cutoff is no
-    longer the current one, and whatever it had begun to write into the published
-    inputs may be half done. A new cycle reads everything again. Nothing is lost: a
-    cycle's results exist nowhere but in its own folder until its commit is made.
+
+def drop_unfinished():
+    """Settle every cycle that was cut short. Returns what was done, in sentences.
+
+    - A cycle whose results were committed (the run ended in the push, or while it
+      waited for GitHub) is finished: it is marked staged and keeps its evidence,
+      which the committed results cite. repair() pushes the commit if it is not
+      on GitHub yet.
+    - Any other such cycle is dropped, with what it had begun to write into the
+      published inputs. It is not taken up again: a response it cached may be the
+      very thing that stopped it (a page the source served wrongly for a moment),
+      and its cutoff is no longer the current one. A new cycle reads everything
+      again, and nothing is lost: until its commit, a cycle's results exist nowhere
+      but in its own folder.
     A checkout with other changes is left exactly as it is, for a person to look at.
     """
-    folders = unfinished(refresh.CYCLES)
+    folders, done = unfinished(refresh.CYCLES), []
+    for folder in [f for f in folders if committed(f)]:
+        note = json.loads((folder/'cycle.json').read_text())
+        refresh.atomic_json(folder/'cycle.json', {**note, 'staged': refresh.git('rev-parse', 'HEAD')})
+        refresh.tidy(refresh.Cycle(folder.name, folder=folder))
+        folders.remove(folder)
+        done.append(f'The cycle through {folder.name}, whose results an earlier run had committed, was marked finished; its evidence is kept.')
     if not folders:
-        return []
+        return done
     changed = refresh.changed_paths()
     if refresh.unexpected([path for path in changed if not path.endswith('.tmp')]):
-        return []
+        return done
     if changed:
         refresh.restore_inputs()
         refresh.git('checkout', 'HEAD', '--', 'data/import-plan.json')
         (ROOT/'data'/'import-plan.json.tmp').unlink(missing_ok=True)
     for folder in folders:
         shutil.rmtree(folder, ignore_errors=True)
-    return [f"The cycle through {', '.join(folder.name for folder in folders)}, which an earlier run did not finish, was dropped; "
-            'this run reads everything again.']
+    return done+[f"The cycle through {', '.join(folder.name for folder in folders)}, which an earlier run did not finish, was dropped; "
+                 'this run reads everything again.']
 
 
 def checked_through():
@@ -355,6 +376,36 @@ def one_cycle(as_of, args, tries=3, wait=10):
             time.sleep(wait*60)
 
 
+def previous_issues(log):
+    """The issue keys of the last run that had any to record, so a run can tell a new problem from one already told."""
+    if not log.exists():
+        return set()
+    for line in reversed(log.read_text(encoding='utf-8').splitlines()):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict) and 'issue_keys' in entry:
+            return set(entry['issue_keys'])
+    return set()
+
+
+def sort_issues(issues, before):
+    """Split a cycle's issues into what a person must look at now and what is for information.
+
+    'act': every time (a published result the source changed, a step that failed).
+    'once': the first time only (a delisted competition, a ranking list or league table
+    the source serves broken). 'retry': only when the previous run had it too (the
+    source did not answer for one competition). 'info': never (an unknown club).
+    """
+    attention, notices = [], []
+    for item in issues:
+        seen = item['key'] in before
+        loud = item['level'] == 'act' or (item['level'] == 'once' and not seen) or (item['level'] == 'retry' and seen)
+        (attention if loud else notices).append(item['text'])
+    return attention, notices
+
+
 def update(args):
     """One run. Returns the summary; raises Stop when it cannot finish."""
     wait_for_network()
@@ -377,6 +428,7 @@ def update(args):
     if repaired:
         summary['repaired'] = repaired
     attention, staged = [], None
+    before = previous_issues(refresh.CAPTURE/'update-runs.log')
     if target <= checked_through():
         refresh.say(f'The archive is already checked through {checked_through()}.')
     else:
@@ -387,7 +439,11 @@ def update(args):
         except DataError as exc:
             raise Stop(2, f'The refresh through {target} stopped: {exc}', summary) from None
         summary.update(news=result.get('news', []), requests=result.get('requests') or 0)
-        attention = result.get('attention', [])
+        issues = result.get('issues', [])
+        attention, notices = sort_issues(issues, before)
+        summary['issue_keys'] = [item['key'] for item in issues]
+        if notices:
+            summary['notices'] = notices
         staged = result.get('commit') if result['result'] == 'staged' else None
     # Publish what is ready: this run's results and any an earlier run staged and could not publish.
     own, other = unreleased() if (args.publish or staged) else ([], [])
@@ -419,14 +475,16 @@ def update(args):
 def describe(summary):
     """The outcome of a run in one or two plain sentences."""
     status, news = summary.get('status'), '; '.join(summary.get('news') or [])
+    notices = summary.get('notices') or []
+    note = f" Note: {notices[0]}{f' (+{len(notices)-1} more in the run log)' if len(notices) > 1 else ''}" if notices else ''
     if status == 'published':
-        return f"Published as v{summary['version']}: {news or 'results that an earlier run had staged'}."
+        return f"Published as v{summary['version']}: {news or 'results that an earlier run had staged'}.{note}"
     if status == 'staged':
         waiting = summary.get('waiting_for')
         return (f"New results are staged but not published ({news or 'from an earlier run'}): "
-                + (f'{len(waiting)} other unreleased commit(s) are waiting on develop.' if waiting else 'publishing was not asked for.'))
+                + (f'{len(waiting)} other unreleased commit(s) are waiting on develop.' if waiting else 'publishing was not asked for.')+note)
     if status == 'nothing_new':
-        return 'Nothing new at the source. Nothing was changed.'
+        return 'Nothing new at the source. Nothing was changed.'+note
     done = {'published': f" (v{summary.get('version')} was published first)", 'staged': ' (new results were staged first)'}.get(summary.get('done'), '')
     lead = {'stopped': 'Please look', 'failed': 'Failed part-way'}.get(status, 'Could not run')
     again = ' It will be tried again on the next run.' if summary.get('retry') else ''
@@ -479,6 +537,20 @@ def week_done(log, weekday, now=None):
     return False
 
 
+def stay_awake():
+    """Keep the Mac from falling asleep, idle, while this run lasts (macOS); the guard ends with the run.
+
+    Started from here and not by launchd, so the job keeps launching Python, the
+    program macOS has allowed into the project folder.
+    """
+    if sys.platform != 'darwin':
+        return None
+    try:
+        return subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
 def quoted(value):
     return '"'+value.replace('\\', '\\\\').replace('"', '\\"')+'"'
 
@@ -524,6 +596,8 @@ def main():
     if args.weekly and week_done(refresh.CAPTURE/'update-runs.log', args.weekly):
         print("This week's update has already run; nothing to do.", flush=True)
         raise SystemExit(0)
+    if args.weekly:
+        stay_awake()
     summary, code = {}, 0
     try:
         with single_run(refresh.CAPTURE/'update.lock'):

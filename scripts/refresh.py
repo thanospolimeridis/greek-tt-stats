@@ -700,26 +700,42 @@ def restore_inputs():
     git('clean', '-fdq', '--', 'imports')
 
 
-def attention(cycle, plan, rankings=None, problems=()):
-    """What a person should look at after this cycle, in sentences; none of it holds the refresh back."""
-    notes = []
-    if cycle.set_aside:
-        notes.append(f'{len(cycle.set_aside)} competition(s) could not be checked and stay as archived: '
-                     + '; '.join(f"{item['event']} ({item['reason']})" for item in cycle.set_aside)+'.')
-        if any('accepted_source_changes' in item['reason'] for item in cycle.set_aside):
-            notes.append('Compare those records with the source first. To let them follow it, list their ids in '
-                         'data/accepted-source-changes.json; the next run applies them.')
-    delisted = (plan.get('catalog_changes') or {}).get('delisted')
-    if delisted:
-        notes.append(f"No longer in the source's public listing, kept as archived: {', '.join(delisted)}.")
+def issues(cycle, plan, rankings=None, problems=()):
+    """What a person may need to know about this cycle; none of it held the refresh back.
+
+    Each issue has a sentence, a key that stays the same from one cycle to the next,
+    and a level: 'act' for what needs a person every time, 'once' for what needs telling
+    the first time only, 'retry' for what matters only if it happens again, and 'info'.
+    scripts/update_site.py decides from the level how loudly to report it.
+    """
+    found = []
+    for item in cycle.set_aside:
+        event, reason = item['event'], item['reason']
+        if reason == 'the source did not answer':
+            found.append({'key': f'unanswered:{event}', 'level': 'retry',
+                          'text': f'Competition {event} could not be checked, because the source did not answer; it stays as archived.'})
+        elif 'accepted_source_changes' in reason:
+            found.append({'key': f'changed:{event}', 'level': 'act',
+                          'text': f'Competition {event} stays as archived: {reason} Compare the records with the source first; to let '
+                                  'them follow it, list their ids in data/accepted-source-changes.json, and the next run applies them.'})
+        else:
+            found.append({'key': f'unreadable:{event}', 'level': 'act',
+                          'text': f'Competition {event} could not be checked and stays as archived: {reason}'})
+    for event in (plan.get('catalog_changes') or {}).get('delisted') or []:
+        found.append({'key': f'delisted:{event}', 'level': 'once',
+                      'text': f"Competition {event} is no longer in the source's public listing; it is kept as archived."})
     for item in (rankings or {}).get('rejected_snapshots') or []:
-        notes.append(f"Ranking list not taken over: {item['category']} {item['date']} ({item['reason']}).")
-    unknown = (rankings or {}).get('unknown_clubs')
-    if unknown:
-        notes.append('Ranking rows left without a club, because the archive does not know it: '
-                     + ', '.join(f'{name} ({rows} row(s))' for name, rows in unknown.items())+'.')
-    notes.extend(problems)
-    return notes
+        found.append({'key': f"ranking:{item['category']}:{item['date']}", 'level': 'once',
+                      'text': f"Ranking list not taken over: {item['category']} {item['date']} ({item['reason']})."})
+    for name, rows in ((rankings or {}).get('unknown_clubs') or {}).items():
+        found.append({'key': f'club:{name}', 'level': 'info',
+                      'text': f'Ranking rows left without a club, because the archive does not know the club {name} ({rows} row(s)).'})
+    found.extend(problems)
+    return found
+
+
+def problem(key, text, level='act'):
+    return {'key': key, 'level': level, 'text': text}
 
 
 def run(args):
@@ -752,14 +768,14 @@ def run(args):
         try:
             rankings = refresh_rankings(cycle, args.offline, check=True)
         except DataError as exc:
-            problems.append(f'The official rankings could not be checked: {exc}')
+            problems.append(problem('step:rankings', f'The official rankings could not be checked: {exc}'))
     news = whats_new(cycle, plan, rankings)
     promoted = (cycle.destination/'provenance.json').read_bytes() != (cycle.baseline/'provenance.json').read_bytes()
     if not news and not args.always and not promoted:
-        notes = attention(cycle, plan, rankings, problems)
+        found = issues(cycle, plan, rankings, problems)
         abandon(cycle, {'requests': requests, 'result': 'nothing new'})
         say(f'Nothing new at the source through {cycle.as_of}. Nothing was written; the archive stays as published.')
-        return {'result': 'nothing_new', 'as_of': cycle.as_of, 'requests': requests, 'attention': notes}
+        return {'result': 'nothing_new', 'as_of': cycle.as_of, 'requests': requests, 'issues': found}
     say('  New: '+('; '.join(news) if news else 'nothing (staged because --always was given)')+'.')
     summary = release(cycle)
     counts = summary['counts']
@@ -769,31 +785,32 @@ def run(args):
             rankings = refresh_rankings(cycle, args.offline)
             say('  Rankings: '+ranking_text(rankings))
         except DataError as exc:  # the importer writes nothing unless the whole folder validates
-            problems.append(f'The official rankings were left as they are: {exc}')
+            problems.append(problem('step:rankings', f'The official rankings were left as they are: {exc}'))
     if not args.no_standings:
         try:
             leagues, rejected_tables = refresh_standings(cycle, plan)
             say(f'  Standings read again for {leagues} league(s).')
-            problems += [f"League table kept as it was: competition {r['event']}, {r['category']} ({r['reason']})." for r in rejected_tables]
+            problems += [problem(f"table:{r['event']}:{r['category']}", f"League table kept as it was: competition {r['event']}, "
+                                 f"{r['category']} ({r['reason']}).", 'once') for r in rejected_tables]
         except DataError as exc:
-            problems.append(f'The league tables were left as they are: {exc}')
+            problems.append(problem('step:standings', f'The league tables were left as they are: {exc}'))
     say('  Rebuilding the site and running every check.')
     cycle.run(SCRIPTS/'check_reproducible_build.py')
     cycle.run('-m', 'unittest', 'discover', '-s', 'tests')
     with cycle.log.open('a') as log:
         if subprocess.run(['node', 'tests/smoke.js'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode:
             raise DataError(f'The frontend checks failed; see {cycle.log}')
-    notes = attention(cycle, plan, rankings, problems)
+    found = issues(cycle, plan, rankings, problems)
     if args.no_stage:
         say('Done. Nothing was committed (--no-stage).')
-        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news, 'attention': notes}
+        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news, 'issues': found}
     commit = stage(cycle, summary)
     atomic_json(cycle.note, {**json.loads(cycle.note.read_text()), 'staged': commit or 'unchanged'})
     tidy(cycle)
     say(f"Done. {'Staged on '+STAGING_BRANCH+' as '+commit[:7] if commit else 'Nothing to stage'}. "
         'Publishing is a separate release: python3 scripts/release.py')
     return {'result': 'staged' if commit else 'unchanged', 'as_of': cycle.as_of, 'requests': requests, 'news': news,
-            'commit': commit, 'counts': counts, 'attention': notes}
+            'commit': commit, 'counts': counts, 'issues': found}
 
 
 def link_latest(cycle):

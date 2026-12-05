@@ -72,9 +72,9 @@ def job(checkout, python, capture, weekday=1, hour=7, minute=30):
     return {
         'Label': LABEL,
         # launchd counts Sunday as 0 or 7; --weekly counts Monday as 1 and Sunday as 7.
-        # caffeinate keeps the Mac from falling asleep, idle, in the middle of a run that waits on the network.
-        'ProgramArguments': ['/usr/bin/caffeinate', '-i', str(python), str(Path(checkout)/'scripts'/'update_site.py'),
-                             '--publish', '--notify', '--weekly', str(weekday or 7)],
+        # Python itself, which macOS has let into the project folder; the run keeps the Mac awake on its own.
+        'ProgramArguments': [str(python), str(Path(checkout)/'scripts'/'update_site.py'), '--publish', '--notify',
+                             '--weekly', str(weekday or 7)],
         'WorkingDirectory': str(checkout),
         # git, gh and node are found through PATH; launchd starts jobs with a minimal one.
         'EnvironmentVariables': {'PATH': os.pathsep.join(dict.fromkeys(tools)), 'PYTHONUTF8': '1', 'PYTHONUNBUFFERED': '1'},

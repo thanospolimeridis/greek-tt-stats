@@ -29,11 +29,11 @@ def options(**given):
 
 class RunTests(unittest.TestCase):
     """update() with the refresh, Git, the repairs and the release replaced by recorders."""
-    STAGED = {'result': 'staged', 'commit': 'abc1234', 'requests': 150, 'news': ['12 new singles'], 'attention': []}
-    QUIET = {'result': 'nothing_new', 'requests': 101, 'attention': []}
+    STAGED = {'result': 'staged', 'commit': 'abc1234', 'requests': 150, 'news': ['12 new singles'], 'issues': []}
+    QUIET = {'result': 'nothing_new', 'requests': 101, 'issues': []}
 
     def run_update(self, args, *, result=QUIET, branch='develop', own=(), other=(), checked='2026-11-29', dropped=(), repaired=(),
-                   deployed=None, heads=None):
+                   deployed=None, heads=None, before=()):
         self.calls, self.cycles, self.published = [], [], []
         heads = iter(heads or ['aaa']*4)
 
@@ -57,6 +57,7 @@ class RunTests(unittest.TestCase):
                 patch.object(update_site, 'wait_for_network', lambda: self.calls.append('network')), \
                 patch.object(update_site, 'drop_unfinished', lambda: list(dropped)), patch.object(update_site, 'repair', lambda: list(repaired)), \
                 patch.object(update_site, 'checked_through', lambda: checked), patch.object(update_site, 'unreleased', unreleased), \
+                patch.object(update_site, 'previous_issues', lambda log: set(before)), \
                 patch.object(update_site, 'publish', lambda: self.published.append(True) or '1.7.1'), \
                 patch.object(update_site, 'finish_deploy', lambda: deployed), patch.object(update_site, 'read_version', lambda root: '1.7.0'), \
                 patch.object(update_site.time, 'sleep', lambda seconds: None), patch.dict(os.environ, {update_site.RESTARTED: '1'}):
@@ -138,13 +139,31 @@ class RunTests(unittest.TestCase):
         self.assertEqual((stop.code, len(self.cycles)), (3, 3))
 
     def test_what_needs_a_person_is_reported_after_everything_else_is_published(self):
-        told = ['1 competition(s) could not be checked and stay as archived: 874 (the source did not answer).']
-        stop = self.run_update(options(publish=True), result={**self.STAGED, 'attention': told})
+        changed = {'key': 'changed:874', 'level': 'act', 'text': 'Competition 874 stays as archived: a published result changed.'}
+        stop = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [changed]})
         self.assertEqual((stop.code, stop.summary['status'], stop.summary['version'], stop.summary['attention'], self.published),
-                         (2, 'published', '1.7.1', told, [True]))
-        self.assertEqual(str(stop), told[0])
-        stop = self.run_update(options(publish=True), result={**self.QUIET, 'attention': told})  # nothing new, but still reported
-        self.assertEqual((stop.code, stop.summary['status'], self.published), (2, 'nothing_new', []))
+                         (2, 'published', '1.7.1', [changed['text']], [True]))
+        self.assertEqual((str(stop), stop.summary['issue_keys']), (changed['text'], ['changed:874']))
+        stop = self.run_update(options(publish=True), result={**self.QUIET, 'issues': [changed]}, before=['changed:874'])
+        self.assertEqual((stop.code, stop.summary['status'], self.published), (2, 'nothing_new', []), 'what needs a person is told every time')
+
+    def test_what_nobody_can_act_on_is_a_note_and_a_broken_list_is_told_once(self):
+        club = {'key': 'club:ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ', 'level': 'info', 'text': 'Ranking rows left without a club (ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ).'}
+        delisted = {'key': 'delisted:3', 'level': 'once', 'text': 'Competition 3 is no longer listed; it is kept as archived.'}
+        summary = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [club]})
+        self.assertEqual((summary['status'], summary['notices'], summary['issue_keys']), ('published', [club['text']], [club['key']]))
+        self.assertEqual(update_site.describe(summary), f"Published as v1.7.1: 12 new singles. Note: {club['text']}")
+        stop = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [club, delisted]}, before=[club['key']])
+        self.assertEqual((stop.code, stop.summary['attention'], stop.summary['notices']), (2, [delisted['text']], [club['text']]))
+        summary = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [club, delisted]}, before=[club['key'], delisted['key']])
+        self.assertEqual((summary['status'], summary['notices']), ('published', [club['text'], delisted['text']]), 'told once, then a note')
+
+    def test_a_competition_the_source_did_not_answer_for_is_told_only_when_it_happens_again(self):
+        silent = {'key': 'unanswered:874', 'level': 'retry', 'text': 'Competition 874 could not be checked, because the source did not answer.'}
+        summary = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [silent]})
+        self.assertEqual((summary['status'], summary['notices']), ('published', [silent['text']]))
+        stop = self.run_update(options(publish=True), result={**self.STAGED, 'issues': [silent]}, before=[silent['key']])
+        self.assertEqual((stop.code, stop.summary['attention']), (2, [silent['text']]))
 
     def test_the_deep_pass_reads_every_sheet_again(self):
         self.run_update(options(deep=True))
@@ -281,6 +300,25 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in cycles.iterdir()), ['2026-11-22'], 'a finished cycle keeps its evidence')
         self.assertEqual((sh(self.clone, 'status', '--porcelain'), (self.clone/'imports/matches.csv').read_text()), ('', 'id\n1\n'))
 
+    def test_a_cycle_whose_results_were_committed_is_finished_and_keeps_its_evidence(self):
+        # The run committed the cycle's results and then ended: in the push, or while it waited for GitHub.
+        self.commit({'imports/matches.csv': 'id\n1\n2\n', 'data/import-plan.json': '{"kind": "refresh", "created_at": "2026-12-07T05:31:00+00:00"}\n'}, REFRESH)
+        cycles = self.cycles(('2026-12-06', '{"as_of": "2026-12-06", "created_at": "2026-12-07T05:31:00+00:00"}'),
+                             ('2026-11-29', '{"as_of": "2026-11-29", "created_at": "2026-11-30T05:31:00+00:00"}'))
+        (cycles/'2026-12-06'/'cache'/'evidence.json').write_text('{}')
+        (cycles/'2026-12-06'/'staged').mkdir()
+        with patch.object(refresh, 'CYCLES', cycles):
+            done = update_site.drop_unfinished()
+        self.assertEqual(done, ['The cycle through 2026-12-06, whose results an earlier run had committed, was marked finished; its evidence is kept.',
+                                'The cycle through 2026-11-29, which an earlier run did not finish, was dropped; this run reads everything again.'])
+        kept = cycles/'2026-12-06'
+        self.assertEqual((json.loads((kept/'cycle.json').read_text())['staged'], (kept/'cache'/'evidence.json').exists(), (kept/'staged').exists()),
+                         (sh(self.clone, 'rev-parse', 'HEAD'), True, False), 'marked staged, the cache kept, the working copies dropped')
+        self.assertTrue((kept/'plan.json').exists())
+        self.assertFalse((cycles/'2026-11-29').exists())
+        self.assertEqual(update_site.repair(), ['The results an earlier run committed and could not push are on develop now.'])
+        self.assertEqual(self.remote()[0], REFRESH)
+
     def test_a_checkout_with_other_changes_is_left_exactly_as_it_is(self):
         cycles = self.cycles(('2026-11-29', '{"as_of": "2026-11-29"}'))
         (self.clone/'imports/matches.csv').write_text('id\n1\n2\n')
@@ -412,6 +450,25 @@ class HelperTests(unittest.TestCase):
                 update_site.wait_for_network(minutes=1)
         self.assertEqual((stopped.exception.code, stopped.exception.summary), (3, {'retry': True}))
         self.assertIn('GitHub could not be reached for 1 minutes: fatal: unable to access', str(stopped.exception))
+
+    def test_a_run_reads_the_issues_the_last_run_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp)/'update-runs.log'
+            self.assertEqual(update_site.previous_issues(log), set())
+            log.write_text(json.dumps({'status': 'published', 'issue_keys': ['club:X', 'delisted:3']})+'\nnot json\n'
+                           + json.dumps({'status': 'not_run', 'reason': 'no network'})+'\n')
+            self.assertEqual(update_site.previous_issues(log), {'club:X', 'delisted:3'}, 'a run that could not run is skipped')
+            with log.open('a') as more:
+                more.write(json.dumps({'status': 'nothing_new', 'issue_keys': []})+'\n')
+            self.assertEqual(update_site.previous_issues(log), set())
+
+    def test_a_scheduled_run_keeps_the_mac_awake_while_it_lasts(self):
+        started = []
+        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'Popen', lambda command, **k: started.append(command)):
+            update_site.stay_awake()
+        self.assertEqual(started, [['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())]], 'the guard ends with this process')
+        with patch.object(update_site.sys, 'platform', 'linux'):
+            self.assertIsNone(update_site.stay_awake())
 
     def test_the_archive_records_the_day_it_was_checked_through(self):
         self.assertRegex(update_site.checked_through(), r'^\d{4}-\d\d-\d\d$')
@@ -602,7 +659,7 @@ class CommandTests(unittest.TestCase):
 
     def test_what_needs_a_person_keeps_what_was_done_before_it_and_stays_on_the_screen(self):
         told = '1 competition(s) could not be checked and stay as archived: 874 (the source did not answer).'
-        stop = Stop(2, told, {'status': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06', 'attention': [told]})
+        stop = Stop(2, told, {'status': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06', 'attention': [told]})  # noqa: E501
         code, summary, notes = self.run_main(stop, '--publish', '--notify')
         self.assertEqual(code, 2)
         self.assertEqual(summary, {'status': 'stopped', 'done': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06',

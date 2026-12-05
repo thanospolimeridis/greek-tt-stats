@@ -19,9 +19,8 @@ import update_site  # noqa: E402
 class JobTests(unittest.TestCase):
     def test_the_update_starts_every_day_and_does_its_work_once_a_week(self):
         job = schedule_update.job('/repo/develop', '/opt/python/bin/python3', '/repo/capture')
-        self.assertEqual(job['ProgramArguments'], ['/usr/bin/caffeinate', '-i', '/opt/python/bin/python3', '/repo/develop/scripts/update_site.py',
-                                                   '--publish', '--notify', '--weekly', '1'],
-                         'kept awake while it runs; --weekly makes every start after the week\'s run a no-op')
+        self.assertEqual(job['ProgramArguments'], ['/opt/python/bin/python3', '/repo/develop/scripts/update_site.py', '--publish', '--notify', '--weekly', '1'],
+                         'Python itself, which macOS has let into the project folder; --weekly makes every start after the week\'s run a no-op')
         self.assertEqual(job['WorkingDirectory'], '/repo/develop')
         self.assertEqual(job['StartCalendarInterval'], {'Hour': 7, 'Minute': 30}, 'no weekday: a run that could not finish is tried again the next day')
         self.assertEqual(job['StandardOutPath'], '/repo/capture/update-site.log')
@@ -37,7 +36,7 @@ class JobTests(unittest.TestCase):
         self.assertEqual(schedule_update.job('/r', '/p/python3', '/c', weekday=0)['ProgramArguments'][-1], '7', 'Sunday, as --weekly counts it')
         # Every option the job passes is one the update script accepts.
         usage = subprocess.run([sys.executable, str(schedule_update.SCRIPTS/'update_site.py'), '--help'], capture_output=True, text=True).stdout
-        for option in job['ProgramArguments'][4:7]:
+        for option in job['ProgramArguments'][2:5]:
             self.assertIn(option, usage)
 
     def test_the_watchdog_uses_nothing_of_the_project_and_speaks_up_when_no_update_has_finished_for_too_long(self):

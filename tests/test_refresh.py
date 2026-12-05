@@ -418,9 +418,9 @@ class RefreshCycleTests(CycleFixture):
         self.assertRegex(cycle.set_aside[0]['reason'], r'Event 1: 2 published record\(s\) are no longer in the source: '
                                                        'ttscore-game-101, ttscore-team-game-1001; .*accepted_source_changes')
         self.assertEqual(refresh.whats_new(cycle, plan), [])  # nothing is published from it
-        told = refresh.attention(cycle, plan)
-        self.assertEqual((len(told), told[1]), (2, 'Compare those records with the source first. To let them follow it, list their ids in '
-                                                   'data/accepted-source-changes.json; the next run applies them.'))
+        told = refresh.issues(cycle, plan)
+        self.assertEqual([(item['key'], item['level']) for item in told], [('changed:1', 'act')], 'a person must look at it every time')
+        self.assertIn('list their ids in data/accepted-source-changes.json, and the next run applies them.', told[0]['text'])
         self.assertEqual({kind: (self.published/f'{kind}.csv').read_bytes() for kind in published}, published)
         plan['accepted_source_changes'] = ['ttscore-game-101', 'ttscore-team-game-1001']
         (self.root/'plan.json').write_text(json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2)+'\n')
@@ -452,7 +452,8 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual([i['event'] for i in plan['queue']], ['1'])
         self.assertEqual(rows(gone.base, 'events')['ttscore-3']['name'], 'New Cup')
         self.assertIn('  No longer in the public listing, kept as archived: 3', refresh.describe(plan))
-        self.assertEqual(refresh.attention(gone, plan), ["No longer in the source's public listing, kept as archived: 3."])
+        self.assertEqual(refresh.issues(gone, plan), [{'key': 'delisted:3', 'level': 'once',
+                                                       'text': "Competition 3 is no longer in the source's public listing; it is kept as archived."}])
         self.assertEqual(refresh.whats_new(type('C', (), {'base': gone.base, 'staged': gone.base, 'found': None})(), plan), [])
 
     def test_a_league_with_nothing_new_costs_no_sheet_and_leaves_no_trace(self):
@@ -528,7 +529,9 @@ class RefreshCycleTests(CycleFixture):
         batch = json.loads((self.published/'provenance.json').read_text())['coverage']['batch']
         self.assertEqual((batch['pending_events'], batch['processed_order']), (['1'], ['3']))
         self.assertEqual(refresh.whats_new(cycle, plan), ['1 new singles', '1 new team fixtures'])
-        self.assertRegex(refresh.attention(cycle, plan)[0], r'^1 competition\(s\) could not be checked and stay as archived: 1 \(.*Offline cache miss')
+        told = refresh.issues(cycle, plan)
+        self.assertEqual([(item['key'], item['level']) for item in told], [('unreadable:1', 'act')])
+        self.assertRegex(told[0]['text'], r'^Competition 1 could not be checked and stays as archived: .*Offline cache miss')
         self.assertIn('checked **1 of 2 competitions**', (self.root/'README.md').read_text())
         # The league that was set aside is asked for again by the next cycle; nothing about it was lost.
         later = self.cycle('2026-12-04')
@@ -684,14 +687,14 @@ class RefreshCommandTests(CycleFixture):
             result = self.run_command(cycle, no_rankings=False)
             self.assertEqual(result['result'], 'not_staged')
             self.assertIn('1 official ranking list(s) updated at the source', result['news'])
-            self.assertEqual(result['attention'], [
-                'Ranking list not taken over: Men 2026-11-25 (Malformed ranking row; snapshot rejected).',
-                'Ranking rows left without a club, because the archive does not know it: New Club (2 row(s)).'])
+            self.assertEqual(result['issues'], [
+                {'key': 'ranking:Men:2026-11-25', 'level': 'once', 'text': 'Ranking list not taken over: Men 2026-11-25 (Malformed ranking row; snapshot rejected).'},
+                {'key': 'club:New Club', 'level': 'info', 'text': 'Ranking rows left without a club, because the archive does not know the club New Club (2 row(s)).'}])
             self.assertIn('  Rankings: 0 new list(s), 1 held list(s) updated from the source, 1 REJECTED; '
                           'club(s) the archive does not know: New Club', self.said)
             # The refresh itself goes on: the rest is checked and staged, and the result still names the list.
             result = self.run_command(cycle, no_rankings=False, no_stage=False)
-            self.assertEqual((result['result'], result['commit'], len(result['attention'])), ('staged', 'abc1234def', 2))
+            self.assertEqual((result['result'], result['commit'], len(result['issues'])), ('staged', 'abc1234def', 2))
         self.assertEqual(steps, ['check', 'import', 'check', 'import'])
         self.assertEqual(self.checks, ['check_reproducible_build.py', '-m unittest', 'node tests/smoke.js'])
 
@@ -704,8 +707,8 @@ class RefreshCommandTests(CycleFixture):
         with patch.object(refresh, 'refresh_rankings', unreadable):
             result = self.run_command(cycle, no_rankings=False, no_stage=False)
         self.assertEqual((result['result'], result['news']), ('staged', ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)']))
-        self.assertEqual(result['attention'], ['The official rankings could not be checked: import_rankings.py failed: '
-                                               'Network retrieval failed: /customer_ranking.php'])
+        self.assertEqual(result['issues'], [{'key': 'step:rankings', 'level': 'act', 'text': 'The official rankings could not be checked: '
+                                             'import_rankings.py failed: Network retrieval failed: /customer_ranking.php'}])
         later = self.second_cycle(fixtures=(('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-1'), ('104', '26-11-28', '1-0')), as_of='2026-12-04')
         Source(later.cache, '2026-12-04T07:00:00+00:00').put('/admin/ajax/team_games.php?game=104&customer=24', sheet('104', '1004', True))
 
@@ -715,12 +718,13 @@ class RefreshCommandTests(CycleFixture):
             raise DataError('import_rankings.py failed: disk full')
         with patch.object(refresh, 'refresh_rankings', fails_on_import):
             result = self.run_command(later, no_rankings=False, no_stage=False)
-        self.assertEqual((result['result'], result['attention']), ('staged', ['The official rankings were left as they are: import_rankings.py failed: disk full']))
+        self.assertEqual((result['result'], [item['text'] for item in result['issues']]),
+                         ('staged', ['The official rankings were left as they are: import_rankings.py failed: disk full']))
 
     def test_a_run_without_the_ranking_step_has_nothing_for_a_person_to_look_at(self):
         self.first_cycle()
         result = self.run_command(self.second_cycle(), no_stage=False, staged_as=None)
-        self.assertEqual((result['result'], result['commit'], result['attention']), ('unchanged', None, []))
+        self.assertEqual((result['result'], result['commit'], result['issues']), ('unchanged', None, []))
 
     def test_a_run_that_finds_nothing_new_writes_nothing_and_checks_nothing(self):
         played = (('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0'))
