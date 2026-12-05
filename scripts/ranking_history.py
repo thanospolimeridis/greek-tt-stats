@@ -87,6 +87,16 @@ def load(folder, catalog):
             if row['points'] is not None and (not math.isfinite(row['points']) or row['points'] < 0):
                 raise DataError(f'{label}: points must be finite and non-negative')
             rows.append(row)
+    # Every list the manifest records must be there in full, and nothing else: a list
+    # recorded as held is never asked for again, so one without its rows would stay missing.
+    counted = {}
+    for row in rows:
+        counted[(row['category'], row['date'])] = counted.get((row['category'], row['date']), 0)+1
+    recorded = {(s['category'], s['date']): s.get('rows') for s in manifest.get('coverage', {}).get('rankings', [])}
+    if any('rows' in s for s in manifest.get('coverage', {}).get('rankings', [])) and counted != recorded:
+        odd = sorted(set(counted) ^ set(recorded)) or sorted(k for k in counted if counted[k] != recorded[k])
+        raise DataError(f'Ranking history: the rows of {odd[0][0]} {odd[0][1]} do not match its record '
+                        f'({counted.get(odd[0], 0)} rows, {recorded.get(odd[0], 0)} recorded); re-run import_rankings.py')
     public = {k: v for k, v in manifest.items() if k != 'requests'}
     return {'players': players, 'rankings': rows, 'manifest': manifest, 'public': public,
             'sha256': digest(manifest_bytes),

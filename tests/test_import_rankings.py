@@ -286,7 +286,8 @@ class ImportCommandTests(unittest.TestCase):
         lines, summary = self.run_import(pages, '--since', '2026-10-01')
         self.assertEqual(lines, ['1 snapshots to add', 'Added Men 2026-10-30 2'])
         self.assertEqual(summary, {'snapshots_added': 1, 'rejected': 0, 'ranking_rows': 2, 'players_added': 1, 're_cited': 0,
-                                   'replaced': 0, 'exceptions_applied': 0, 'rejected_snapshots': []})
+                                   'replaced': 0, 'exceptions_applied': 0, 'rejected_snapshots': [], 'updated': [],
+                                   'players_dropped': 0, 'unknown_clubs': {}, 'changes': 1, 'written': True})
         self.assertEqual(sorted(self.files()), ['players.csv', 'provenance.json', 'rankings-2026.csv'])
         history = ranking_history.load(self.folder, CATALOG)
         self.assertEqual([(r['player_id'], r['rank'], r['points'], r['source_id']) for r in history['rankings']],
@@ -404,6 +405,138 @@ class ImportCommandTests(unittest.TestCase):
         with self.assertRaisesRegex(import_rankings.DataError, f'Request {LATEST[:12]} was cited by several snapshots; review by hand'):
             import_rankings.recite(self.folder, {(LATEST, 'Men', '2026-10-01'): DATED, (LATEST, 'Men', '2026-09-01'): SEPTEMBER})
         self.assertEqual(self.files(), before)
+
+
+class FollowLatestTests(unittest.TestCase):
+    """--follow-latest: the source's newest list is a live view, so a list held from "latest" is provisional."""
+
+    setUp = ImportCommandTests.setUp
+    run_import = ImportCommandTests.run_import
+    files = ImportCommandTests.files
+    manifest = ImportCommandTests.manifest
+    players = ImportCommandTests.players
+    STILL_LATEST = SELECTOR.format(latest='2026-10-01', older='')
+    NEWER = SELECTOR.format(latest='2026-10-30', older=dated('2026-10-01'))
+
+    def rows(self):
+        return {(r['date'], r['player_id']): (r['rank'], r['points'], r['club_id'], r['source_id'])
+                for r in import_rankings.read_rows(self.folder/'rankings-2026.csv')}
+
+    def follow(self, pages, *options):
+        return self.run_import(pages, '--since', '2026-10-01', '--follow-latest', *options)
+
+    def test_a_latest_list_that_has_not_changed_is_not_rewritten(self):
+        held(self.folder)
+        before = self.files()
+        lines, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(OCTOBER)})
+        self.assertEqual((summary['changes'], summary['updated'], summary['snapshots_added']), (0, [], 0))
+        after = self.files()
+        self.assertEqual({n: after[n] for n in after if n != 'provenance.json'}, {n: before[n] for n in before if n != 'provenance.json'})
+        self.assertEqual(self.manifest()['requests'][LATEST]['sha256'], 'old')  # the rows still cite the response they came from
+        self.assertEqual(self.manifest()['coverage']['rankings'], [{'category': 'Men', 'date': '2026-10-01', 'rows': 2, 'source_id': LATEST}])
+
+    def test_a_latest_list_that_changed_under_the_same_date_is_replaced_whole(self):
+        held(self.folder)
+        grown = [(1, '101', 'One', '900.5'), (2, '103', 'Three', '850.0'), (3, '102', 'Two', '800.0')]
+        lines, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(grown)})
+        self.assertEqual(lines[-1], 'Updated Men 2026-10-01 3')
+        self.assertEqual(summary['updated'], [{'category': 'Men', 'date': '2026-10-01', 'final': False, 'added': 1, 'removed': 0, 'changed': 1}])
+        self.assertEqual((summary['changes'], summary['snapshots_added'], summary['players_added']), (1, 0, 1))
+        self.assertEqual(self.rows(), {('2026-10-01', 'httf-101'): ('1', '900.5', CLUB, LATEST), ('2026-10-01', 'httf-103'): ('2', '850.0', CLUB, LATEST),
+                                       ('2026-10-01', 'httf-102'): ('3', '800.0', CLUB, LATEST)})
+        self.assertEqual(self.manifest()['coverage']['rankings'], [{'category': 'Men', 'date': '2026-10-01', 'rows': 3, 'source_id': LATEST}])
+        self.assertNotEqual(self.manifest()['requests'][LATEST]['sha256'], 'old')
+        ranking_history.load(self.folder, CATALOG)
+
+    def test_when_a_newer_date_appears_the_dated_list_is_taken_over_as_final_even_if_it_differs(self):
+        held(self.folder)
+        final = [(1, '101', 'One', '900.5'), (2, '103', 'Three', '850.0'), (3, '102', 'Two', '800.0')]
+        pages = {SELECTOR_KEY: self.NEWER, DATED: table(final), LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')])}
+        lines, summary = self.follow(pages)
+        self.assertEqual((summary['snapshots_added'], summary['changes']), (1, 2))
+        self.assertEqual(summary['updated'], [{'category': 'Men', 'date': '2026-10-01', 'final': True, 'added': 1, 'removed': 0, 'changed': 1}])
+        rows = self.rows()
+        self.assertEqual({k: v[3] for k, v in rows.items()}, {('2026-10-01', 'httf-101'): DATED, ('2026-10-01', 'httf-103'): DATED, ('2026-10-01', 'httf-102'): DATED,
+                                                             ('2026-10-30', 'httf-101'): LATEST, ('2026-10-30', 'httf-102'): LATEST})
+        # httf-102 is still cited to the newest request, whose response lists them too.
+        self.assertEqual({p['id']: p['source_id'] for p in self.players()}, {'httf-102': LATEST, 'httf-103': DATED})
+        self.assertEqual([(c['date'], c['rows'], c['source_id']) for c in self.manifest()['coverage']['rankings']],
+                         [('2026-10-01', 3, DATED), ('2026-10-30', 2, LATEST)])
+        ranking_history.load(self.folder, CATALOG)
+        # A dated list is final: the next run reads only the newest one again, and finds it unchanged.
+        before = self.files()
+        _, again = self.follow({SELECTOR_KEY: self.NEWER, LATEST: pages[LATEST]})
+        self.assertEqual((again['changes'], {n: b for n, b in self.files().items() if n != 'provenance.json'}),
+                         (0, {n: b for n, b in before.items() if n != 'provenance.json'}))
+
+    def test_a_dated_list_that_matches_is_only_moved_to_its_dated_request(self):
+        held(self.folder)
+        pages = {SELECTOR_KEY: self.NEWER, DATED: table(OCTOBER), LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')])}
+        _, summary = self.follow(pages)
+        self.assertEqual((summary['updated'], summary['snapshots_added']), ([], 1))
+        self.assertEqual({k[0]: v[3] for k, v in self.rows().items()}, {'2026-10-01': DATED, '2026-10-30': LATEST})
+
+    def test_a_club_the_archive_does_not_know_leaves_the_row_without_a_club_and_is_reported(self):
+        held(self.folder)
+        grown = [(1, '101', 'One', '900.5'), (2, '102', 'Two', '800.0'), (3, '104', 'Four', '200', 'New Club')]
+        _, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(grown)})
+        self.assertEqual((summary['rejected'], summary['unknown_clubs']), (0, {'New Club': 1}))
+        self.assertEqual(self.rows()[('2026-10-01', 'httf-104')], ('3', '200', '', LATEST))
+        self.assertEqual({p['id']: p['club_id'] for p in self.players()}, {'httf-102': CLUB, 'httf-104': ''})
+        self.assertEqual(self.manifest()['coverage']['unknown_clubs'], [{'club': 'New Club', 'category': 'Men', 'date': '2026-10-01', 'rows': 1}])
+        ranking_history.load(self.folder, CATALOG)
+
+    def test_an_athlete_who_left_the_list_is_dropped_or_cited_to_a_list_that_has_them(self):
+        held(self.folder)
+        shrunk = [(1, '101', 'One', '900.5')]  # httf-102, known only from this list, is gone
+        _, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(shrunk)})
+        self.assertEqual((summary['players_dropped'], self.players()), (1, []))
+        self.assertEqual(summary['updated'][0]['removed'], 1)
+        ranking_history.load(self.folder, CATALOG)
+
+    def test_an_athlete_missing_from_the_final_list_stays_cited_to_a_list_that_has_them(self):
+        held(self.folder)
+        pages = {SELECTOR_KEY: self.NEWER, DATED: table([(1, '101', 'One', '900.5')]), LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')])}
+        _, summary = self.follow(pages)
+        self.assertEqual((summary['players_dropped'], {p['id']: p['source_id'] for p in self.players()}), (0, {'httf-102': LATEST}))
+        ranking_history.load(self.folder, CATALOG)
+
+    def test_a_dated_list_that_cannot_be_read_leaves_that_category_exactly_as_it_was(self):
+        held(self.folder)
+        before = self.files()
+        # No newest list is given: asking for it would fail, because the held rows still cite that request.
+        _, summary = self.follow({SELECTOR_KEY: self.NEWER, DATED: table([])})
+        self.assertEqual((summary['rejected_snapshots'], summary['changes']),
+                         ([{'category': 'Men', 'date': '2026-10-01', 'reason': 'Empty ranking snapshot'}], 0))
+        self.assertEqual(self.rows(), {('2026-10-01', 'httf-101'): ('1', '900.5', CLUB, LATEST), ('2026-10-01', 'httf-102'): ('2', '800.0', CLUB, LATEST)})
+        self.assertEqual(self.files()['rankings-2026.csv'], before['rankings-2026.csv'])
+        self.assertEqual(self.manifest()['requests'][LATEST]['sha256'], 'old')
+
+    def test_check_works_everything_out_and_writes_nothing(self):
+        held(self.folder)
+        before = self.files()
+        grown = [(1, '101', 'One', '900.5'), (2, '103', 'Three', '850.0'), (3, '102', 'Two', '800.0')]
+        _, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(grown)}, '--check')
+        self.assertEqual((summary['changes'], summary['written'], self.files()), (1, False, before))
+
+    def test_an_interrupted_write_is_seen_and_the_next_run_completes_it(self):
+        held(self.folder)
+        pages = {SELECTOR_KEY: self.NEWER, DATED: table(OCTOBER), LATEST: table([(1, '102', 'Two', '950.0'), (2, '101', 'One', '910.0')])}
+        real, calls = Path.replace, []
+
+        def dying(path, target):
+            calls.append(Path(target).name)
+            if Path(target).name == 'provenance.json':
+                raise KeyboardInterrupt('power lost')
+            return real(path, target)
+        with patch.object(Path, 'replace', dying), self.assertRaises(KeyboardInterrupt):
+            self.follow(pages)
+        self.assertEqual(calls[-1], 'provenance.json')  # the manifest is written last
+        with self.assertRaisesRegex(import_rankings.DataError, 'CSV hashes do not match'):
+            ranking_history.load(self.folder, CATALOG)  # the interruption cannot pass for a finished import
+        _, summary = self.follow(pages)
+        self.assertEqual(sorted(k[0] for k in self.rows()), ['2026-10-01', '2026-10-01', '2026-10-30', '2026-10-30'])
+        ranking_history.load(self.folder, CATALOG)
 
 
 class ExceptionFileTests(unittest.TestCase):
