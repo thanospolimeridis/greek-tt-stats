@@ -4,6 +4,13 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.7.1 — 2026-12-05
+
+- Follow the source's live latest ranking list instead of treating it as final
+- Make the unattended update recover by itself and isolate what fails
+- Finish a committed cycle instead of dropping it, and keep alarms for what needs a person
+- Give the watchdog a heartbeat to read from the moment it is installed
+
 ## 1.7.0 — 2026-12-05
 
 - Keep a visit-counter check from failing by chance
