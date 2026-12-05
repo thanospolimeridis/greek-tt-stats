@@ -689,6 +689,28 @@ class CommandTests(unittest.TestCase):
         code, summary, _ = self.run_main({'status': 'nothing_new'}, '--weekly', '1', earlier=[failed])
         self.assertEqual((code, summary), (0, {'status': 'nothing_new'}))
 
+    def test_a_paused_scheduled_run_does_nothing_and_a_run_by_hand_is_not_held_back(self):
+        def paused(*arguments):
+            with tempfile.TemporaryDirectory() as tmp:
+                capture, state = Path(tmp)/'capture', Path(tmp)/'state'
+                capture.mkdir()
+                (capture/update_site.PAUSE).write_text('Paused by hand\n')
+                ran, printed = [], io.StringIO()
+                with patch.object(update_site, 'update', lambda args: ran.append(args) or {'status': 'nothing_new'}), \
+                        patch.object(refresh, 'CAPTURE', capture), patch.dict(os.environ, {'GREEK_TT_STATE': str(state)}), \
+                        patch.object(update_site, 'notify', lambda text: None), patch.object(update_site, 'stay_awake', lambda: None), \
+                        patch.object(sys, 'argv', ['update_site.py', *arguments]), contextlib.redirect_stdout(printed), self.assertRaises(SystemExit) as ended:
+                    update_site.main()
+                logged = [json.loads(line) for line in (capture/'update-runs.log').read_text().splitlines()]
+                return ended.exception.code, ran, logged, printed.getvalue(), (state/'last-ok').exists()
+        code, ran, logged, said, alive = paused('--publish', '--notify', '--weekly', '1')
+        self.assertEqual((code, ran, [entry['status'] for entry in logged], alive), (0, [], ['paused'], False),
+                         'no update, one line in the log, and no sign of life for the watchdog')
+        self.assertIn('The weekly update is paused', said)
+        self.assertEqual(update_site.describe(logged[0]), 'Paused: the weekly update did nothing.')
+        code, ran, logged, said, alive = paused('--publish')
+        self.assertEqual((code, len(ran), logged[-1]['status']), (0, 1, 'nothing_new'), 'a person running it by hand decides')
+
     def test_a_cutoff_that_is_no_date_is_refused(self):
         code, summary, _ = self.run_main({'status': 'nothing_new'}, '--as-of', '../elsewhere')
         self.assertEqual((code, summary), (2, None))

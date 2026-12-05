@@ -5,6 +5,8 @@
     python3 scripts/schedule_update.py install    install them: the update on Mondays at 07:30 (--weekday, --hour, --minute)
     python3 scripts/schedule_update.py status     whether they are installed, and the last runs
     python3 scripts/schedule_update.py run        start the update now, as the system would
+    python3 scripts/schedule_update.py pause      the scheduled update does nothing until resumed
+    python3 scripts/schedule_update.py resume
     python3 scripts/schedule_update.py remove     uninstall them
 
 Two launchd agents of the logged-in user are installed.
@@ -177,7 +179,7 @@ def last_runs(path, count=5):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['show', 'install', 'status', 'run', 'remove'])
+    parser.add_argument('command', choices=['show', 'install', 'status', 'run', 'pause', 'resume', 'remove'])
     parser.add_argument('--weekday', type=int, default=1, choices=range(7), help='0 Sunday, 1 Monday, ... 6 Saturday (default 1)')
     parser.add_argument('--hour', type=int, default=7, choices=range(24))
     parser.add_argument('--minute', type=int, default=30, choices=range(60))
@@ -209,6 +211,16 @@ def main():
               'and is tried again on the following days if it could not finish.')
         print(f'A watchdog shows a dialog if no update has finished for {STALE_DAYS} days.')
         print('Start it once now with "python3 scripts/schedule_update.py run" and answer the macOS question about folder access.')
+    elif args.command in ('pause', 'resume'):
+        paused = refresh.CAPTURE/update_site.PAUSE
+        if args.command == 'pause':
+            paused.parent.mkdir(parents=True, exist_ok=True)
+            paused.write_text(f'Paused by hand on {dt.datetime.now().astimezone().isoformat(timespec="seconds")}\n')
+            print(f'Paused: the scheduled update does nothing while {paused} exists. Resume with: python3 scripts/schedule_update.py resume')
+        else:
+            existed = paused.exists()
+            paused.unlink(missing_ok=True)
+            print('Resumed: the next scheduled start runs the update.' if existed else 'It was not paused.')
     elif args.command == 'remove':
         existed = False
         for label in (LABEL, WATCHDOG):
@@ -239,6 +251,9 @@ def main():
                   + ('.' if loaded else ', but launchd has not loaded it; run "install" again.'))
         guard = agent_file(WATCHDOG).exists() and launchctl('print', f'{domain()}/{WATCHDOG}').returncode == 0
         print('Watchdog: '+('installed.' if guard else 'not installed; run "install" to add it.'))
+        paused = refresh.CAPTURE/update_site.PAUSE
+        if paused.exists():
+            print(f'PAUSED: {paused.read_text(encoding="utf-8").strip() or "the pause file exists"}. Resume with: python3 scripts/schedule_update.py resume')
         runs = last_runs(refresh.CAPTURE/'update-runs.log')
         print('Last runs:' if runs else 'No run recorded yet.')
         for entry in runs:

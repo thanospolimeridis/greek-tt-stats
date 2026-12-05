@@ -37,6 +37,10 @@ JSON summary, which is also appended with its time to capture/update-runs.log.
 until it is dismissed when a person is needed. --weekly N makes a run do nothing
 once a run has finished since weekday N began (1 Monday), so a job that starts
 every day updates once a week and tries again on the days after a failure.
+
+While the file capture/pause-update exists, a scheduled run (--weekly) does nothing
+but say so: scripts/schedule_update.py pause and resume create and remove it, and a
+rollback creates it. A run started by hand is not held back by it.
 """
 import argparse
 import contextlib
@@ -68,6 +72,7 @@ RELEASE_FILES = {'VERSION', 'CHANGELOG.md'}
 # What Git and GitHub print when the network, not the request, is the problem.
 OFFLINE = re.compile(r'Could not resolve host|unable to access|Failed to connect|Connection refused|Operation timed out|'
                      r'Connection reset|Network is unreachable|Could not read from remote|nodename nor servname|timed out')
+PAUSE = 'pause-update'  # in the capture folder
 # A run that ended in one of these needs no second try in the same week.
 FINISHED = ('published', 'staged', 'nothing_new', 'stopped')
 
@@ -486,6 +491,8 @@ def describe(summary):
                 + (f'{len(waiting)} other unreleased commit(s) are waiting on develop.' if waiting else 'publishing was not asked for.')+note)
     if status == 'nothing_new':
         return 'Nothing new at the source. Nothing was changed.'+note
+    if status == 'paused':
+        return 'Paused: the weekly update did nothing.'
     done = {'published': f" (v{summary.get('version')} was published first)", 'staged': ' (new results were staged first)'}.get(summary.get('done'), '')
     lead = {'stopped': 'Please look', 'failed': 'Failed part-way'}.get(status, 'Could not run')
     again = ' It will be tried again on the next run.' if summary.get('retry') else ''
@@ -596,6 +603,14 @@ def main():
             dt.date.fromisoformat(args.as_of)
         except ValueError:
             parser.error('--as-of must be a date, YYYY-MM-DD')
+    paused = refresh.CAPTURE/PAUSE
+    if args.weekly and paused.exists():
+        print(f'The weekly update is paused ({paused} exists); nothing was done. '
+              'Resume it with: python3 scripts/schedule_update.py resume', flush=True)
+        summary = {'status': 'paused'}
+        log_run(summary)
+        heartbeat(summary)  # not a finished run: the watchdog speaks up if the pause is forgotten
+        raise SystemExit(0)
     if args.weekly and week_done(refresh.CAPTURE/'update-runs.log', args.weekly):
         print("This week's update has already run; nothing to do.", flush=True)
         raise SystemExit(0)

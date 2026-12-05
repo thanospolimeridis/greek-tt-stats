@@ -226,6 +226,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(lines[3:], [f'  {entry["at"]}  {update_site.describe(entry)}' for entry in schedule_update.last_runs(self.capture/'update-runs.log')])
         self.assertIn('1.5.6', lines[4])
 
+    def test_pause_and_resume_hold_back_the_scheduled_update_and_status_says_so(self):
+        said = self.run_command('pause')
+        self.assertIn('Paused: the scheduled update does nothing while', said)
+        self.assertTrue((self.capture/update_site.PAUSE).read_text().startswith('Paused by hand on '))
+        self.assertIn('PAUSED: Paused by hand on', self.run_command('status'))
+        self.assertEqual(self.run_command('resume'), 'Resumed: the next scheduled start runs the update.\n')
+        self.assertNotIn('PAUSED', self.run_command('status'))
+        self.assertEqual(self.run_command('resume'), 'It was not paused.\n')
+        self.assertTrue(set(self.launchd()) <= {'print'}, 'pausing installs, starts and removes nothing')
+
     def test_other_systems_are_told_to_use_their_own_scheduler(self):
         with self.assertRaisesRegex(SystemExit, 'This installs macOS launchd jobs'):
             self.run_command('install', platform='linux')
