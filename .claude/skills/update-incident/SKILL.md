@@ -9,7 +9,7 @@ The update is `scripts/update_site.py --publish`, started daily by launchd in `.
 
 ## 1. Find out what happened (read only)
 
-Run these from the main checkout, `/Users/athanasiospolymeridis/Documents/ChatGPT/greek-tt-stats`:
+Run these from the main checkout (the folder that holds `.claude/worktrees/`):
 
 ```sh
 python3 scripts/schedule_update.py status                         # jobs, pause, the last runs in plain words
@@ -32,12 +32,13 @@ Tell the user what you found, in plain words, before changing anything. Every ac
   - If the source really corrected it and the user agrees, add the record ids, with the date and the evidence, to `data/accepted-source-changes.json`. Commit to `develop` and release it; the next run applies it.
 - **"Competition N could not be checked and stays as archived: <error>".** The page could not be read or parsed. Read the error. A parse error usually means the source changed its page format, which is a code change in an adapter file, so ask the user first. A competition the source did not answer for is retried, and reported again only when it happens two runs in a row.
 - **"Competition N is no longer in the source's public listing; it is kept as archived".** It is reported once. Nothing has to be done; whether to remove it from the archive is the user's decision.
-- **"Ranking list not taken over: …", or "Ranking rows left without a club …".** These are source problems with a ranking list. The held list stays as it was, and the next run tries again. A club the archive does not know is only a note. Use `import_rankings.py --replace` or `data/ranking-source-exceptions.json` only if the user asks.
+- **"Ranking list not taken over: …", or "Ranking rows left without a club …".** These are source problems with a ranking list. The held list stays as it was, and the next run tries again. A club the archive does not know is only a note. Use `import_rankings.py --replace` or `data/ranking-source-exceptions.json` only if the user asks. Either works only on a category's newest list: the no-loss check refuses any change to a list a newer one has replaced.
 - **"This cycle looks like a fault at the source, not news: …"** (a circuit breaker). Many competitions vanished from the listing, or implausibly many results arrived. Nothing was written.
   - Check the source by hand.
   - Only if the user confirms it is real, run once from `.claude/worktrees/versioning`: `python3 scripts/update_site.py --publish --allow-large-change`.
 - **"The refreshed archive would lose or change what a release published: …"** (the no-loss check). This is a bug, or a hand edit, somewhere upstream. Nothing was staged. Find the cause and fix it on `develop` with a test. Never change `scripts/check_no_loss.py` to let it through.
 - **"Release X showed less than Y on the public site … put back automatically and the weekly update is paused".** The site is back on Y, and the newer release is still on `develop`.
+  - Until a person releases again, later runs only stage: the newer release on `develop` is not the job's own refresh commit.
   - Find what made the totals fall: compare the two releases with `python3 scripts/check_no_loss.py --base vY --head vX`.
   - Fix it on `develop` and release with the user's say-so, then `python3 scripts/schedule_update.py resume`.
 - **"The checkout of develop holds N commit(s) that are not on GitHub and that the update did not make".** Someone left work in the job's checkout. Ask the user whether to push it to `develop` or remove it. Never discard it on your own.

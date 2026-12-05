@@ -8,6 +8,7 @@ The weekly update is the most important part of this project. It runs with no on
 - **Nothing published is removed or altered.** `scripts/check_no_loss.py` enforces this against the last release in CI, before every deploy and inside each refresh. Never change its rules to make a change pass.
 - **A published result may follow the source only with the user's say-so.** Compare the records with the source first. Then add their ids, with the date and what was checked, to `data/accepted-source-changes.json`. The next run applies them.
 - **A ranking list or a club that the source shows wrongly** is handled with `data/ranking-source-exceptions.json` or `import_rankings.py --replace`, never by editing rows. Both need the user's say-so.
+  - Only a category's newest list can change this way. Once a newer list has replaced it, the no-loss check freezes it; how to correct an older list is the user's decision.
 
 ## Guards
 
