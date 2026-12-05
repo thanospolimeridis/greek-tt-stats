@@ -12,11 +12,11 @@ const published=JSON.parse(fs.readFileSync(path.join(root,'data','catalog.json')
 const db={events:JSON.parse(fs.readFileSync(path.join(root,'data','verified_events.json'),'utf8')),players:[],clubs:[],matches:[],fixtures:[],rankings:[],meta:{data_coverage:'event_catalog_only'}};
 let checks=0;
 function check(value,message){assert(value,message);checks++}
-function render(route,data=db,lang='el',fetcher,{source=script,...extras}={}){
+function render(route,data=db,lang='el',fetcher,{source=script,referrer='',...extras}={}){
   const container={innerHTML:''};
   const handlers={};
   const context={
-    document:{documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(data)}:id==='app'?container:null},addEventListener(name,fn){handlers[name]=fn}},
+    document:{referrer,documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(data)}:id==='app'?container:null},addEventListener(name,fn){handlers[name]=fn}},
     window:{addEventListener(name,fn){handlers[name]=fn},scrollTo(){}},
     localStorage:{getItem(){return lang},setItem(){}},
     location:{hash:'#'+route},Intl,URL,encodeURIComponent,decodeURIComponent,console,fetch:fetcher,...extras
@@ -499,6 +499,41 @@ async function hostedChecks(){
  const leaving=render('feedback',sample,'en',post,withKey);type(leaving,'fb-message','Bye');submit(leaving);await flush();
  leaving.context.location.hash='#home';leaving.handlers.hashchange();leaving.context.location.hash='#feedback';leaving.handlers.hashchange();
  check(sent.length===1&&JSON.parse(sent[0].options.body).page==='(opened directly)'&&leaving.html.includes('id="feedback-form"'),'Coming back after a sent message shows an empty form again');
+ // Visit counter: off until the GoatCounter site code is set; with it, only the published page
+ // reports a visit, once per load, and never which page of the archive was opened.
+ const codeLine=/const VISITS_CODE='[^']*';/;
+ const uncounted={source:script.replace(codeLine,"const VISITS_CODE='';")},counted={source:script.replace(codeLine,"const VISITS_CODE='test-site';")};
+ check(codeLine.test(script)&&counted.source.includes("VISITS_CODE='test-site'"),'The test can switch the visit counter on and off');
+ const hits=[];
+ function Pixel(){Object.defineProperty(this,'src',{set(url){hits.push(url)}});}
+ const live=(route='home')=>({hash:'#'+route,hostname:'thanospolimeridis.github.io'});
+ const visit=({route='home',data=hosted,lang='en',source=counted.source,location=live(route),...extras}={})=>{hits.length=0;return render(route,data,lang,async()=>({ok:false}),{source,location,Image:Pixel,...extras});};
+ visit({source:uncounted.source});
+ check(!hits.length,'Without a site code the published page reports no visit');
+ visit();
+ check(hits.length===1&&/^https:\/\/test-site\.goatcounter\.com\/count\?p=\/&rnd=[a-z0-9]+$/.test(hits[0]),'With a site code the published page reports one visit, to the fixed path');
+ const profile=visit({route:'player/p1'});await flush();
+ profile.context.location.hash='#club/c1';profile.handlers.hashchange();await flush();
+ check(hits.length===1&&hits[0].includes('?p=/&rnd=')&&!/player|club|p1|c1/.test(hits[0].split('/count')[1]),'An opened profile is not named to the counter, and moving through the site reports nothing more');
+ visit({referrer:'https://www.example.org/links/table-tennis?q=private#part'});
+ check(hits.length===1&&hits[0].includes('&r=https%3A%2F%2Fwww.example.org%2Flinks%2Ftable-tennis&rnd=')&&!hits[0].includes('private')&&!hits[0].includes('part'),'A referring page is passed on without its query or fragment');
+ visit({referrer:'https://thanospolimeridis.github.io/greek-tt-stats/offline.html'});
+ check(hits.length===1&&!hits[0].includes('&r='),'A page of the site itself is not passed on as the referring page');
+ visit({referrer:'android-app://com.example.mail/'});
+ check(hits.length===1&&!hits[0].includes('&r='),'Only a web address is passed on as the referring page');
+ for(const [name,options] of [['a local preview',{location:{hash:'#home',hostname:'localhost'}}],['a copy opened from a file',{location:{hash:'#home',hostname:''}}],['another host',{location:{hash:'#home',hostname:'example.github.io'}}],
+   ['the offline copy',{data:sample}],['a browser that sends Do Not Track',{navigator:{doNotTrack:'1'}}],['a browser that sends Global Privacy Control',{navigator:{globalPrivacyControl:true}}]]){
+  visit(options);
+  check(!hits.length,'No visit is reported from '+name);
+ }
+ visit({navigator:{doNotTrack:'0',globalPrivacyControl:false}});
+ check(hits.length===1,'A browser that sends neither signal is counted');
+ check(render('home',hosted,'en',async()=>({ok:false}),{source:counted.source,location:live()}).html.includes('</main>'),'A browser that cannot load an image still shows the page');
+ const countedPrivacy=visit({route:'about'}).html,countedPrivacyEl=visit({route:'about',lang:'el'}).html;
+ check(['<strong>Visit counting.</strong>','GoatCounter, a visitor-statistics service, once each time it is opened','does not say which competition, athlete or club','sets no cookies and stores nothing in your browser','receives your IP address','never written to disk','up to eight hours','Finland and Germany','GDPR Article 6(1)(f)','Do Not Track or Global Privacy Control','The site uses no cookies or advertising;','href="https://www.goatcounter.com/help/privacy"'].every(v=>countedPrivacy.includes(v))&&!countedPrivacy.includes('analytics'),'With the counter on, the privacy notice says what is sent, what GoatCounter keeps and how to stay uncounted, and no longer says there are no statistics');
+ check(['<strong>Μέτρηση επισκέψεων.</strong>','GoatCounter','διεύθυνση IP','έως οκτώ ώρες','Φινλανδία και τη Γερμανία','Do Not Track ή Global Privacy Control','δεν χρησιμοποιεί cookies ή διαφημίσεις·','Πολιτική απορρήτου GoatCounter'].every(v=>countedPrivacyEl.includes(v))&&!countedPrivacyEl.includes('cookies, στατιστικά επισκεψιμότητας'),'The visit-counting paragraph of the privacy notice is available in Greek');
+ const uncountedPrivacy=visit({route:'about',source:uncounted.source}).html,offlinePrivacy=visit({route:'about',data:sample}).html;
+ check([uncountedPrivacy,offlinePrivacy].every(html=>html.includes('The site uses no cookies, analytics or advertising;')&&!html.includes('GoatCounter')&&!html.includes('Visit counting.'))&&visit({route:'about',lang:'el',source:uncounted.source}).html.includes('cookies, στατιστικά επισκεψιμότητας ή διαφημίσεις·'),'Without a site code, and in the offline copy, the privacy notice still says there are no visit statistics');
  console.log(`PASS: ${checks} total frontend behavior checks`);
 }
 hostedChecks().catch(error=>{console.error(error);process.exitCode=1;});

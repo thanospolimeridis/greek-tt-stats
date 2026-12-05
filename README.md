@@ -147,13 +147,23 @@ cp scripts/hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
 
 The unattended collector (`scripts/continue_archive.py`) and the refresh (`scripts/refresh.py`) follow the same rule: each commits its validated batch and pushes it to `develop` as `HEAD:develop`, waits for the validation workflow, and stops there. Both refuse to start unless the checkout is exactly at `origin/develop`.
 
-GitHub Pages supports public repositories on GitHub Free: [official documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Use the default `github.io` address; no purchased domain is required. The application has no hosted backend. Its one optional outside service is the form-to-email relay behind the feedback form; nothing else on the site depends on it.
+GitHub Pages supports public repositories on GitHub Free: [official documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Use the default `github.io` address; no purchased domain is required. The application has no hosted backend. Its two optional outside services are the form-to-email relay behind the feedback form and the visit counter; nothing else on the site depends on either.
 
 ## Feedback form
 
 `#feedback` lets a visitor send a message about the site: a topic, the text and, if they want a reply, an email address. The page they came from, the site version and the language are sent along, and the form says so. A static site cannot receive a message itself, so the browser posts it to [Web3Forms](https://web3forms.com), which forwards it by email to the address the access key was created for. Corrections and removal requests keep their own route.
 
 `FEEDBACK_KEY` in `src/app.js` holds the Web3Forms access key. With an empty key the form is off: the page, the footer link and the About panel are absent. The key is public by design; it only lets a sender reach the inbox it belongs to. The hosted page and the offline copy share the same form, and a message that cannot be sent leaves the text in place with a note to try again.
+
+## Visit counter
+
+GitHub Pages reports no visitor numbers (the repository's Traffic graph covers the repository page, not the site), so the published page can report each opening to [GoatCounter](https://www.goatcounter.com), whose dashboard then shows visits per day, referring sites, countries and browsers.
+
+`VISITS_CODE` in `src/app.js` holds the GoatCounter site code: the subdomain of the dashboard, `CODE` in `https://CODE.goatcounter.com`. With an empty code the counter is off, nothing is sent, and the privacy notice on the About page says the site keeps no visit statistics. With a code, the notice gains a paragraph on what is sent and what GoatCounter keeps.
+
+The page loads no outside script. Once per page load it requests `https://CODE.goatcounter.com/count?p=/` as an image. The path is always `/`: the route is never sent, so the counter cannot tell which athlete, club or competition was opened, and moving through the site sends nothing more. If the visitor came from another site, that page's address is passed on without its query or fragment. No request is made from the offline copy, from any host other than `VISITS_HOST` (local previews, forks), or from a browser that sends Do Not Track or Global Privacy Control.
+
+The notice describes GoatCounter as its privacy policy does, and says that figures are kept as totals. That holds while the account's setting to collect individual page views stays off, as it is when an account is created. Ad blockers commonly block the request, so the figures are a lower bound.
 
 ## Releases and versions
 
