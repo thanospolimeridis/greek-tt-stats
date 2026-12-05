@@ -302,7 +302,7 @@ def wait_for_workflow(commit, name, minutes=30):
 
 
 def live_marker():
-    """What the public site's version.json says (its version and, since 1.7.2, its totals), or None."""
+    """What the public site's version.json says (its version and, in releases after 1.7.1, its totals), or None."""
     try:
         with urllib.request.urlopen(f'{SITE}version.json?t={int(time.time())}', timeout=20) as response:
             marker = json.loads(response.read().decode('utf-8'))
