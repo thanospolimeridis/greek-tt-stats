@@ -87,12 +87,21 @@ Each run first puts right what an earlier run left unfinished. A cycle that was 
 
 Exit status 0 means the site is up to date, 2 that a person should look at something (reported after everything else is published), 3 that the run could not run or failed.
 
+Guard rails, each enforced by code:
+
+- **Nothing published is lost.** `scripts/check_no_loss.py` compares the published inputs with the last release. Results, athletes, clubs, competitions, ranking lists and league tables may not disappear or change, except records a person accepted in `data/accepted-source-changes.json` and each category's newest, live ranking list. It runs in every refresh before anything is committed, and in CI on every push and before every deploy.
+- **A fault at the source is not news.** A cycle in which more than 3 competitions leave the listing, or that brings more than 5,000 new results, stops before anything is written. So does a ranking list far smaller than the one held. A person who finds it real lets it through with `--allow-large-change`.
+- **The public site never shows less.** After publishing, the run compares the site's totals with those before the release, and puts the earlier release back automatically, pausing the weekly update, if they fell.
+- **The recovery is tested end to end.** `tests/test_update_recovery.py` runs the update twice in a throwaway copy of the project, a fault in the first run and none in the second, for each way a run has been seen to fail.
+- **Rules for people and Claude sessions** are in `CLAUDE.md`. The runbook for when the update needs a person is the `update-incident` skill in `.claude/skills/`.
+
 To have it run every week with nobody starting or watching it (macOS):
 
 ```sh
 python3 scripts/schedule_update.py install   # background jobs: the update on Mondays at 07:30 (--weekday, --hour, --minute)
 python3 scripts/schedule_update.py run       # start it once now, and answer the macOS question about folder access
 python3 scripts/schedule_update.py status    # whether they are installed, and the last runs
+python3 scripts/schedule_update.py pause     # the scheduled update does nothing until resume
 python3 scripts/schedule_update.py remove
 ```
 
@@ -192,7 +201,7 @@ python3 scripts/release.py minor    # or patch, major, or a version named outrig
 
 The script refuses unless the checkout is on `develop`, has no uncommitted changes and already contains `origin/develop` and `origin/main`. It then raises `VERSION`, adds a `CHANGELOG.md` section listing the subject of every commit since the previous release, commits the two files as `Release X.Y.Z` and tags that commit `vX.Y.Z`. Nothing is pushed: it prints the publishing command and stops. Until that command is run the release can be withdrawn by deleting the tag and the commit.
 
-Because every release is tagged, an earlier one can be put back on the public site. The guard allows it, since the commit is a release:
+Because every release is tagged, an earlier one can be put back on the public site. Run `python3 scripts/rollback.py`: with no option it shows the public release and the ones it can go back to, and `--to VERSION` redeploys that release's own commit, confirms that the site shows it and pauses the weekly update. Nothing on `develop` changes. By hand, the same is this push, which the guard allows because the commit is a release:
 
 ```sh
 PUBLISH=1 git push --force origin 'vX.Y.Z^{commit}:main'
@@ -217,7 +226,9 @@ The badges at the top of this page need no badge service. GitHub Actions draws t
 | `scripts/release_batch.py` | Consistent checkpoint snapshots, offline release audits and promotion |
 | `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop`; writes nothing when nothing is new |
 | `scripts/update_site.py` | One command from check to site: a refresh cycle and, with `--publish`, its patch release and deploy check |
-| `scripts/schedule_update.py` | Installs, starts, shows or removes the macOS background jobs: the weekly update and its watchdog |
+| `scripts/schedule_update.py` | Installs, starts, pauses, shows or removes the macOS background jobs: the weekly update and its watchdog |
+| `scripts/check_no_loss.py` | Refuses a state of the archive that lost or changed what an earlier release published |
+| `scripts/rollback.py` | Puts an earlier release back on the public site and pauses the weekly update |
 | `scripts/continue_archive.py` | Unattended supervisor for a large archive queue; stages each validated batch on `develop` |
 | `data/import-plan.json` | Frozen remaining competition queue and deferred listings |
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |

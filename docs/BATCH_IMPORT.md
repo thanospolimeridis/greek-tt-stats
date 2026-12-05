@@ -132,6 +132,11 @@ Nothing published may be lost or altered. The audit allows three exceptions, eac
 - **Source evidence retrieved again during the cycle.** A request made again replaces its earlier record only when the request is identical and its retrieval time is not before the plan's `created_at`.
 - **Results a reviewer let follow the source**, listed by record ID under `accepted_source_changes`.
 
+Two further checks stand behind the audit, independent of the code that collects and promotes:
+
+- **No loss.** `scripts/check_no_loss.py` compares the promoted inputs with the last release before anything is committed. CI repeats it on every push and before every deploy. Beyond the bundle it covers the ranking history (no list disappears, a list a newer one replaced never changes, a category's newest list loses at most a tenth of its athletes) and the league tables (none disappears).
+- **Circuit breakers.** More than 3 competitions leaving the listing at once, or more than 5,000 new results in one cycle, stop the cycle before anything is written, as a likely fault at the source. `--allow-large-change` lets a person through when it is real. The ranking importer likewise refuses a list with more than a tenth fewer athletes than the list held for its category.
+
 If the source has changed a published result, or no longer shows one, the collector sets that competition aside and names the records; everything else in the cycle goes on. Compare them with the source: a page the source served wrongly for a moment looks the same, and the next cycle then finds nothing to report. To accept the source's version, add the record ids to `data/accepted-source-changes.json` with the date and what was checked. Every later cycle carries them in its plan: the listed records are replaced or removed, and the audit lets exactly those through. Remove an entry once the archive shows the accepted version.
 
 ### Fewer requests
@@ -158,6 +163,8 @@ The sheet of a fixture that is listed as played and not published is always read
 4. **One cycle** for yesterday, from the start. When the source or the network does not answer, it is tried again twice, ten minutes apart, and then left to the next run.
 5. **Publishing** (`--publish`, from the checkout of `develop`). Every results commit of the job that is on `develop` and not on `main` is published as one patch release: what this run staged, and what an earlier run staged and could not publish. The release is cut with `scripts/release.py` only after the validation workflow has passed for that commit; the run then pushes it, waits for the deploy workflow and checks that the public `version.json` reports the new version. While `develop` holds unreleased commits that are not the job's own, nothing is published: those wait for a deliberate release, and the results wait with them. When nothing is waiting and the public site reports an older version than `main`, the deploy is started again.
 6. **Report.** What needs a person is reported last, after everything else is staged and published.
+
+After the deploy is confirmed, the run compares the totals in the public `version.json` (competitions, athletes, clubs, singles, doubles, team fixtures, ranking rows) with those the site showed before the release. If one fell further than a release may let it (results by the records accepted in this release at most, athletes and ranking rows by 2%), the earlier release is put back with `scripts/rollback.py`'s own step, the weekly update is paused and the run stops for review. While `capture/pause-update` exists (`schedule_update.py pause` and `resume`), a scheduled run does nothing but log that it is paused.
 
 Exit status 0 means the site is up to date, 2 that a person should look at something, 3 that the run could not run or failed; the summary's `retry` says when the next run will simply try again. `--notify` shows the outcome as a macOS notification and, when a person is needed, as a dialog that stays until it is dismissed. Every run also leaves a heartbeat outside the project (`~/Library/Application Support/greek-tt-stats/`).
 
