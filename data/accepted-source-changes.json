@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Published result records that a person compared with the source and let follow it. A refresh keeps every published result as it is: when the source has changed one, or no longer shows it, that competition is set aside and reported, and the rest of the refresh goes on. To accept the source's version, add the record's id here with the date and what was checked; the next run replaces or removes exactly those records, and the audit lets exactly those through. An entry keeps applying while it is listed, so remove it once the archive shows the accepted version.",
+  "records": []
+}

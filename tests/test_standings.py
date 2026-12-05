@@ -268,6 +268,7 @@ class ImportCommandTests(unittest.TestCase):
 
     def test_a_run_from_the_cache_writes_every_league_table_with_its_manifest(self):
         summary = self.run_import()
+        self.assertEqual([(r['event'], r['category']) for r in summary.pop('rejected_tables')], [('7', 'Women'), ('8', 'Women')])
         self.assertEqual(summary, {'events': 2, 'groups': 2, 'rows': 4, 'placeholders_skipped': 1, 'rejected': 2})
         men7, men8 = self.keys['7', 'Men'], self.keys['8', 'Men']
         self.assertEqual([(r['id'], r['event_id'], r['club_name'], r['team_name'], r['club_id'], r['points'], r['as_of'], r['source_id'])
@@ -300,6 +301,7 @@ class ImportCommandTests(unittest.TestCase):
     def test_naming_leagues_without_update_rebuilds_the_folder_with_those_alone(self):
         self.run_import()
         summary = self.run_import('--event', '8')
+        self.assertEqual([(r['event'], r['category']) for r in summary.pop('rejected_tables')], [('8', 'Women')])
         self.assertEqual(summary, {'events': 1, 'groups': 1, 'rows': 2, 'placeholders_skipped': 0, 'rejected': 1})
         self.assertEqual({r['event_id'] for r in self.published()}, {'ttscore-8'})
         self.assertEqual([c['event'] for c in self.manifest()['coverage']['standings']], ['8'])
@@ -311,7 +313,7 @@ class ImportCommandTests(unittest.TestCase):
         again = self.league(later, '7', when='2026-11-27T07:00:00+00:00', Women=table('56', [(1, 'Club A - Club A', 1, 0, 0, 2)]),
                             Men=table('55', [(1, 'Club A - Club A', 3, 0, 0, 6), (3, 'Club Z - Club Z', 0, 3, 0, 3)]))
         summary = self.run_import('--event', '7', '--update', cache=later)
-        self.assertEqual(summary, {'events': 2, 'groups': 3, 'rows': 5, 'placeholders_skipped': 0, 'rejected': 1})
+        self.assertEqual(summary, {'events': 2, 'groups': 3, 'rows': 5, 'placeholders_skipped': 0, 'rejected': 1, 'rejected_tables': []})
         self.assertEqual([(r['id'], r['points'], r['as_of']) for r in self.published()], [
             ('ttscore-standing-55-1', '6', '2026-11-27'), ('ttscore-standing-55-3', '3', '2026-11-27'),
             ('ttscore-standing-56-1', '2', '2026-11-27'),
@@ -326,9 +328,27 @@ class ImportCommandTests(unittest.TestCase):
         self.assertEqual({key: manifest['requests'][key]['retrieved_at'][:10] for key in self.keys.values()},
                          {key: '2026-11-27' if key in again.values() else '2026-11-20' for key in self.keys.values()})
         self.assertEqual(len(standings.load(self.output, catalog())['rows']), 5)
+        # Later still, the men's table cannot be read. It is not taken off the site: its rows, its coverage entry
+        # and the record of the response they came from all stay, and the run says which table it was.
+        broken = self.root/'broken'
+        self.league(broken, '7', when='2026-12-04T07:00:00+00:00', Men=table('55', self.UNREADABLE),
+                    Women=table('56', [(1, 'Club A - Club A', 2, 0, 0, 4)]))
+        summary = self.run_import('--event', '7', '--update', cache=broken)
+        self.assertEqual([(r['event'], r['category']) for r in summary['rejected_tables']], [('7', 'Men')])
+        self.assertEqual([(r['id'], r['points'], r['as_of']) for r in self.published()], [
+            ('ttscore-standing-55-1', '6', '2026-11-27'), ('ttscore-standing-55-3', '3', '2026-11-27'),
+            ('ttscore-standing-56-1', '4', '2026-12-04'),
+            ('ttscore-standing-60-1', '2', '2026-11-20'), ('ttscore-standing-60-2', '1', '2026-11-20')])
+        manifest = self.manifest()
+        self.assertEqual([(c['event'], c['group'], c['as_of']) for c in manifest['coverage']['standings']],
+                         [('7', '55', '2026-11-27'), ('7', '56', '2026-12-04'), ('8', '60', '2026-11-20')])
+        self.assertEqual([(r['event'], r['category']) for r in manifest['coverage']['standing_rejections']], [('7', 'Men'), ('8', 'Women')])
+        self.assertEqual(manifest['requests'][again[('7', 'Men')]]['retrieved_at'][:10], '2026-11-27')
+        self.assertEqual(len(standings.load(self.output, catalog())['rows']), 5)
 
     def test_update_into_a_folder_that_holds_nothing_yet_writes_just_the_named_league(self):
         summary = self.run_import('--event', '8', '--update')
+        self.assertEqual([(r['event'], r['category']) for r in summary.pop('rejected_tables')], [('8', 'Women')])
         self.assertEqual(summary, {'events': 1, 'groups': 1, 'rows': 2, 'placeholders_skipped': 0, 'rejected': 1})
         self.assertEqual([r['id'] for r in self.published()], ['ttscore-standing-60-1', 'ttscore-standing-60-2'])
         self.assertEqual(len(standings.load(self.output, catalog())['rows']), 2)

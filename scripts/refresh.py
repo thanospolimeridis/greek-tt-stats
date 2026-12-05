@@ -13,8 +13,13 @@ versions"); scripts/update_site.py runs a cycle and, when asked to, that release
 
 A cycle that finds nothing new writes nothing: no result, table, listing or ranking
 differs from what is published, so the plan is put back and the cycle is dropped.
-An open league costs its own few pages when nothing was played: every match sheet
-under a fixture list that has not changed is carried forward.
+An open league costs little when nothing was played: the sheets of its published
+fixtures are carried forward.
+
+One item that cannot be taken over never holds the rest back. A competition that
+cannot be read, or whose published result the source changed, stays exactly as
+archived; so does a ranking list or a league table that cannot be read, and a
+competition that left the public listing. Each is reported at the end of the cycle.
 
     python3 scripts/refresh.py                 what a refresh would queue; makes no requests
     python3 scripts/refresh.py run             one cycle through yesterday, staged on develop
@@ -98,6 +103,10 @@ def say(text):
     print(text, flush=True)
 
 
+class SourceUnavailable(DataError):
+    """The source or the network did not answer: nothing is wrong with the data, and a later try may work."""
+
+
 def shown(path):
     """A path as messages name it: from the checkout when it is inside it, else in full.
 
@@ -123,19 +132,19 @@ def apply_catalog(baseline, target, client):
     """Write the baseline with the public listing as it is now; return what the listing changed.
 
     New competitions are added and changed listing fields are taken over, each recorded
-    for the plan. A competition that is no longer listed stops the refresh: its row cites
-    a listing that would no longer show it, which needs a person to decide.
+    for the plan. A competition that is no longer listed is kept exactly as archived and
+    recorded as delisted: what becomes of it is a person's decision, and the rest of the
+    refresh does not wait for it.
     """
     base = History(client)
     restore_base(base, baseline)
     listing = Importer(client)
     listing.catalog()
     known, listed = base.data['events'], listing.data['events']
+    changes = {'added': [], 'changed': []}
     missing = sorted(set(known)-set(listed), key=number)
     if missing:
-        raise DataError(f'{len(missing)} archived competition(s) are no longer in the public listing, first {missing[0]}; '
-                        'review before refreshing')
-    changes = {'added': [], 'changed': []}
+        changes['delisted'] = [str(number(ident)) for ident in missing]
     for ident in sorted(listed, key=number):
         row = {field: value for field, value in listed[ident].items() if value != ''}
         if ident not in known:
@@ -156,7 +165,23 @@ def apply_catalog(baseline, target, client):
     return changes
 
 
-def refresh_plan(base, as_of, created_at, changes, previous=None):
+def accepted_changes(path):
+    """Result records a reviewer has let follow the source, from data/accepted-source-changes.json.
+
+    A cycle sets aside a competition whose published result the source changed or no
+    longer shows. The ids listed here are put into every cycle's plan, where the
+    collector and the audit let exactly those records be replaced or removed.
+    """
+    if not path.exists():
+        return []
+    spec = json.loads(path.read_text(encoding='utf-8'))
+    records = spec.get('records') if isinstance(spec, dict) else None
+    if spec.get('version') != 1 or not isinstance(records, list) or not all(isinstance(r, dict) and r.get('id') for r in records):
+        raise DataError(f'{path.name}: expected version 1 and a list of records, each with an id')
+    return sorted({r['id'] for r in records})
+
+
+def refresh_plan(base, as_of, created_at, changes, previous=None, accepted=()):
     """Queue what a refresh has to look at, from the listing and the archive's own coverage.
 
     - never checked and finished: a normal, complete check;
@@ -172,11 +197,17 @@ def refresh_plan(base, as_of, created_at, changes, previous=None):
     records = coverage.get('events', {})
     legacy = set(coverage.get('leagues', {}))-set(records)  # the first league, imported before batches existed
     current = max(row['season'] for row in rows)
+    delisted = set(changes.get('delisted') or [])
     queue, deferred = [], []
     for row in sorted(rows, key=lambda r: (r.get('end_date') or '9999', number(r['id']))):
         ident = str(number(row['id']))
         end, start = row.get('end_date') or '', row.get('start_date') or ''
         item = {'event': ident, 'season': row['season'], 'end_date': end}
+        if ident in delisted:
+            # Its pages may be gone with the listing: nothing is asked of it until a person has looked.
+            if records.get(ident, {}).get('scope') == 'available_results' or (ident not in records and ident not in legacy):
+                deferred.append({**item, 'reason': 'no_longer_listed'})
+            continue
         finished = bool(end) and end < as_of
         partial = {**item, 'scope': 'available_results', 'date_status': 'ongoing' if end else 'undated'}
         record = records.get(ident)
@@ -197,7 +228,7 @@ def refresh_plan(base, as_of, created_at, changes, previous=None):
     return {'schema_version': 3, 'kind': 'refresh', 'as_of': as_of, 'created_at': created_at,
             'catalog_sha256': catalog_fingerprint(base/'events.csv'),
             'previous_plan_sha256': plan_digest(previous) if previous else None,
-            'catalog_changes': changes, 'accepted_source_changes': [],
+            'catalog_changes': changes, 'accepted_source_changes': list(accepted),
             'queue': queue, 'deferred': deferred, 'include_available_results': True, 'historical_complete': False}
 
 
@@ -222,55 +253,59 @@ def survey(plan, base, client):
     the cycle's cache. Each one is compared with the response the archive publishes
     for the same request, which tells two things without a further request:
 
-    - quiet: the games on fixture lists that are byte for byte what they were. No
-      fixture was added, played, rescheduled or corrected there, so every match sheet
-      behind them can be carried forward (see seed_sheets);
+    - quiet: the games of leagues in which every fixture list is byte for byte what it
+      was. No fixture was added, played, rescheduled or corrected there, so the league
+      asks for no new sheet, and the page that shows its sheets are public can be
+      carried forward (see seed_sheets);
     - tables: the leagues with a table that changed, whose standings need reading again.
     """
     manifest = json.loads((base/'provenance.json').read_text(encoding='utf-8'))
     published, leagues = manifest['requests'], manifest['coverage'].get('leagues', {})
     same = lambda key: published.get(key, {}).get('sha256') == client.records[key]['sha256']  # noqa: E731
-    found = {'leagues': 0, 'lists': 0, 'changed_lists': 0, 'quiet': {}, 'tables': []}
+    found = {'leagues': 0, 'lists': 0, 'changed_lists': 0, 'quiet': [], 'tables': []}
     for item in plan['queue']:
         event = item['event']
         if not item.get('recheck') or event not in leagues:
             continue
+        lists, changed_table = [], False
+        try:
+            page, _ = client.get(f'/tournament_groups_league.php?event={event}&customer=24')
+            for category, _ in options(page, 'agecategoryid_league'):
+                table, key = client.get('/tournament_groups_league.php',
+                                        {'event': event, 'customer': '24', 'getStats': '1', 'agecategoryid_league': category})
+                changed_table = changed_table or not same(key)
+                for group in sorted(set(re.findall(r"loadSchedule\('(\d+)'", table))):
+                    body, key = client.get(f'/tournament_groups_league.php?group={group}&customer=24')
+                    lists.append((same(key), re.findall(r'id="game-(\d+)"', body)))
+        except (DataError, OSError):
+            # A league whose pages cannot be read gets no shortcut. The collector meets the
+            # same page and sets the league aside, without holding up the others.
+            continue
         found['leagues'] += 1
-        page, _ = client.get(f'/tournament_groups_league.php?event={event}&customer=24')
-        lists = []
-        for category, _ in options(page, 'agecategoryid_league'):
-            table, key = client.get('/tournament_groups_league.php',
-                                    {'event': event, 'customer': '24', 'getStats': '1', 'agecategoryid_league': category})
-            if not same(key) and event not in found['tables']:
-                found['tables'].append(event)
-            for group in sorted(set(re.findall(r"loadSchedule\('(\d+)'", table))):
-                body, key = client.get(f'/tournament_groups_league.php?group={group}&customer=24')
-                lists.append((same(key), re.findall(r'id="game-(\d+)"', body)))
+        if changed_table:
+            found['tables'].append(event)
         found['lists'] += len(lists)
         found['changed_lists'] += sum(not unchanged for unchanged, _ in lists)
-        # The page that shows a league's sheets are public is carried forward only when
-        # none of its fixture lists changed; otherwise the collector reads it again.
-        still = bool(lists) and all(unchanged for unchanged, _ in lists)
-        for unchanged, games in lists:
-            if unchanged:
-                for game in games:
-                    found['quiet'][game] = still
+        if lists and all(unchanged for unchanged, _ in lists):
+            found['quiet'] += [game for _, games in lists for game in games]
     return found
 
 
-def seed_sheets(plan, base, cache, older, quiet=None):
+def seed_sheets(plan, base, cache, older, quiet=()):
     """Carry forward the match sheets that cannot have changed.
 
-    A competition checked again asks for every fixture's sheet. Two kinds are copied
-    into this cycle's cache with their original retrieval record, so only the listing
-    pages and new fixtures cost a request:
+    A competition checked again asks for every fixture's sheet. Copied into this cycle's
+    cache with their original retrieval record, so that only the listing pages and new
+    fixtures cost a request, are:
 
     - the sheets behind fixtures the archive already publishes;
-    - every sheet the archive has cited for a game on a fixture list that has not
-      changed since (quiet, from survey), whether or not its fixture was published.
+    - for a league in which no fixture list changed (quiet, from survey), the page that
+      shows its sheets are public.
 
-    A correction the source makes later to an old sheet, without touching the fixture
-    list, is not seen this way; --recheck-sheets fetches them all again.
+    The sheet of a fixture that is listed as played and not published is always read
+    again: it may have been half entered the last time. A correction the source makes
+    later to a published sheet, without touching the fixture list, is not seen this
+    way; --recheck-sheets fetches them all again.
     """
     rechecked = {'ttscore-'+item['event'] for item in plan['queue'] if item.get('recheck')}
     published = json.loads((base/'provenance.json').read_text(encoding='utf-8'))['requests']
@@ -280,10 +315,7 @@ def seed_sheets(plan, base, cache, older, quiet=None):
         for row in csv.DictReader(source):
             if row['event_id'] in rechecked:
                 wanted.append(sheet_key(row['id'].removeprefix('ttscore-game-')))
-    for game, whole_league in (quiet or {}).items():
-        wanted.append(sheet_key(game))
-        if whole_league:
-            wanted.append(detail_key(game))
+    wanted += [detail_key(game) for game in quiet]
     copied = 0
     for key in dict.fromkeys(wanted):
         if key not in published or (cache/f'{key}.json').exists():
@@ -312,12 +344,14 @@ class Cycle:
         self.releases = releases or self.folder/'releases'
         self.first_cache = first_cache or FIRST_CACHE
         self.pause = pause or CAPTURE/'pause-import'  # the collector stops before its next competition while this exists
+        self.accepted = (destination.parent if destination else ROOT)/'data'/'accepted-source-changes.json'
         self.clock = clock
         self.baseline, self.base, self.cache, self.staged, self.checkpoints = (
             self.folder/name for name in ('baseline', 'base', 'cache', 'staged', 'checkpoints'))
         self.state, self.note, self.log = self.folder/'state.json', self.folder/'cycle.json', self.folder/'refresh.log'
         self.earlier_plan = self.folder/'earlier-plan.json'  # what the plan file held before this cycle replaced it
         self.found = None  # what survey() saw, once collect() has run
+        self.set_aside = []  # competitions the collector left as archived: {'event', 'reason'}
 
     def older_caches(self):
         """Every other cache folder: the archive's first one and those of earlier cycles."""
@@ -329,10 +363,13 @@ class Cycle:
         with self.log.open('a') as log:
             log.write(f"\n$ {' '.join(str(part) for part in command)}\n")
             log.flush()
-            result = subprocess.run([sys.executable, *map(str, command)], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=log)
+            result = subprocess.run([sys.executable, *map(str, command)], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            log.write(result.stderr)
             log.write(result.stdout)
         if result.returncode:
-            raise DataError(f'{Path(str(command[0])).name} failed; see {self.log}')
+            # The last line a failed step printed is its reason; the whole output is in the log.
+            said = [line for line in (result.stderr+result.stdout).strip().splitlines() if line.strip()]
+            raise DataError(f"{Path(str(command[0])).name} failed: {(said[-1] if said else 'no message')[:300]} (see {self.log})")
         return result.stdout
 
 
@@ -358,7 +395,7 @@ def prepare(cycle, offline=False):
         atomic_json(cycle.note, note)
     plan = json.loads(cycle.plan_path.read_text(encoding='utf-8')) if cycle.plan_path.exists() else None
     if not (plan and plan.get('kind') == 'refresh' and plan.get('created_at') == note['created_at']):
-        plan = refresh_plan(cycle.base, cycle.as_of, note['created_at'], note['catalog_changes'], plan)
+        plan = refresh_plan(cycle.base, cycle.as_of, note['created_at'], note['catalog_changes'], plan, accepted_changes(cycle.accepted))
         atomic_json(cycle.plan_path, plan)
     return plan
 
@@ -388,30 +425,39 @@ def collect(cycle, plan, *, offline=False, recheck_sheets=False, retries=3, retr
         return seeded
     command = [SCRIPTS/'batch_import.py', '--base', cycle.base, '--output', cycle.staged, '--plan', cycle.plan_path,
                '--cache', cycle.cache, '--checkpoint-dir', cycle.checkpoints, '--state', cycle.state, '--as-of', cycle.as_of,
-               '--stop-file', cycle.pause]
+               '--stop-file', cycle.pause, '--keep-going']
     if offline:
         command.append('--offline')
+    aside = []
     for attempt in range(retries+1):
         offset = cycle.log.stat().st_size if cycle.log.exists() else 0
-        before = cycle.state.read_text() if cycle.state.exists() else ''
         with cycle.log.open('a') as log:
             code = subprocess.run([sys.executable, *map(str, command)], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
-        if not code:
-            break
-        with cycle.log.open('rb') as log:
-            log.seek(offset)
-            text = log.read().decode('utf-8', 'replace')
-        after = cycle.state.read_text() if cycle.state.exists() else ''
-        if after != before and json.loads(after).get('reason'):
-            raise DataError(json.loads(after)['reason'])  # a published result changed at the source
-        if attempt == retries or not transient_failure(text):
-            raise DataError(f'The collector stopped; completed competitions are kept. See {cycle.log}')
+        if code:
+            with cycle.log.open('rb') as log:
+                log.seek(offset)
+                text = log.read().decode('utf-8', 'replace')
+            if attempt == retries or not transient_failure(text):
+                raise DataError(f'The collector stopped; completed competitions are kept. See {cycle.log}')
+        else:
+            # One competition that cannot be read or merged does not hold up the others: the
+            # collector leaves it as archived and says why. Those the source merely did not
+            # answer for are asked again; a competition that is checked is never asked twice.
+            aside = json.loads(cycle.state.read_text()).get('set_aside', [])
+            if attempt == retries or not any(transient_failure(item.get('detail', '')) for item in aside):
+                break
         say(f'  The source did not answer; trying again in {retry_wait:g} minutes ({attempt+1}/{retries}).')
         time.sleep(retry_wait*60)
     state = json.loads(cycle.state.read_text())
-    if state['state'] != 'batch_finished' or state['coverage']['pending']:
+    if state['state'] != 'batch_finished' or state['coverage']['pending'] != len(aside):
         raise DataError(f"The collector stopped with {state['coverage']['pending']} competition(s) still queued "
                         '(a pause file?); run the refresh again to continue')
+    unanswered = [item for item in aside if transient_failure(item.get('detail', ''))]
+    if aside and len(unanswered) == len(plan['queue']):
+        raise SourceUnavailable(f'The source did not answer for any of the {len(aside)} queued competition(s)')
+    cycle.set_aside = [{'event': item['event'], 'reason': 'the source did not answer' if item in unanswered
+                        else (item.get('detail') or '').strip().splitlines()[-1][:200] if item['reason'] == 'could not be read' and item.get('detail')
+                        else item['reason']} for item in aside]
     return seeded
 
 
@@ -441,15 +487,19 @@ def release(cycle):
     verify_base(cycle)
     output = cycle.run(SCRIPTS/'release_batch.py', '--input', cycle.staged, '--baseline', cycle.base, '--plan', cycle.plan_path,
                        '--cache', cycle.cache, *cycle.older_caches(), '--releases', cycle.releases,
-                       '--destination', cycle.destination, '--readme', cycle.readme, '--promote')
+                       '--destination', cycle.destination, '--readme', cycle.readme, '--promote',
+                       *(['--allow-pending'] if cycle.set_aside else []))
     return json.loads(output.strip().splitlines()[-1])
 
 
-def refresh_rankings(cycle, offline=False):
-    """Add official ranking snapshots published since the last one.
+def refresh_rankings(cycle, offline=False, check=False):
+    """Bring the official rankings up to date; with check, only work out what would change.
 
-    Returns what the importer did, in words, and the lists it rejected in this run
-    (category, date and reason each). A rejected list is left out whole.
+    New dates are added. The source's newest list is a live view, so the one the
+    archive holds is read again and replaced when it differs, and its dated version
+    is taken over once a newer date exists (import_rankings.py --follow-latest).
+    Returns the importer's summary. A check and the import that follows it read the
+    same cached responses, so the source is asked once.
     """
     history = cycle.destination/'ranking-history'
     manifest = json.loads((history/'provenance.json').read_text(encoding='utf-8'))
@@ -457,50 +507,44 @@ def refresh_rankings(cycle, offline=False):
                          if (r['request'].get('form') or {}).get('agecategoryid')}, key=int)
     latest = max(s['date'] for s in manifest['coverage']['rankings'])
     command = [SCRIPTS/'import_rankings.py', '--imports', cycle.destination, '--history', history,
-               '--cache', cycle.folder/'rankings-cache', '--since', latest]
+               '--cache', cycle.folder/'rankings-cache', '--since', latest, '--follow-latest']
     for category in categories:
         command += ['--category', category]
+    if check:
+        command.append('--check')
     if offline:
         command.append('--offline')
-    result = json.loads(cycle.run(*command).strip().splitlines()[-1])
-    text = f"{result['snapshots_added']} snapshot(s) added"
-    if result.get('re_cited'):
-        text += f", {result['re_cited']} earlier one(s) moved to their dated request"
+    return json.loads(cycle.run(*command).strip().splitlines()[-1])
+
+
+def ranking_text(result):
+    text = f"{result['snapshots_added']} new list(s)"
+    if result.get('updated'):
+        text += f", {len(result['updated'])} held list(s) updated from the source"
     if result['rejected']:
-        text += f", {result['rejected']} REJECTED (listed in ranking-history coverage; see {cycle.log})"
-    return text, result['rejected_snapshots']
+        text += f", {result['rejected']} REJECTED"
+    if result.get('unknown_clubs'):
+        text += f"; club(s) the archive does not know: {', '.join(result['unknown_clubs'])}"
+    return text
 
 
 def refresh_standings(cycle, plan, folder=None):
-    """Read the league tables again from the pages this cycle already fetched. No requests."""
+    """Read the league tables again from the pages this cycle already fetched. No requests.
+
+    Returns how many leagues were read and the tables that could not be (league,
+    category and reason); such a table keeps the rows it had.
+    """
     leagues = json.loads((cycle.destination/'provenance.json').read_text(encoding='utf-8'))['coverage'].get('leagues', {})
-    events = [item['event'] for item in plan['queue'] if item['event'] in leagues]
+    aside = {item['event'] for item in cycle.set_aside}
+    events = [item['event'] for item in plan['queue'] if item['event'] in leagues and item['event'] not in aside]
     if not events:
-        return 0
+        return 0, []
     command = [SCRIPTS/'import_standings.py', '--imports', cycle.destination, '--output', folder or cycle.destination/'standings',
                '--cache', cycle.cache, '--offline', '--update']
     for event in events:
         command += ['--event', event]
-    cycle.run(*command)
-    return len(events)
-
-
-def new_ranking_dates(cycle, offline=False):
-    """Official ranking dates the source offers that the archive does not hold yet. One request."""
-    history = cycle.destination/'ranking-history'
-    if not (history/'provenance.json').exists():
-        return []
-    manifest = json.loads((history/'provenance.json').read_text(encoding='utf-8'))
-    bundle = json.loads((cycle.destination/'provenance.json').read_text(encoding='utf-8'))['coverage'].get('rankings', [])
-    held = {(s['category'], s['date']) for s in manifest['coverage']['rankings']+bundle}
-    categories = {r['request']['form']['agecategoryid'] for r in manifest['requests'].values()
-                  if (r['request'].get('form') or {}).get('agecategoryid')}
-    latest = max(s['date'] for s in manifest['coverage']['rankings'])
-    selector, _ = Client(cycle.folder/'rankings-cache', offline).get('/customer_ranking.php?customer=24')
-    names = dict(options(selector, 'agecategoryid'))
-    dates = [re.search(r'\d{4}-\d{2}-\d{2}', label)[0] for _, label in options(selector, 'select-date')]
-    return sorted({date for date in dates if date >= latest
-                   for category in categories if category in names and (names[category], date) not in held})
+    result = json.loads(cycle.run(*command).strip().splitlines()[-1])
+    return len(events), result.get('rejected_tables', [])
 
 
 def table_rows(path):
@@ -509,7 +553,7 @@ def table_rows(path):
         return {row['id']: {field: value for field, value in row.items() if value != ''} for row in csv.DictReader(source)}
 
 
-def whats_new(cycle, plan, ranking_dates=()):
+def whats_new(cycle, plan, ranking=None):
     """What this cycle found that the published archive does not show yet, in words; empty for nothing.
 
     Results are compared as the collector left them with the archive it started from,
@@ -536,8 +580,10 @@ def whats_new(cycle, plan, ranking_dates=()):
     tables = (cycle.found or {}).get('tables') or []
     if tables:
         news.append(f'standings of {len(tables)} league(s)')
-    if ranking_dates:
-        news.append('official ranking of '+', '.join(ranking_dates))
+    if ranking and ranking.get('snapshots_added'):
+        news.append(f"{ranking['snapshots_added']} new official ranking list(s)")
+    if ranking and ranking.get('updated'):
+        news.append(f"{len(ranking['updated'])} official ranking list(s) updated at the source")
     return news
 
 
@@ -605,16 +651,20 @@ def stage(cycle, summary, wait_minutes=30):
                 raise DataError(f'"{VALIDATION}" failed for {commit[:7]}; the commit is on {STAGING_BRANCH} and needs review')
             return commit
         time.sleep(20)
-    raise DataError(f'Timed out waiting for "{VALIDATION}" on {commit[:7]}')
+    # The commit is on the staging branch; only GitHub's answer is missing, and a later run can ask again.
+    raise SourceUnavailable(f'GitHub did not finish "{VALIDATION}" for {commit[:7]} within {wait_minutes:g} minutes')
 
 
 def describe(plan):
     recheck = [x for x in plan['queue'] if x.get('recheck')]
     fresh = [x for x in plan['queue'] if not x.get('recheck')]
+    waiting = [x for x in plan['deferred'] if x.get('reason') != 'no_longer_listed']
     lines = [f"  {len(recheck)} competition(s) checked before and still open at that time",
              f"  {len(fresh)} competition(s) not checked yet",
-             f"  {len(plan['deferred'])} listing(s) deferred: not started by {plan['as_of']}"]
+             f"  {len(waiting)} listing(s) deferred: not started by {plan['as_of']}"]
     changes = plan.get('catalog_changes') or {}
+    if changes.get('delisted'):
+        lines.append(f"  No longer in the public listing, kept as archived: {', '.join(changes['delisted'])}")
     if changes.get('added'):
         lines.append(f"  New in the public listing: {', '.join(changes['added'])}")
     for change in changes.get('changed', []):
@@ -639,6 +689,39 @@ def status(as_of):
         say(f"Cycles on disk: {', '.join(cycles)}")
 
 
+def restore_inputs():
+    """Put the published inputs back as committed before a cycle that was cut short goes on.
+
+    Whatever the earlier attempt left half written (a promotion, a ranking import, a
+    temporary file) is undone, and every step after collecting is done again from the
+    cycle's own folder. The plan file is left alone: a reviewer may have edited it.
+    """
+    git('checkout', 'HEAD', '--', 'README.md', 'imports')
+    git('clean', '-fdq', '--', 'imports')
+
+
+def attention(cycle, plan, rankings=None, problems=()):
+    """What a person should look at after this cycle, in sentences; none of it holds the refresh back."""
+    notes = []
+    if cycle.set_aside:
+        notes.append(f'{len(cycle.set_aside)} competition(s) could not be checked and stay as archived: '
+                     + '; '.join(f"{item['event']} ({item['reason']})" for item in cycle.set_aside)+'.')
+        if any('accepted_source_changes' in item['reason'] for item in cycle.set_aside):
+            notes.append('Compare those records with the source first. To let them follow it, list their ids in '
+                         'data/accepted-source-changes.json; the next run applies them.')
+    delisted = (plan.get('catalog_changes') or {}).get('delisted')
+    if delisted:
+        notes.append(f"No longer in the source's public listing, kept as archived: {', '.join(delisted)}.")
+    for item in (rankings or {}).get('rejected_snapshots') or []:
+        notes.append(f"Ranking list not taken over: {item['category']} {item['date']} ({item['reason']}).")
+    unknown = (rankings or {}).get('unknown_clubs')
+    if unknown:
+        notes.append('Ranking rows left without a club, because the archive does not know it: '
+                     + ', '.join(f'{name} ({rows} row(s))' for name, rows in unknown.items())+'.')
+    notes.extend(problems)
+    return notes
+
+
 def run(args):
     cycle = Cycle(args.as_of)
     resuming = cycle.note.exists()
@@ -647,6 +730,8 @@ def run(args):
         return {'result': 'already_staged', 'as_of': cycle.as_of}
     if not args.no_stage:
         check_checkout(resuming)
+        if resuming:
+            restore_inputs()
     say(f"{'Resuming' if resuming else 'Starting'} the refresh through {cycle.as_of} in {shown(cycle.folder)}")
     plan = prepare(cycle, args.offline)
     say(describe(plan))
@@ -658,39 +743,57 @@ def run(args):
         say(f"  {cycle.found['lists']} fixture list(s) of {cycle.found['leagues']} open league(s) read: "
             f"{cycle.found['changed_lists']} changed since the last check.")
     say(f'  Results collected: {requests} source requests in this cycle, {carried} match sheets carried forward.')
-    ranking_dates = [] if args.no_rankings else new_ranking_dates(cycle, args.offline)
-    news = whats_new(cycle, plan, ranking_dates)
+    for item in cycle.set_aside:
+        say(f"  Set aside, left as archived: competition {item['event']} ({item['reason']}).")
+    # A step that fails for the rankings or the league tables is reported and tried again
+    # next time; it never holds back results that are ready.
+    rankings, problems = None, []
+    if not args.no_rankings:
+        try:
+            rankings = refresh_rankings(cycle, args.offline, check=True)
+        except DataError as exc:
+            problems.append(f'The official rankings could not be checked: {exc}')
+    news = whats_new(cycle, plan, rankings)
     promoted = (cycle.destination/'provenance.json').read_bytes() != (cycle.baseline/'provenance.json').read_bytes()
     if not news and not args.always and not promoted:
-        abandon(cycle, {'requests': requests+(0 if args.no_rankings else 1), 'result': 'nothing new'})
+        notes = attention(cycle, plan, rankings, problems)
+        abandon(cycle, {'requests': requests, 'result': 'nothing new'})
         say(f'Nothing new at the source through {cycle.as_of}. Nothing was written; the archive stays as published.')
-        return {'result': 'nothing_new', 'as_of': cycle.as_of, 'requests': requests}
+        return {'result': 'nothing_new', 'as_of': cycle.as_of, 'requests': requests, 'attention': notes}
     say('  New: '+('; '.join(news) if news else 'nothing (staged because --always was given)')+'.')
     summary = release(cycle)
     counts = summary['counts']
     say(f"  Audited, replayed and promoted: {counts['matches']} singles, {counts['doubles']} doubles, {counts['fixtures']} fixtures.")
-    rejected = []
-    if not args.no_rankings:
-        text, rejected = refresh_rankings(cycle, args.offline)
-        say('  Rankings: '+text)
+    if not args.no_rankings and not problems:
+        try:
+            rankings = refresh_rankings(cycle, args.offline)
+            say('  Rankings: '+ranking_text(rankings))
+        except DataError as exc:  # the importer writes nothing unless the whole folder validates
+            problems.append(f'The official rankings were left as they are: {exc}')
     if not args.no_standings:
-        say(f'  Standings read again for {refresh_standings(cycle, plan)} league(s).')
+        try:
+            leagues, rejected_tables = refresh_standings(cycle, plan)
+            say(f'  Standings read again for {leagues} league(s).')
+            problems += [f"League table kept as it was: competition {r['event']}, {r['category']} ({r['reason']})." for r in rejected_tables]
+        except DataError as exc:
+            problems.append(f'The league tables were left as they are: {exc}')
     say('  Rebuilding the site and running every check.')
     cycle.run(SCRIPTS/'check_reproducible_build.py')
     cycle.run('-m', 'unittest', 'discover', '-s', 'tests')
     with cycle.log.open('a') as log:
         if subprocess.run(['node', 'tests/smoke.js'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode:
             raise DataError(f'The frontend checks failed; see {cycle.log}')
+    notes = attention(cycle, plan, rankings, problems)
     if args.no_stage:
         say('Done. Nothing was committed (--no-stage).')
-        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news, 'rejected_rankings': rejected}
+        return {'result': 'not_staged', 'as_of': cycle.as_of, 'requests': requests, 'news': news, 'attention': notes}
     commit = stage(cycle, summary)
     atomic_json(cycle.note, {**json.loads(cycle.note.read_text()), 'staged': commit or 'unchanged'})
     tidy(cycle)
     say(f"Done. {'Staged on '+STAGING_BRANCH+' as '+commit[:7] if commit else 'Nothing to stage'}. "
         'Publishing is a separate release: python3 scripts/release.py')
     return {'result': 'staged' if commit else 'unchanged', 'as_of': cycle.as_of, 'requests': requests, 'news': news,
-            'commit': commit, 'counts': counts, 'rejected_rankings': rejected}
+            'commit': commit, 'counts': counts, 'attention': notes}
 
 
 def link_latest(cycle):

@@ -78,20 +78,27 @@ def main():
     client = Client(args.cache, args.offline, args.delay)
     rows, coverage, rejected = collect(client, args.event or leagues, {c['id'] for c in catalog['clubs']})
     requests = dict(client.records)
+    rejected_now = [{'event': r['event'], 'category': r['category'], 'reason': r['reason']} for r in rejected]
     if args.update:
-        # Keep every other league as it is.
+        # Keep every other league as it is. A table that could not be read this time keeps
+        # the rows it had, with the response they came from: it is not taken off the site.
         chosen = set(args.event)
+        failed = {(r['event'], r['category']) for r in rejected}
+        stays = lambda event, category: event not in chosen or (event, category) in failed  # noqa: E731
         manifest_path = args.output/'provenance.json'
         previous = (json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.exists()
                     else {'coverage': {}, 'requests': {}})
-        kept = [r for r in standings.read_rows(args.output/'standings.csv') if r['event_id'].removeprefix('ttscore-') not in chosen]
+        kept = [r for r in standings.read_rows(args.output/'standings.csv') if stays(r['event_id'].removeprefix('ttscore-'), r['category'])]
         for row in kept:  # numbers again, so kept and fresh rows sort and print alike
             row.update({field: int(row[field]) for field in standings.COUNTS})
         old_coverage = previous['coverage']
-        coverage += [c for c in old_coverage.get('standings', []) if c['event'] not in chosen]
+        coverage += [c for c in old_coverage.get('standings', []) if stays(c['event'], c['category'])]
         rejected += [r for r in old_coverage.get('standing_rejections', []) if r['event'] not in chosen]
-        # A request made again replaces its earlier record; every other record stays.
-        requests = {**previous['requests'], **requests}
+        # A request made again replaces its earlier record; every other record stays, and so
+        # does the record behind a table that was kept.
+        cited = {r['source_id'] for r in kept}
+        requests = {**previous['requests'], **{key: record for key, record in requests.items()
+                                               if key not in cited or key not in previous['requests']}}
         rows = kept+rows
     order = lambda r: (int(r['event']), int(r['group']))  # noqa: E731
     manifest = {'adapter': ADAPTER, 'requests': dict(sorted(requests.items())),
@@ -108,14 +115,16 @@ def main():
         (staging/'provenance.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True)+'\n', encoding='utf-8')
         standings.load(staging, catalog)  # validate the whole folder before replacing anything
         args.output.mkdir(parents=True, exist_ok=True)
-        for path in sorted(staging.iterdir()):
+        # The manifest goes last, so an interrupted write is seen as one: its hash no longer matches.
+        for path in sorted(staging.iterdir(), key=lambda p: (p.name == 'provenance.json', p.name)):
             target = args.output/path.name
             if not target.exists() or target.read_bytes() != path.read_bytes():
                 temporary = target.with_name(target.name+'.tmp')
                 temporary.write_bytes(path.read_bytes())
                 temporary.replace(target)
     print(json.dumps({'events': len({c['event'] for c in coverage}), 'groups': len(coverage), 'rows': len(rows),
-                      'placeholders_skipped': sum(c['placeholders_skipped'] for c in coverage), 'rejected': len(rejected)}), flush=True)
+                      'placeholders_skipped': sum(c['placeholders_skipped'] for c in coverage), 'rejected': len(rejected),
+                      'rejected_tables': rejected_now}), flush=True)
 
 
 if __name__ == '__main__':

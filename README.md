@@ -67,7 +67,11 @@ python3 scripts/refresh.py run          # one cycle through yesterday, staged on
 python3 scripts/refresh.py rehearse     # a whole cycle offline in a scratch folder; changes nothing
 ```
 
-A cycle that finds nothing new writes nothing: when no result, table, listing or ranking differs from what is published, the plan is put back and the cycle is dropped. A league where nothing was played costs only its own few pages, because every match sheet under an unchanged fixture list is carried forward.
+A cycle that finds nothing new writes nothing: when no result, table, listing or ranking differs from what is published, the plan is put back and the cycle is dropped. A league where nothing was played costs only its own few pages, because the sheets of its published fixtures are carried forward.
+
+One item that cannot be taken over never holds the rest back. A competition whose pages cannot be read, or whose published result the source has changed, is left exactly as archived; so is a ranking list or a league table that cannot be read, and a competition that is no longer in the source's listing. Each is reported when the cycle ends. To let a published result follow the source, list its id in `data/accepted-source-changes.json`.
+
+The source's newest ranking list is a live view: under one date it keeps gaining newly registered athletes and following club changes. The refresh reads it again every time and replaces the held copy when it differs; once a newer date is published, the dated, final version is taken over.
 
 Run it from a checkout at `origin/develop` with a clean working tree. The raw cache lives in the Git-ignored `capture/` folder of the main checkout, and a worktree of it uses that folder. The refresh never publishes: the public site changes only with a release.
 
@@ -76,21 +80,23 @@ To go from "is anything new?" to an updated site in one command:
 ```sh
 python3 scripts/update_site.py            # check; if anything is new, refresh and stage it on develop
 python3 scripts/update_site.py --publish  # ... and publish it as a patch release
-python3 scripts/update_site.py --deep     # the slower pass: every match sheet and the latest rankings again
+python3 scripts/update_site.py --deep     # the slower pass: every match sheet is read again
 ```
 
-It runs one refresh cycle, finishing an interrupted one first. With `--publish` (from the checkout of `develop`) it cuts a patch release and pushes it, then waits for the deploy and confirms that the public site reports the new version. It publishes only when `develop` held nothing unreleased before the run, so a refresh never carries other work to the public site. Anything that needs a person ends it with exit status 2. A result the source changed or a failed check stops the run before anything is staged. A ranking list that was rejected is left out, the rest of the refresh is staged and published as usual, and the run then ends with status 2 and names the list; the same goes (with `--deep`) for a ranking list the source revised after it was imported.
+Each run first puts right what an earlier run left unfinished. A cycle that was cut short is dropped and everything is read again; a results commit that could not be pushed is pushed; a release that could not be pushed is cut again. With `--publish` (from the checkout of `develop`) it then publishes every results commit of its own that is on `develop` and not yet public, as one patch release, waits for the deploy and confirms that the public site reports the new version. Other unreleased work on `develop` is never published this way: while there is some, the results wait with it. When the source or the network does not answer, the run tries again after a wait and otherwise leaves the work to the next run.
+
+Exit status 0 means the site is up to date, 2 that a person should look at something (reported after everything else is published), 3 that the run could not run or failed.
 
 To have it run every week with nobody starting or watching it (macOS):
 
 ```sh
-python3 scripts/schedule_update.py install   # a background job: Mondays at 07:30 (--weekday, --hour, --minute)
+python3 scripts/schedule_update.py install   # background jobs: the update on Mondays at 07:30 (--weekday, --hour, --minute)
 python3 scripts/schedule_update.py run       # start it once now, and answer the macOS question about folder access
-python3 scripts/schedule_update.py status    # whether it is installed, and the last runs
+python3 scripts/schedule_update.py status    # whether they are installed, and the last runs
 python3 scripts/schedule_update.py remove
 ```
 
-The job runs `update_site.py --publish --notify` in the checkout of `develop`. Each run shows a desktop notification with its outcome, adds a line to `capture/update-runs.log` and writes its output to `capture/update-site.log`. If the Mac is asleep at the time, the run starts when it wakes; if it is switched off, that week is skipped. See [Refresh cycles](docs/BATCH_IMPORT.md#refresh-cycles) for what a refresh may change, what stops it for review and how to resume.
+The update job starts every day and does its work once a week (`update_site.py --publish --notify --weekly 1`, in the checkout of `develop`): on the chosen weekday, or on the first day after it that it can, so a week is not lost when the Mac was off or the network was down. Each run shows a desktop notification, adds a line to `capture/update-runs.log` and writes its output to `capture/update-site.log`; when a person is needed, a dialog stays on the screen until it is dismissed. A second job, the watchdog, uses nothing of the project and shows a dialog when no update has finished for nine days, which is what happens if the update job cannot even start.
 
 The archive itself was built from a frozen queue of every eligible competition, in resumable batches:
 
@@ -211,7 +217,7 @@ The badges at the top of this page need no badge service. GitHub Actions draws t
 | `scripts/release_batch.py` | Consistent checkpoint snapshots, offline release audits and promotion |
 | `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop`; writes nothing when nothing is new |
 | `scripts/update_site.py` | One command from check to site: a refresh cycle and, with `--publish`, its patch release and deploy check |
-| `scripts/schedule_update.py` | Installs, starts, shows or removes the weekly macOS background job that runs `update_site.py` |
+| `scripts/schedule_update.py` | Installs, starts, shows or removes the macOS background jobs: the weekly update and its watchdog |
 | `scripts/continue_archive.py` | Unattended supervisor for a large archive queue; stages each validated batch on `develop` |
 | `data/import-plan.json` | Frozen remaining competition queue and deferred listings |
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |

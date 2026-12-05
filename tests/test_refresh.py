@@ -375,9 +375,10 @@ class RefreshCycleTests(CycleFixture):
         plan, seeded, summary = self.run_cycle(cycle)
         self.assertEqual([(i['event'], i['scope'], i['recheck']) for i in plan['queue']], [('1', 'available_results', True)])
         self.assertEqual(seeded, 1)  # the sheet behind the published fixture was not requested again
-        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 1, 'quiet': {}, 'tables': ['1']})
-        self.assertEqual(refresh.whats_new(cycle, plan, ['2026-10-30']),
-                         ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)', 'official ranking of 2026-10-30'])
+        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 1, 'quiet': [], 'tables': ['1']})
+        self.assertEqual(refresh.whats_new(cycle, plan, {'snapshots_added': 1, 'updated': [{}, {}]}),
+                         ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)', '1 new official ranking list(s)',
+                          '2 official ranking list(s) updated at the source'])
         key = refresh.sheet_key('101')
         self.assertEqual((cycle.cache/f'{key}.json').read_text(), (first.cache/f'{key}.json').read_text())
         after = {kind: rows(self.published, kind) for kind in before}
@@ -406,15 +407,20 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual((again[1], again[2]['counts']), (0, summary['counts']))
         self.assertEqual({kind: rows(self.published, kind) for kind in before}, after)
 
-    def test_a_refresh_stops_when_a_published_fixture_has_left_the_source(self):
+    def test_a_competition_whose_published_fixture_has_left_the_source_is_set_aside_for_review(self):
         self.first_cycle()
         self.run_cycle(self.second_cycle())
         published = {kind: (self.published/f'{kind}.csv').read_bytes() for kind in ('matches', 'fixtures')}
         cycle = self.second_cycle(fixtures=(('102', '26-11-21', '0-1'),), as_of='2026-12-04')
         plan = refresh.prepare(cycle, offline=True)
-        with self.assertRaisesRegex(DataError, r'Event 1: 2 published record\(s\) are no longer in the source: '
-                                               'ttscore-game-101, ttscore-team-game-1001; .*accepted_source_changes'):
-            refresh.collect(cycle, plan, offline=True)
+        refresh.collect(cycle, plan, offline=True)
+        self.assertEqual([item['event'] for item in cycle.set_aside], ['1'])
+        self.assertRegex(cycle.set_aside[0]['reason'], r'Event 1: 2 published record\(s\) are no longer in the source: '
+                                                       'ttscore-game-101, ttscore-team-game-1001; .*accepted_source_changes')
+        self.assertEqual(refresh.whats_new(cycle, plan), [])  # nothing is published from it
+        told = refresh.attention(cycle, plan)
+        self.assertEqual((len(told), told[1]), (2, 'Compare those records with the source first. To let them follow it, list their ids in '
+                                                   'data/accepted-source-changes.json; the next run applies them.'))
         self.assertEqual({kind: (self.published/f'{kind}.csv').read_bytes() for kind in published}, published)
         plan['accepted_source_changes'] = ['ttscore-game-101', 'ttscore-team-game-1001']
         (self.root/'plan.json').write_text(json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2)+'\n')
@@ -423,7 +429,7 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-102', 'ttscore-game-201'])
         self.assertEqual(sorted(rows(self.published, 'matches')), ['ttscore-team-game-1002', 'ttscore-team-game-2001'])
 
-    def test_listing_changes_are_recorded_and_a_delisted_competition_stops_the_refresh(self):
+    def test_listing_changes_are_recorded_and_a_delisted_competition_is_kept_and_reported(self):
         self.first_cycle()
         cycle = self.cycle('2026-11-27')
         listing = {'9': ('2026-27', [('1', 'Open League', '01/09/26-07/03/27'), ('3', 'New Cup', '12/12/26-13/12/26')]),
@@ -436,12 +442,18 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual([d['event'] for d in plan['deferred']], ['3'])
         events = rows(self.published, 'events')
         self.assertEqual((events['ttscore-1']['end_date'], events['ttscore-3']['name']), ('2027-03-07', 'New Cup'))
+        # A week later the new cup is no longer listed. The refresh goes on; the cup stays as archived and is reported.
         gone = self.cycle('2026-12-04')
         Source(gone.cache, '2026-12-04T07:00:00+00:00', {'9': ('2026-27', [('1', 'Open League', '01/09/26-07/03/27')]),
                                                          '8': ('2025-26', [('2', 'Past League', '01/09/25-28/02/26')])})
-        with self.assertRaisesRegex(DataError, r'1 archived competition\(s\) are no longer in the public listing, first ttscore-3'):
-            refresh.prepare(gone, offline=True)
-        self.assertFalse((gone.base).exists())
+        plan = refresh.prepare(gone, offline=True)
+        self.assertEqual(plan['catalog_changes'], {'added': [], 'changed': [], 'delisted': ['3']})
+        self.assertEqual([(d['event'], d['reason']) for d in plan['deferred']], [('3', 'no_longer_listed')])
+        self.assertEqual([i['event'] for i in plan['queue']], ['1'])
+        self.assertEqual(rows(gone.base, 'events')['ttscore-3']['name'], 'New Cup')
+        self.assertIn('  No longer in the public listing, kept as archived: 3', refresh.describe(plan))
+        self.assertEqual(refresh.attention(gone, plan), ["No longer in the source's public listing, kept as archived: 3."])
+        self.assertEqual(refresh.whats_new(type('C', (), {'base': gone.base, 'staged': gone.base, 'found': None})(), plan), [])
 
     def test_a_league_with_nothing_new_costs_no_sheet_and_leaves_no_trace(self):
         # 103 was played, but its sheet disagrees with the listed score, so the fixture is not published.
@@ -450,17 +462,20 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-201'])
         published = {p.name: p.read_bytes() for p in self.published.iterdir()}
         plan_before = (self.root/'plan.json').read_bytes()
-        # A week later the league shows exactly the same pages. The cycle's cache holds no sheet and no sheet page.
+        # A week later the league shows exactly the same pages. The cycle's cache holds neither the published sheet
+        # nor the page that shows sheets are public. It does hold the sheet of 103: a fixture listed as played and
+        # not published may have been half entered the last time, so its sheet is always read again.
         cycle = self.cycle('2026-11-27')
-        Source(cycle.cache, '2026-11-27T07:00:00+00:00').league('1', '77', list(played), self.TABLE, {}, detail=False)
+        Source(cycle.cache, '2026-11-27T07:00:00+00:00').league('1', '77', list(played), self.TABLE, {'103': ('1003', False)}, detail=False)
         plan = refresh.prepare(cycle, offline=True)
         self.assertNotEqual((self.root/'plan.json').read_bytes(), plan_before)
         seeded = refresh.collect(cycle, plan, offline=True)
-        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 0, 'tables': [],
-                                       'quiet': {'101': True, '103': True, '102': True}})
-        self.assertEqual(seeded, 3)  # both sheets, published or not, and the page that shows they are public
-        for key in (refresh.sheet_key('101'), refresh.sheet_key('103'), refresh.detail_key('101')):
+        self.assertEqual(cycle.found, {'leagues': 1, 'lists': 1, 'changed_lists': 0, 'tables': [], 'quiet': ['101', '103', '102']})
+        self.assertEqual((seeded, cycle.set_aside), (2, []))  # the published sheet and the page that shows sheets are public
+        for key in (refresh.sheet_key('101'), refresh.detail_key('101')):
             self.assertEqual((cycle.cache/f'{key}.json').read_text(), (first.cache/f'{key}.json').read_text())
+        again = json.loads((cycle.cache/f"{refresh.sheet_key('103')}.json").read_text())
+        self.assertEqual(again['retrieved_at'], '2026-11-27T07:00:00+00:00')
         self.assertEqual(refresh.whats_new(cycle, plan), [])
         refresh.abandon(cycle, {'requests': 9, 'result': 'nothing new'})
         self.assertFalse(cycle.folder.exists())
@@ -483,26 +498,97 @@ class RefreshCycleTests(CycleFixture):
                          ['1 competition(s) finished'])
         self.assertEqual(refresh.whats_new(cycle, {'queue': [{'event': '1', 'recheck': True, **OPEN}]}), [])
 
-    def test_new_ranking_dates_are_the_ones_on_offer_that_are_not_held(self):
+    TWO = {'9': ('2026-27', [('1', 'League One', '01/09/26-28/02/27'), ('3', 'League Three', '01/09/26-28/02/27')])}
+
+    def two_leagues(self, cycle, when, score, sheets):
+        source = Source(cycle.cache, when, self.TWO)
+        source.league('1', '77', [('101', '26-11-14', '1-0')], self.TABLE, {'101': ('1001', True)})
+        source.league('3', '99', [('301', '26-11-14', '1-0'), ('302', '26-11-21', score)], self.TABLE, sheets)
+
+    def test_one_unreadable_competition_is_set_aside_and_the_others_are_published(self):
+        first = self.cycle('2026-11-20')
+        self.two_leagues(first, '2026-11-20T07:00:00+00:00', '0-0', {'301': ('3001', True)})
+        listing = Importer(Client(first.cache, offline=True))
+        listing.catalog()
+        with open(self.root/'export.log', 'w') as log, __import__('contextlib').redirect_stdout(log):
+            listing.export(self.published)
+        self.run_cycle(first)
+        # A week later League Three has a new result, and a page of League One cannot be read.
         cycle = self.cycle('2026-11-27')
-        history = self.published/'ranking-history'
-        history.mkdir(parents=True)
-        (self.published/'provenance.json').write_text(json.dumps({'coverage': {'rankings': [{'category': 'Women', 'date': '2026-10-01'}]}}))
-        selector = ('<select name="agecategoryid"><option value="15">Men</option><option value="10">Women</option></select>'
-                    '<select name="select-date"><option value="0">2026-10-30 Latest</option><option value="2026-10-01">2026-10-01</option>'
-                    '<option value="2026-08-01">2026-08-01</option></select>')
-        store(cycle.folder/'rankings-cache', '/robots.txt', 'User-agent: *\nAllow: /\n')
-        store(cycle.folder/'rankings-cache', '/customer_ranking.php?customer=24', selector)
-        form = lambda category: {'request': {'form': {'agecategoryid': category, 'select-date': '0'}}}  # noqa: E731
-        def hold(*snapshots):
-            (history/'provenance.json').write_text(json.dumps({'requests': {'a': form('15'), 'b': form('10'), 'c': {'request': {'form': None}}},
-                                                               'coverage': {'rankings': [{'category': c, 'date': d} for c, d in snapshots]}}))
-            return refresh.new_ranking_dates(cycle, offline=True)
-        self.assertEqual(hold(('Men', '2026-10-01')), ['2026-10-30'])  # Women's 1 October list is in the collector's own bundle
-        self.assertEqual(hold(('Men', '2026-10-01'), ('Men', '2026-10-30')), ['2026-10-30'])  # Women still lack it
-        self.assertEqual(hold(('Men', '2026-10-30'), ('Women', '2026-10-30')), [])
-        (history/'provenance.json').unlink()
-        self.assertEqual(refresh.new_ranking_dates(cycle, offline=True), [])
+        self.two_leagues(cycle, '2026-11-27T07:00:00+00:00', '0-1', {'302': ('3002', False)})
+        lost = refresh.request_key('/tournament_groups_league.php?group=77&customer=24')
+        for suffix in ('.json', '.body'):
+            (cycle.cache/f'{lost}{suffix}').unlink()
+        plan, _, summary = self.run_cycle(cycle)
+        self.assertEqual([item['event'] for item in cycle.set_aside], ['1'])
+        self.assertIn('Offline cache miss: GET /tournament_groups_league.php?group=77', cycle.set_aside[0]['reason'])
+        self.assertEqual(cycle.found['leagues'], 1)  # the survey read the one league it could
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-301', 'ttscore-game-302'])
+        self.assertEqual((summary['checked'], summary['pending']), (1, 1))
+        batch = json.loads((self.published/'provenance.json').read_text())['coverage']['batch']
+        self.assertEqual((batch['pending_events'], batch['processed_order']), (['1'], ['3']))
+        self.assertEqual(refresh.whats_new(cycle, plan), ['1 new singles', '1 new team fixtures'])
+        self.assertRegex(refresh.attention(cycle, plan)[0], r'^1 competition\(s\) could not be checked and stay as archived: 1 \(.*Offline cache miss')
+        self.assertIn('checked **1 of 2 competitions**', (self.root/'README.md').read_text())
+        # The league that was set aside is asked for again by the next cycle; nothing about it was lost.
+        later = self.cycle('2026-12-04')
+        self.two_leagues(later, '2026-12-04T07:00:00+00:00', '0-1', {})
+        plan, _, summary = self.run_cycle(later)
+        self.assertEqual(([i['event'] for i in plan['queue']], later.set_aside, summary['pending']), (['1', '3'], [], 0))
+
+    def collector_that_reports(self, cycle, *states):
+        """Stands in for the collector process: each call leaves the next state file and ends well."""
+        pending, calls = list(states), []
+
+        def process(command, **kwargs):
+            calls.append(command)
+            cycle.state.write_text(json.dumps(pending.pop(0)))
+            return type('Done', (), {'returncode': 0})()
+        return process, calls
+
+    def test_competitions_the_source_did_not_answer_for_are_asked_again_before_being_set_aside(self):
+        cycle, said = self.cycle('2026-11-27'), []
+        cycle.folder.mkdir(parents=True)
+        plan = {'queue': [{'event': '1'}, {'event': '3'}]}
+        silent = {'event': '1', 'reason': 'could not be read', 'detail': 'Traceback ...\nttscore.SourceAccessError: Network retrieval failed: /customer/24/event/1'}
+        finished = lambda pending, *aside: {'state': 'batch_finished', 'coverage': {'pending': pending}, **({'set_aside': list(aside)} if aside else {})}  # noqa: E731
+        process, calls = self.collector_that_reports(cycle, finished(1, silent), finished(0))
+        with patch.object(refresh.subprocess, 'run', process), patch.object(refresh, 'say', said.append), patch.object(refresh.time, 'sleep', lambda s: None):
+            refresh.collect(cycle, plan, offline=True, recheck_sheets=True, retries=2, retry_wait=10)
+        self.assertEqual((len(calls), cycle.set_aside), (2, []))
+        self.assertIn('--keep-going', [str(part) for part in calls[0]])
+        self.assertEqual(said, ['  The source did not answer; trying again in 10 minutes (1/2).'])
+        # Still silent after the last try: set aside with that reason, while the other competition counts.
+        process, calls = self.collector_that_reports(cycle, finished(1, silent), finished(1, silent))
+        with patch.object(refresh.subprocess, 'run', process), patch.object(refresh, 'say', said.append), patch.object(refresh.time, 'sleep', lambda s: None):
+            refresh.collect(cycle, plan, offline=True, recheck_sheets=True, retries=1, retry_wait=0)
+        self.assertEqual(cycle.set_aside, [{'event': '1', 'reason': 'the source did not answer'}])
+        # When it answers for none of them, nothing was checked: that is an outage, not a result.
+        other = {**silent, 'event': '3'}
+        process, calls = self.collector_that_reports(cycle, finished(2, silent, other))
+        with patch.object(refresh.subprocess, 'run', process), patch.object(refresh, 'say', said.append), \
+                self.assertRaisesRegex(refresh.SourceUnavailable, 'did not answer for any of the 2 queued'):
+            refresh.collect(cycle, plan, offline=True, recheck_sheets=True, retries=0, retry_wait=0)
+        # Competitions left over without having been set aside: the collector was paused.
+        process, calls = self.collector_that_reports(cycle, finished(2))
+        with patch.object(refresh.subprocess, 'run', process), self.assertRaisesRegex(DataError, '2 competition\\(s\\) still queued'):
+            refresh.collect(cycle, plan, offline=True, recheck_sheets=True, retries=0, retry_wait=0)
+
+    def test_records_a_reviewer_accepted_are_carried_into_every_plan(self):
+        self.first_cycle()
+        self.run_cycle(self.second_cycle())
+        cycle = self.second_cycle(fixtures=(('102', '26-11-21', '0-1'),), as_of='2026-12-04')
+        cycle.accepted = self.root/'accepted.json'
+        cycle.accepted.write_text(json.dumps({'version': 1, 'records': [
+            {'id': 'ttscore-team-game-1001', 'reviewed': '2026-12-03', 'evidence': 'the fixture was annulled'},
+            {'id': 'ttscore-game-101', 'reviewed': '2026-12-03', 'evidence': 'the fixture was annulled'}]}))
+        plan, _, _ = self.run_cycle(cycle)
+        self.assertEqual((plan['accepted_source_changes'], cycle.set_aside), (['ttscore-game-101', 'ttscore-team-game-1001'], []))
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-102', 'ttscore-game-201'])
+        self.assertEqual(refresh.accepted_changes(self.root/'absent.json'), [])
+        cycle.accepted.write_text(json.dumps({'version': 2, 'records': []}))
+        with self.assertRaisesRegex(DataError, 'accepted.json: expected version 1'):
+            refresh.accepted_changes(cycle.accepted)
 
     def test_a_cycle_cannot_reach_back_before_the_last_check(self):
         self.first_cycle()
@@ -583,30 +669,58 @@ class RefreshCommandTests(CycleFixture):
         again = self.run_command(cycle, no_stage=False)
         self.assertEqual((again, self.checks), ({'result': 'already_staged', 'as_of': '2026-11-27'}, []))
 
-    def test_a_ranking_list_rejected_in_the_run_is_named_in_its_result(self):
+    def test_what_the_ranking_step_could_not_take_over_is_handed_on_and_never_holds_results_back(self):
         self.first_cycle()
         cycle = self.second_cycle()
         left_out = [{'category': 'Men', 'date': '2026-11-25', 'reason': 'Malformed ranking row; snapshot rejected'}]
+        outcome = {'snapshots_added': 0, 'rejected': 1, 'rejected_snapshots': left_out, 'unknown_clubs': {'New Club': 2},
+                   'updated': [{'category': 'Women', 'date': '2026-10-30', 'final': False, 'added': 3, 'removed': 0, 'changed': 9}]}
         steps = []
 
-        def rankings(cycle, offline):
-            steps.append(offline)
-            return '0 snapshot(s) added, 1 REJECTED', left_out
-        with patch.object(refresh, 'new_ranking_dates', lambda cycle, offline: ['2026-11-25']), patch.object(refresh, 'refresh_rankings', rankings):
+        def rankings(cycle, offline, check=False):
+            steps.append('check' if check else 'import')
+            return outcome
+        with patch.object(refresh, 'refresh_rankings', rankings):
             result = self.run_command(cycle, no_rankings=False)
-            self.assertEqual((result['result'], result['rejected_rankings']), ('not_staged', left_out))
-            self.assertIn('official ranking of 2026-11-25', result['news'])
-            self.assertIn('  Rankings: 0 snapshot(s) added, 1 REJECTED', self.said)
+            self.assertEqual(result['result'], 'not_staged')
+            self.assertIn('1 official ranking list(s) updated at the source', result['news'])
+            self.assertEqual(result['attention'], [
+                'Ranking list not taken over: Men 2026-11-25 (Malformed ranking row; snapshot rejected).',
+                'Ranking rows left without a club, because the archive does not know it: New Club (2 row(s)).'])
+            self.assertIn('  Rankings: 0 new list(s), 1 held list(s) updated from the source, 1 REJECTED; '
+                          'club(s) the archive does not know: New Club', self.said)
             # The refresh itself goes on: the rest is checked and staged, and the result still names the list.
             result = self.run_command(cycle, no_rankings=False, no_stage=False)
-            self.assertEqual((result['result'], result['commit'], result['rejected_rankings']), ('staged', 'abc1234def', left_out))
-        self.assertEqual(steps, [True, True])
+            self.assertEqual((result['result'], result['commit'], len(result['attention'])), ('staged', 'abc1234def', 2))
+        self.assertEqual(steps, ['check', 'import', 'check', 'import'])
         self.assertEqual(self.checks, ['check_reproducible_build.py', '-m unittest', 'node tests/smoke.js'])
 
-    def test_a_run_without_the_ranking_step_names_no_rejected_list(self):
+    def test_a_ranking_step_that_fails_is_reported_and_the_results_are_still_staged(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+
+        def unreadable(cycle, offline, check=False):
+            raise DataError('import_rankings.py failed: Network retrieval failed: /customer_ranking.php')
+        with patch.object(refresh, 'refresh_rankings', unreadable):
+            result = self.run_command(cycle, no_rankings=False, no_stage=False)
+        self.assertEqual((result['result'], result['news']), ('staged', ['1 new singles', '1 new team fixtures', 'standings of 1 league(s)']))
+        self.assertEqual(result['attention'], ['The official rankings could not be checked: import_rankings.py failed: '
+                                               'Network retrieval failed: /customer_ranking.php'])
+        later = self.second_cycle(fixtures=(('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-1'), ('104', '26-11-28', '1-0')), as_of='2026-12-04')
+        Source(later.cache, '2026-12-04T07:00:00+00:00').put('/admin/ajax/team_games.php?game=104&customer=24', sheet('104', '1004', True))
+
+        def fails_on_import(cycle, offline, check=False):
+            if check:
+                return {'snapshots_added': 1, 'rejected': 0, 'rejected_snapshots': [], 'updated': []}
+            raise DataError('import_rankings.py failed: disk full')
+        with patch.object(refresh, 'refresh_rankings', fails_on_import):
+            result = self.run_command(later, no_rankings=False, no_stage=False)
+        self.assertEqual((result['result'], result['attention']), ('staged', ['The official rankings were left as they are: import_rankings.py failed: disk full']))
+
+    def test_a_run_without_the_ranking_step_has_nothing_for_a_person_to_look_at(self):
         self.first_cycle()
         result = self.run_command(self.second_cycle(), no_stage=False, staged_as=None)
-        self.assertEqual((result['result'], result['commit'], result['rejected_rankings']), ('unchanged', None, []))
+        self.assertEqual((result['result'], result['commit'], result['attention']), ('unchanged', None, []))
 
     def test_a_run_that_finds_nothing_new_writes_nothing_and_checks_nothing(self):
         played = (('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-0'))
@@ -755,8 +869,8 @@ class StagingTests(unittest.TestCase):
             self.assertEqual(naps, [20, 20])
             naps.clear()
             with patch.object(refresh.subprocess, 'run', lambda *a, **k: done(0, pending)), \
-                    self.assertRaisesRegex(DataError, 'Timed out waiting for "Validate archive" on abc1234'):
-                refresh.stage(cycle, summary, wait_minutes=2)
+                    self.assertRaisesRegex(refresh.SourceUnavailable, 'GitHub did not finish "Validate archive" for abc1234 within 2 minutes'):
+                refresh.stage(cycle, summary, wait_minutes=2)  # the commit is pushed: a later run can ask GitHub again
             self.assertEqual(sum(naps), 120)
 
     def test_a_git_command_that_fails_stops_the_refresh_with_what_git_said(self):
@@ -768,15 +882,21 @@ class StagingTests(unittest.TestCase):
     def test_a_project_script_that_fails_stops_the_cycle_and_names_its_log(self):
         with tempfile.TemporaryDirectory() as tmp:
             cycle = refresh.Cycle('2026-11-27', folder=Path(tmp))
-            outcome = type('Done', (), {'returncode': 0, 'stdout': 'first line\n{"checked": 3}\n'})()
+            outcome = type('Done', (), {'returncode': 0, 'stdout': 'first line\n{"checked": 3}\n', 'stderr': ''})()
             asked = []
             with patch.object(refresh.subprocess, 'run', lambda command, **k: asked.append(command) or outcome):
                 self.assertEqual(cycle.run(refresh.SCRIPTS/'release_batch.py', '--promote'), 'first line\n{"checked": 3}\n')
-                outcome.returncode = 1
-                with self.assertRaisesRegex(DataError, 'release_batch.py failed; see .*refresh.log'):
+                outcome.returncode, outcome.stdout = 1, ''
+                outcome.stderr = 'Traceback (most recent call last):\n  ...\nimport_csv.DataError: Baseline matches record missing: g1\n'
+                with self.assertRaisesRegex(DataError, r'release_batch.py failed: import_csv.DataError: Baseline matches record missing: g1 '
+                                                       r'\(see .*refresh.log\)'):
+                    cycle.run(refresh.SCRIPTS/'release_batch.py', '--promote')  # the reason is in the message, not only in the log
+                outcome.stderr = ''
+                with self.assertRaisesRegex(DataError, 'release_batch.py failed: no message'):
                     cycle.run(refresh.SCRIPTS/'release_batch.py', '--promote')
             self.assertEqual(asked[0], [sys.executable, str(refresh.SCRIPTS/'release_batch.py'), '--promote'])
             self.assertIn('--promote\nfirst line', cycle.log.read_text(), 'the command and what it printed are in the cycle log')
+            self.assertIn('Baseline matches record missing: g1', cycle.log.read_text())
 
     def test_the_ranking_step_asks_for_every_held_category_since_the_latest_list_and_reports_what_happened(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -790,14 +910,16 @@ class StagingTests(unittest.TestCase):
             asked, outcome = [], {'snapshots_added': 2, 'rejected': 0, 'rejected_snapshots': []}
             left_out = [{'category': 'Men', 'date': '2026-11-25', 'reason': 'Malformed ranking row; snapshot rejected'}]
             with patch.object(refresh.Cycle, 'run', lambda this, *command: asked.append([str(part) for part in command]) or 'progress\n'+json.dumps(outcome)):
-                self.assertEqual(refresh.refresh_rankings(cycle), ('2 snapshot(s) added', []))
-                outcome.update(re_cited=1, rejected=1, rejected_snapshots=left_out)
-                text, rejected = refresh.refresh_rankings(cycle, offline=True)
-                self.assertRegex(text, r'^2 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 1 REJECTED '
-                                       r'\(listed in ranking-history coverage; see .*refresh.log\)$')
-                self.assertEqual(rejected, left_out, 'the lists left out are handed on, so an unattended run can stop for review')
-            self.assertEqual(asked[0][-6:], ['--since', '2026-10-30', '--category', '9', '--category', '15'])
-            self.assertEqual((asked[0][0], asked[1][-1]), (str(refresh.SCRIPTS/'import_rankings.py'), '--offline'))
+                self.assertEqual(refresh.refresh_rankings(cycle), outcome)
+                self.assertEqual(refresh.ranking_text(outcome), '2 new list(s)')
+                outcome.update(rejected=1, rejected_snapshots=left_out, updated=[{}, {}, {}], unknown_clubs={'New Club': 4})
+                handed_on = refresh.refresh_rankings(cycle, offline=True, check=True)
+                self.assertEqual(handed_on['rejected_snapshots'], left_out, 'the lists left out are handed on, so an unattended run can report them')
+                self.assertEqual(refresh.ranking_text(handed_on), '2 new list(s), 3 held list(s) updated from the source, 1 REJECTED; '
+                                                                  'club(s) the archive does not know: New Club')
+            # Every category the history holds, from its newest list on, following the source's live latest list.
+            self.assertEqual(asked[0][-7:], ['--since', '2026-10-30', '--follow-latest', '--category', '9', '--category', '15'])
+            self.assertEqual((asked[0][0], asked[1][-2:]), (str(refresh.SCRIPTS/'import_rankings.py'), ['--check', '--offline']))
 
     def test_a_worktree_uses_the_capture_folder_of_its_main_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -823,6 +945,30 @@ class StagingTests(unittest.TestCase):
         with patch.object(refresh, 'ROOT', Path('/repo/worktree')):
             self.assertEqual(refresh.shown(Path('/repo/worktree/capture/refresh/2026-12-01')), Path('capture/refresh/2026-12-01'))
             self.assertEqual(refresh.shown(Path('/repo/capture/refresh/2026-12-01')), Path('/repo/capture/refresh/2026-12-01'))
+
+    def test_a_resumed_cycle_starts_from_the_inputs_as_committed_and_keeps_a_reviewed_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            quiet = ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid']
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            files = {'README.md': 'coverage\n', 'imports/matches.csv': 'id\n1\n', 'imports/ranking-history/provenance.json': '{}\n',
+                     'data/import-plan.json': '{"plan": 1}\n'}
+            for name, text in files.items():
+                (root/name).parent.mkdir(parents=True, exist_ok=True)
+                (root/name).write_text(text)
+            subprocess.run(['git', *quiet, 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', *quiet, 'commit', '-q', '-m', 'start'], cwd=root, check=True)
+            # What a cycle that was cut short can leave: half of a promotion, a temporary file, an edited plan.
+            (root/'README.md').write_text('half written\n')
+            (root/'imports/matches.csv').write_text('id\n1\n2\n')
+            (root/'imports/ranking-history/provenance.json').write_text('{"new": true}\n')
+            (root/'imports/ranking-history/rankings-2026.csv.tmp').write_text('partial')
+            (root/'data/import-plan.json').write_text('{"plan": 2, "accepted_source_changes": ["g1"]}\n')
+            with patch.object(refresh, 'ROOT', root):
+                refresh.restore_inputs()
+                self.assertEqual(refresh.changed_paths(), ['data/import-plan.json'])
+            self.assertEqual(((root/'README.md').read_text(), (root/'imports/matches.csv').read_text()), ('coverage\n', 'id\n1\n'))
+            self.assertIn('accepted_source_changes', (root/'data/import-plan.json').read_text())
 
     def test_the_refresh_is_outside_the_adapter_fingerprint(self):
         source = (Path(refresh.__file__).parent/'batch_import.py').read_text()

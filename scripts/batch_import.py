@@ -220,6 +220,7 @@ def main():
     ap.add_argument('--priority',action='append',default=[],help='Check an existing eligible event before resuming the remaining queue; repeatable')
     ap.add_argument('--include-available',action='store_true',help='For a new plan, also inspect active/undated events for explicitly dated results through the cutoff')
     ap.add_argument('--offline',action='store_true')
+    ap.add_argument('--keep-going',action='store_true',help='Set a competition that cannot be read or merged aside, with its reason in the state file, and go on with the next one')
     ap.add_argument('--worker',help=argparse.SUPPRESS)
     ap.add_argument('--checkpoint-file',type=Path,help=argparse.SUPPRESS)
     ap.add_argument('--available-results',action='store_true',help=argparse.SUPPRESS)
@@ -242,6 +243,8 @@ def main():
     base=resume_archive(client,args.output,args.base)
     accepted=set(plan.get('accepted_source_changes',[]))
     completed=0
+    # With --keep-going: competitions left exactly as the archive holds them, each with the reason.
+    set_aside=[]
     for item in prioritized_queue(plan,args.priority):
         ident=item['event'];version=adapter_hash()
         existing=base.coverage.get('events',{}).get(ident,{})
@@ -263,8 +266,13 @@ def main():
         if compact:command.append('--compact-brackets')
         if skip_byes:command.append('--skip-bracket-byes')
         # A fresh interpreter loads the current adapter at each event boundary.
-        result=subprocess.run(command)
+        result=subprocess.run(command,stderr=subprocess.PIPE,text=True)
+        sys.stderr.write(result.stderr or '')
         if result.returncode:
+            if args.keep_going:
+                set_aside.append({'event':ident,'reason':'could not be read','detail':(result.stderr or '').strip()[-1500:]})
+                print('SET ASIDE',ident,'could not be read',flush=True)
+                continue
             atomic_json(args.state,{**status,'state':'stopped_on_error','returncode':result.returncode})
             raise DataError(f'Event {ident} failed; completed exports are preserved. Fix/retry without marking it imported.')
         saved=json.loads(checkpoint.read_text())
@@ -272,6 +280,12 @@ def main():
         candidate=base
         try:merge_event(candidate,saved,ident,accepted)
         except DataError as exc:
+            if args.keep_going:
+                # The merge may have got part of the way: go back to the archive as last exported.
+                set_aside.append({'event':ident,'reason':str(exc)})
+                print('SET ASIDE',ident,exc,flush=True)
+                base=resume_archive(client,args.output,args.base)
+                continue
             atomic_json(args.state,{**status,'state':'stopped_on_error','reason':str(exc)})
             raise
         batch_coverage(candidate,plan)
@@ -282,8 +296,11 @@ def main():
                                'counts':{k:len(v) for k,v in base.data.items()}})
         print('CHECKPOINT',ident,base.coverage['batch']['attempted'],'/',len(plan['queue']),flush=True)
         if args.limit and completed>=args.limit:break
+    if set_aside and not (args.output/'provenance.json').exists():
+        # Nothing was merged: the archive it started from, with this plan's coverage.
+        batch_coverage(base,plan);base.export(args.output)
     atomic_json(args.state,{'state':'batch_finished','coverage':batch_coverage(base,plan),
-                           'counts':{k:len(v) for k,v in base.data.items()}})
+                           'counts':{k:len(v) for k,v in base.data.items()},**({'set_aside':set_aside} if set_aside else {})})
     print(json.dumps({k:v for k,v in base.coverage['batch'].items() if k not in ('deferred','pending_events')},ensure_ascii=False),flush=True)
 
 if __name__=='__main__':main()

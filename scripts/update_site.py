@@ -3,31 +3,40 @@
 
     python3 scripts/update_site.py              check; if anything is new, refresh and stage it on develop
     python3 scripts/update_site.py --publish    ... and publish it as a patch release
-    python3 scripts/update_site.py --deep       the slower pass: every match sheet and the latest rankings are read again
-    python3 scripts/update_site.py --publish --notify    as a scheduled job runs it (scripts/schedule_update.py)
+    python3 scripts/update_site.py --deep       the slower pass: every match sheet is read again
+    python3 scripts/update_site.py --publish --notify --weekly 1
+                                                as the scheduled job runs it (scripts/schedule_update.py)
 
-One run does this, and stops at the first step that has nothing to do:
+One run does this:
 
-1. Only one run at a time; a cycle that was interrupted earlier is finished first.
-   In the checkout of develop the run first brings the checkout up to date, and
-   starts again if that changed the scripts, so it always runs the current ones.
-2. One refresh cycle (scripts/refresh.py). When the source shows nothing new, nothing
-   is written and the run ends.
-3. With --publish, the refresh is published as a patch release, but only when develop
-   held nothing unreleased before this run, so a refresh never carries other work to
-   the public site. The run then waits for the deploy and confirms that the public
-   site reports the new version.
+1. Only one run at a time. It waits for the network, then puts right what an earlier
+   run left unfinished. A cycle that was cut short is dropped, with anything it had
+   half written, because what it cached may be what stopped it. A results commit
+   that could not be pushed is pushed, and a release that could not be pushed is
+   dropped and cut again later. In the checkout of develop the run then brings the
+   checkout up to date and starts again if that changed the scripts.
+2. One refresh cycle for yesterday (scripts/refresh.py), always from the start. A
+   cycle that finds nothing new writes nothing. When the source or the network does
+   not answer, the cycle is tried again after a wait.
+3. With --publish, every results commit of this job that is on develop and not yet
+   public is published as one patch release: the ones this run staged and any an
+   earlier run staged and could not publish. Other unreleased work on develop is never
+   published this way; while there is some, the results wait with it. The run waits
+   for the deploy and confirms that the public site reports the new version. A
+   release that reached main and never reached the site is deployed again.
 
-A result the source changed or a failed check stops the run for review before
-anything is staged; whatever was already published stays as it is. A ranking list
-that was rejected is left out and reported once the rest of the refresh is staged
-and published, and the run then ends as stopped for review. --deep reports ranking
-lists the source revised after the archive imported them in the same way.
+One competition, ranking list or league table that cannot be taken over is left as
+archived and does not hold the rest back. The run reports it once everything else is
+staged and published, and then ends as stopped for review. A failed check stops the
+run before anything is staged.
 
-Exit status: 0 the site is up to date (updated, or nothing new); 2 stopped for review;
-3 could not run or failed. The last line printed is a one-line JSON summary, which is also
-appended with its time to capture/update-runs.log. --notify shows the outcome as a
-desktop notification, so a run needs nobody to start it or to watch it.
+Exit status: 0 the site is up to date (updated, or nothing new); 2 a person should
+look at something; 3 could not run or failed. The last line printed is a one-line
+JSON summary, which is also appended with its time to capture/update-runs.log.
+--notify shows the outcome on the desktop: a notification, and a dialog that stays
+until it is dismissed when a person is needed. --weekly N makes a run do nothing
+once a run has finished since weekday N began (1 Monday), so a job that starts
+every day updates once a week and tries again on the days after a failure.
 """
 import argparse
 import contextlib
@@ -35,23 +44,32 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
-import import_rankings  # noqa: E402
-import ranking_history  # noqa: E402
 import refresh  # noqa: E402
 from build import read_version  # noqa: E402
+from continue_archive import transient_failure  # noqa: E402
 from import_csv import ROOT, DataError  # noqa: E402
-from ttscore import Client, options  # noqa: E402
 
 SITE = 'https://thanospolimeridis.github.io/greek-tt-stats/'
 DEPLOY = 'Validate and publish static archive'
 RELEASE_BRANCH = 'develop'
+OWN_REFRESH = re.compile(r'Refresh results through \d{4}-\d{2}-\d{2}: ')
+OWN_RELEASE = re.compile(r'Release (\d+\.\d+\.\d+)')
+RELEASE_FILES = {'VERSION', 'CHANGELOG.md'}
+# What Git and GitHub print when the network, not the request, is the problem.
+OFFLINE = re.compile(r'Could not resolve host|unable to access|Failed to connect|Connection refused|Operation timed out|'
+                     r'Connection reset|Network is unreachable|Could not read from remote|nodename nor servname|timed out')
+# A run that ended in one of these needs no second try in the same week.
+FINISHED = ('published', 'staged', 'nothing_new', 'stopped')
 
 
 class Stop(Exception):
@@ -70,8 +88,8 @@ RESTARTED = 'GREEK_TT_UPDATE_RESTARTED'
 
 
 @contextlib.contextmanager
-def single_run(path):
-    """Hold a lock file for the run; a lock left by a process that no longer exists is taken over."""
+def single_run(path, stale_hours=12):
+    """Hold a lock file for the run. A lock whose process is gone, or that is older than any run lasts, is taken over."""
     path.parent.mkdir(parents=True, exist_ok=True)
     while True:
         try:
@@ -80,6 +98,9 @@ def single_run(path):
         except FileExistsError:
             try:
                 owner = int(path.read_text().strip() or 0)
+                # No number: the run died before it could write one. Old: another process may have the number by now.
+                if owner <= 0 or time.time()-path.stat().st_mtime > stale_hours*3600:
+                    raise ProcessLookupError
                 os.kill(owner, 0)
             except (ValueError, ProcessLookupError, FileNotFoundError):
                 path.unlink(missing_ok=True)  # stale
@@ -96,12 +117,45 @@ def single_run(path):
 
 
 def unfinished(cycles):
-    """The cutoff of a cycle that was started and never staged, or None."""
+    """Folders of cycles that were started and never staged. A note that cannot be read counts as one."""
+    found = []
     for folder in sorted(cycles.glob('*')):
         note = folder/'cycle.json'
-        if note.exists() and not json.loads(note.read_text()).get('staged'):
-            return folder.name
-    return None
+        if not note.exists():
+            continue
+        try:
+            staged = json.loads(note.read_text()).get('staged')
+        except (OSError, ValueError, AttributeError):
+            staged = None
+        if not staged:
+            found.append(folder)
+    return found
+
+
+def drop_unfinished():
+    """Drop every cycle that was cut short, with what it left in the checkout. Returns what was done, in sentences.
+
+    Such a cycle is not taken up again. A response it cached may be the very thing
+    that stopped it (a page the source served wrongly for a moment), its cutoff is no
+    longer the current one, and whatever it had begun to write into the published
+    inputs may be half done. A new cycle reads everything again. Nothing is lost: a
+    cycle's results exist nowhere but in its own folder until its commit is made.
+    A checkout with other changes is left exactly as it is, for a person to look at.
+    """
+    folders = unfinished(refresh.CYCLES)
+    if not folders:
+        return []
+    changed = refresh.changed_paths()
+    if refresh.unexpected([path for path in changed if not path.endswith('.tmp')]):
+        return []
+    if changed:
+        refresh.restore_inputs()
+        refresh.git('checkout', 'HEAD', '--', 'data/import-plan.json')
+        (ROOT/'data'/'import-plan.json.tmp').unlink(missing_ok=True)
+    for folder in folders:
+        shutil.rmtree(folder, ignore_errors=True)
+    return [f"The cycle through {', '.join(folder.name for folder in folders)}, which an earlier run did not finish, was dropped; "
+            'this run reads everything again.']
 
 
 def checked_through():
@@ -109,17 +163,116 @@ def checked_through():
     return coverage.get('batch', {}).get('as_of', '')
 
 
+def network_trouble(exc):
+    """Whether an error says that the source, GitHub or the network did not answer, and a later try may work."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or exc.code >= 500
+    if isinstance(exc, (refresh.SourceUnavailable, urllib.error.URLError, TimeoutError, ConnectionError)):
+        return True
+    return isinstance(exc, DataError) and bool(transient_failure(str(exc)) or OFFLINE.search(str(exc)))
+
+
+def wait_for_network(minutes=10, pause=20):
+    """Wait until GitHub answers. A job started as the Mac wakes can run before the network is up."""
+    deadline, said = time.monotonic()+minutes*60, ''
+    while True:
+        try:
+            asked = subprocess.run(['git', 'ls-remote', '--heads', 'origin', RELEASE_BRANCH], cwd=ROOT, text=True, capture_output=True, timeout=60)
+            if asked.returncode == 0:
+                return
+            said = asked.stderr.strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            said = str(exc)
+        if time.monotonic() >= deadline:
+            raise Stop(3, f"GitHub could not be reached for {minutes:g} minutes: {(said.splitlines() or ['no answer'])[-1]}", {'retry': True})
+        time.sleep(pause)
+
+
+def commits(span):
+    """Commits in a range, oldest first, as (hash, subject)."""
+    listing = refresh.git('log', '--reverse', '--format=%H %s', span)
+    return [tuple(line.split(' ', 1)) for line in listing.splitlines() if line.strip()]
+
+
+def touched(commit):
+    return set(filter(None, refresh.git('diff-tree', '--no-commit-id', '--name-only', '-r', commit).splitlines()))
+
+
+def own_refresh(commit, subject):
+    """A commit a refresh cycle made: its subject, and nothing but the inputs a refresh may change."""
+    return bool(OWN_REFRESH.match(subject)) and not refresh.unexpected(sorted(touched(commit)))
+
+
+def own_release(commit, subject):
+    return bool(OWN_RELEASE.fullmatch(subject)) and touched(commit) <= RELEASE_FILES
+
+
+def repair():
+    """Put right what a run that was cut short left in the checkout of develop. Returns what was done, in sentences.
+
+    - Files a release cut left written and uncommitted are put back.
+    - A release this job cut and could not push is dropped; it is cut again when the
+      results are published.
+    - Results commits this job made and could not push are pushed now, on top of
+      whatever reached develop meanwhile.
+    Anything else that is only in this checkout was not made by the update, and stops the run.
+    """
+    done = []
+    leftovers = sorted(set(refresh.changed_paths()) & RELEASE_FILES)
+    if leftovers:
+        refresh.git('checkout', 'HEAD', '--', *leftovers)
+        done.append('Files that an interrupted release had left half written were put back.')
+    local = commits(f'origin/{RELEASE_BRANCH}..HEAD')
+    while local and own_release(*local[-1]):
+        version = OWN_RELEASE.fullmatch(local[-1][1])[1]
+        if refresh.changed_paths():
+            raise Stop(2, f'Release {version} was cut here and never pushed, and the checkout has other changes; nothing was touched')
+        if refresh.git('ls-remote', '--tags', 'origin', f'refs/tags/v{version}'):
+            raise Stop(2, f'Release {version} is tagged on GitHub but its commit is not on {RELEASE_BRANCH}; nothing was touched')
+        subprocess.run(['git', 'tag', '-d', f'v{version}'], cwd=ROOT, capture_output=True)
+        refresh.git('reset', '--hard', 'HEAD~1')
+        local.pop()
+        done.append(f'Release {version}, which an earlier run cut and could not push, was dropped; it is cut again when the results are published.')
+    if not local:
+        return done
+    foreign = [subject for commit, subject in local if not own_refresh(commit, subject)]
+    if foreign:
+        raise Stop(2, f'The checkout of {RELEASE_BRANCH} holds {len(foreign)} commit(s) that are not on GitHub and that the update '
+                      f'did not make (first: "{foreign[0]}"). Push or remove them; nothing was touched')
+    if int(refresh.git('rev-list', '--count', f'HEAD..origin/{RELEASE_BRANCH}')):
+        try:
+            refresh.git('rebase', f'origin/{RELEASE_BRANCH}')
+        except DataError:
+            subprocess.run(['git', 'rebase', '--abort'], cwd=ROOT, capture_output=True)
+            raise Stop(2, f'The results an earlier run committed could not be placed on top of newer work on {RELEASE_BRANCH}; '
+                          'they are still in this checkout, unpushed') from None
+    refresh.git('push', 'origin', f'HEAD:{RELEASE_BRANCH}')
+    done.append(f'The results an earlier run committed and could not push are on {RELEASE_BRANCH} now.')
+    return done
+
+
+def unreleased():
+    """What is on develop and not yet public: this job's results commits, and everything else (subjects)."""
+    waiting = commits(f'origin/main..origin/{RELEASE_BRANCH}')
+    own = [subject for commit, subject in waiting if own_refresh(commit, subject)]
+    return own, [subject for commit, subject in waiting if not own_refresh(commit, subject)]
+
+
+def workflow_runs(commit, name):
+    listing = subprocess.run(['gh', 'run', 'list', '--commit', commit, '--limit', '20', '--json', 'databaseId,name,status,conclusion'],
+                             cwd=ROOT, text=True, capture_output=True)
+    return [r for r in json.loads(listing.stdout or '[]') if r['name'] == name] if listing.returncode == 0 else []
+
+
 def wait_for_workflow(commit, name, minutes=30):
     """Wait until the named GitHub workflow has finished for a commit; False if it failed."""
     deadline = time.monotonic()+minutes*60
     while time.monotonic() < deadline:
-        listing = subprocess.run(['gh', 'run', 'list', '--commit', commit, '--limit', '10', '--json', 'name,status,conclusion'],
-                                 cwd=ROOT, text=True, capture_output=True)
-        runs = [r for r in json.loads(listing.stdout or '[]') if r['name'] == name] if listing.returncode == 0 else []
+        runs = workflow_runs(commit, name)
         if runs and all(r['status'] == 'completed' for r in runs):
             return all(r['conclusion'] == 'success' for r in runs)
         time.sleep(20)
-    raise Stop(2, f'Timed out waiting for "{name}" on {commit[:7]}')
+    raise Stop(3, f'Timed out waiting for "{name}" on {commit[:7]}', {'retry': True})
 
 
 def live_version(attempts=20, pause=15):
@@ -135,6 +288,9 @@ def live_version(attempts=20, pause=15):
 
 def publish():
     """Cut a patch release of what is staged and publish it. Returns the version once the site reports it."""
+    head = refresh.git('rev-parse', 'HEAD')
+    if not wait_for_workflow(head, refresh.VALIDATION):
+        raise Stop(2, f'"{refresh.VALIDATION}" failed for {head[:7]}; the results are on {RELEASE_BRANCH} and were not published')
     cut = subprocess.run([sys.executable, str(SCRIPTS/'release.py'), 'patch'], cwd=ROOT, text=True, capture_output=True)
     if cut.returncode:
         raise Stop(2, f'The refresh is staged, but the release was not cut: {(cut.stderr or cut.stdout).strip()}')
@@ -142,62 +298,139 @@ def publish():
     push = subprocess.run(['git', 'push', '--atomic', 'origin', RELEASE_BRANCH, f'{RELEASE_BRANCH}:main', f'v{version}'],
                           cwd=ROOT, text=True, capture_output=True, env={**os.environ, 'PUBLISH': '1'})
     if push.returncode:
-        raise Stop(2, f'Release {version} is cut locally, but the push was refused: {push.stderr.strip()}')
-    commit = refresh.git('rev-parse', 'HEAD')
+        # The release stays in this checkout; the next run drops it and cuts it again.
+        retry = bool(OFFLINE.search(push.stderr))
+        raise Stop(3 if retry else 2, f'Release {version} was cut, but its push did not go through: '
+                                      f"{(push.stderr.strip().splitlines() or ['no message'])[-1]}", {'retry': retry})
+    return confirm_deploy(refresh.git('rev-parse', 'HEAD'), version)
+
+
+def confirm_deploy(commit, version):
     if not wait_for_workflow(commit, DEPLOY):
-        raise Stop(2, f'Release {version} was pushed, but its deploy failed; the public site still shows the release before it')
+        raise Stop(2, f'Release {version} was pushed, but its deploy failed; the public site still shows the release before it. '
+                      'The next run starts the deploy again.')
     for seen in live_version():
         if seen == version:
             return version
-    raise Stop(2, f'Release {version} was deployed, but the public site does not report it yet')
+    # GitHub reports the deploy as done; only the site's own cache has not caught up. The next run looks again.
+    refresh.say(f'  Release {version} is deployed; the public site did not show it yet within a few minutes.')
+    return version
 
 
-def revised_rankings(cache):
-    """Ranking lists the source has changed since the archive imported them. One request per category.
+def finish_deploy():
+    """A release that reached main without reaching the public site is deployed again. Returns a sentence, or None.
 
-    Only the newest list of each category is compared: the source has been seen to
-    revise a list in the days after publishing it. A reviewed source exception counts
-    as unchanged. Nothing is written; a revised list is taken over with
-    import_rankings.py --replace once a person has looked at it.
+    Only looked at when nothing is waiting to be published: main and develop are the same commit.
     """
-    history = ranking_history.FOLDER
-    manifest = json.loads((history/'provenance.json').read_text(encoding='utf-8'))
-    categories = sorted({r['request']['form']['agecategoryid'] for r in manifest['requests'].values()
-                         if (r['request'].get('form') or {}).get('agecategoryid')}, key=int)
-    exceptions = import_rankings.load_exceptions(import_rankings.EXCEPTIONS)
-    client = Client(cache, delay=3)
-    selector, _ = client.get('/customer_ranking.php?customer=24')
-    names = dict(options(selector, 'agecategoryid'))
-    revised = []
-    for category in categories:
-        if category not in names:
-            continue
+    version = read_version(ROOT)
+    seen = next(live_version(attempts=1, pause=0))
+    if not version or seen is None or seen == version:
+        return None  # up to date, or the site cannot be asked right now
+    commit = refresh.git('rev-parse', 'origin/main')
+    runs = workflow_runs(commit, DEPLOY)
+    failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] != 'success']
+    if runs and all(r['status'] == 'completed' for r in runs) and not failed:
+        return None  # deployed; the site is only slow to show it
+    for run in failed:
+        subprocess.run(['gh', 'run', 'rerun', str(run['databaseId'])], cwd=ROOT, capture_output=True)
+    if not runs:  # the deploy never started for this release
+        subprocess.run(['gh', 'workflow', 'run', DEPLOY, '--ref', 'main'], cwd=ROOT, capture_output=True)
+    time.sleep(20 if failed or not runs else 0)
+    confirm_deploy(commit, version)
+    return f'Release {version} had not reached the public site; it is deployed now.'
+
+
+def one_cycle(as_of, args, tries=3, wait=10):
+    """One refresh cycle, tried again after a wait when the source or the network does not answer."""
+    for attempt in range(1, tries+1):
         try:
-            snapshot, found = import_rankings.read_snapshot(client, category, 'latest', exceptions)
+            return refresh.run(argparse.Namespace(as_of=as_of, recheck_sheets=args.deep, offline=False, no_rankings=False,
+                                                  no_standings=False, no_stage=False, always=False, retries=3, retry_wait=10))
+        except (DataError, OSError) as exc:
+            if not network_trouble(exc):
+                raise
+            if attempt == tries:
+                raise Stop(3, f'The source or the network did not answer in {tries} tries: {exc}', {'as_of': as_of, 'retry': True}) from None
+            refresh.say(f'  No answer ({exc}); trying again in {wait:g} minutes ({attempt}/{tries-1}).')
+            time.sleep(wait*60)
+
+
+def update(args):
+    """One run. Returns the summary; raises Stop when it cannot finish."""
+    wait_for_network()
+    refresh.git('fetch', '--tags', 'origin', RELEASE_BRANCH, 'main')
+    branch = refresh.git('branch', '--show-current')
+    if args.publish and branch != RELEASE_BRANCH:
+        raise Stop(3, f'Publishing runs from the checkout of {RELEASE_BRANCH}; this one is on {branch or "no branch"}')
+    repaired = drop_unfinished()
+    if branch == RELEASE_BRANCH:
+        repaired += repair()
+        before = refresh.git('rev-parse', 'HEAD')
+        refresh.git('merge', '--ff-only', f'origin/{RELEASE_BRANCH}')
+        # This process loaded the scripts as they were; what was just merged may have changed them.
+        if refresh.git('rev-parse', 'HEAD') != before and not os.environ.get(RESTARTED):
+            raise Restart
+    for sentence in repaired:
+        refresh.say(sentence)
+    target = args.as_of or refresh.yesterday()
+    summary = {'as_of': target, 'news': [], 'requests': 0}
+    if repaired:
+        summary['repaired'] = repaired
+    attention, staged = [], None
+    if target <= checked_through():
+        refresh.say(f'The archive is already checked through {checked_through()}.')
+    else:
+        try:
+            result = one_cycle(target, args)
+        except Stop as stop:
+            raise Stop(stop.code, str(stop), {**summary, **stop.summary}) from None
         except DataError as exc:
-            revised.append(f'{names[category]} (could not be read: {exc})')
-            continue
-        date = snapshot.coverage['rankings'][-1]['date']
-        held = [r for r in import_rankings.read_rows(history/ranking_history.shard_name(date))
-                if r['category'] == names[category] and r['date'] == date]
-        masked = {item['row'] for item in found}
-        if held and import_rankings.comparable(held, masked) != import_rankings.comparable(snapshot.data['rankings'].values(), masked):
-            revised.append(f'{names[category]} {date} (--replace {category}:{date})')
-    return revised
+            raise Stop(2, f'The refresh through {target} stopped: {exc}', summary) from None
+        summary.update(news=result.get('news', []), requests=result.get('requests') or 0)
+        attention = result.get('attention', [])
+        staged = result.get('commit') if result['result'] == 'staged' else None
+    # Publish what is ready: this run's results and any an earlier run staged and could not publish.
+    own, other = unreleased() if (args.publish or staged) else ([], [])
+    summary['status'] = 'staged' if staged else 'nothing_new'
+    if staged:
+        summary['commit'] = staged
+    if args.publish and own and other:
+        summary.update(status='staged', waiting_for=other)
+        refresh.say(f'Staged, not published: {RELEASE_BRANCH} also holds {len(other)} unreleased commit(s) that the update did not make '
+                    f'(first: "{other[0]}"). The results are published together with them when you release.')
+    elif args.publish and own:
+        try:
+            summary.update(status='published', version=publish())
+        except Stop as stop:
+            raise Stop(stop.code, str(stop), {**summary, **stop.summary}) from None
+        refresh.say(f"Published as release {summary['version']}: {SITE}")
+    elif args.publish and not other:
+        deployed = finish_deploy()
+        if deployed:
+            summary.update(status='published', version=read_version(ROOT), repaired=[*repaired, deployed])
+            refresh.say(deployed)
+    # What a person has to look at is reported once everything else is staged and published.
+    if attention:
+        summary['attention'] = attention
+        raise Stop(2, ' '.join(attention), summary)
+    return summary
 
 
 def describe(summary):
     """The outcome of a run in one or two plain sentences."""
     status, news = summary.get('status'), '; '.join(summary.get('news') or [])
     if status == 'published':
-        return f"Published as v{summary['version']}: {news or 'refreshed'}."
+        return f"Published as v{summary['version']}: {news or 'results that an earlier run had staged'}."
     if status == 'staged':
-        return f'New results are staged but not published ({news}): other unreleased work is waiting on develop.'
+        waiting = summary.get('waiting_for')
+        return (f"New results are staged but not published ({news or 'from an earlier run'}): "
+                + (f'{len(waiting)} other unreleased commit(s) are waiting on develop.' if waiting else 'publishing was not asked for.'))
     if status == 'nothing_new':
         return 'Nothing new at the source. Nothing was changed.'
     done = {'published': f" (v{summary.get('version')} was published first)", 'staged': ' (new results were staged first)'}.get(summary.get('done'), '')
-    lead = {'stopped': 'Stopped for review', 'failed': 'Failed part-way'}.get(status, 'Could not run')
-    return f"{lead}{done}: {summary.get('reason', 'no reason given')}"
+    lead = {'stopped': 'Please look', 'failed': 'Failed part-way'}.get(status, 'Could not run')
+    again = ' It will be tried again on the next run.' if summary.get('retry') else ''
+    return f"{lead}{done}: {summary.get('reason', 'no reason given')}{again}"
 
 
 def log_run(summary, path=None, now=None):
@@ -209,11 +442,51 @@ def log_run(summary, path=None, now=None):
         log.write(json.dumps({'at': at, **summary}, ensure_ascii=False, sort_keys=True)+'\n')
 
 
+def state_folder():
+    """Where a run leaves its heartbeat: outside the project, so a watchdog can read it whatever happens to the project."""
+    return Path(os.environ.get('GREEK_TT_STATE') or Path.home()/'Library'/'Application Support'/'greek-tt-stats')
+
+
+def heartbeat(summary, folder=None, now=None):
+    """Record that a run ended, and when the last one finished its work (scripts/schedule_update.py installs the watchdog)."""
+    folder = folder or state_folder()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        at = now or dt.datetime.now().astimezone().isoformat(timespec='seconds')
+        (folder/'last-run.json').write_text(json.dumps({'at': at, 'status': summary.get('status')})+'\n')
+        if summary.get('status') in FINISHED:
+            (folder/'last-ok').write_text(at+'\n')
+    except OSError:
+        pass  # a heartbeat that cannot be written must not fail the run it reports
+
+
+def week_done(log, weekday, now=None):
+    """Whether a run has finished since the given weekday last began (1 Monday ... 7 Sunday, as launchd counts)."""
+    now = now or dt.datetime.now().astimezone()
+    start = (now-dt.timedelta(days=(now.weekday()-(weekday-1)) % 7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    if not log.exists():
+        return False
+    for line in reversed(log.read_text(encoding='utf-8').splitlines()):
+        try:
+            entry = json.loads(line)
+            at = dt.datetime.fromisoformat(entry['at'])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if at < start:
+            return False
+        if entry.get('status') in FINISHED:
+            return True
+    return False
+
+
+def quoted(value):
+    return '"'+value.replace('\\', '\\\\').replace('"', '\\"')+'"'
+
+
 def notify(text, title='Greek TT Archive'):
     """Show a desktop notification on macOS. A machine that cannot show one is not an error."""
     if sys.platform != 'darwin':
         return False
-    quoted = lambda value: '"'+value.replace('\\', '\\\\').replace('"', '\\"')+'"'  # noqa: E731
     script = f'display notification {quoted(text[:300])} with title {quoted(title)}'
     try:
         return subprocess.run(['osascript', '-e', script], capture_output=True, timeout=30).returncode == 0
@@ -221,72 +494,36 @@ def notify(text, title='Greek TT Archive'):
         return False
 
 
-def update(args):
-    """One run. Returns the summary; raises Stop when it cannot finish."""
-    refresh.git('fetch', 'origin', RELEASE_BRANCH, 'main')
-    branch = refresh.git('branch', '--show-current')
-    if args.publish and branch != RELEASE_BRANCH:
-        raise Stop(3, f'Publishing runs from the checkout of {RELEASE_BRANCH}; this one is on {branch or "no branch"}')
-    if branch == RELEASE_BRANCH:
-        before = refresh.git('rev-parse', 'HEAD')
-        refresh.git('merge', '--ff-only', f'origin/{RELEASE_BRANCH}')
-        # This process loaded the scripts as they were; what was just merged may have changed them.
-        if refresh.git('rev-parse', 'HEAD') != before and not os.environ.get(RESTARTED):
-            raise Restart
-    waiting = int(refresh.git('rev-list', '--count', f'origin/main..origin/{RELEASE_BRANCH}'))
-    resumed = unfinished(refresh.CYCLES)
-    as_of = resumed or args.as_of or refresh.yesterday()
-    summary = {'as_of': as_of}
-    if not resumed and as_of <= checked_through():
-        refresh.say(f'The archive is already checked through {checked_through()}; nothing to do until a later day.')
-        return {**summary, 'status': 'nothing_new'}
+def alert(text, title='Greek TT Archive: the update needs you'):
+    """Show a dialog that stays on the screen until it is dismissed, for an outcome a person has to see (macOS)."""
+    if sys.platform != 'darwin':
+        return False
+    script = f'display alert {quoted(title)} message {quoted(text[:900])} as warning giving up after 86400'
     try:
-        result = refresh.run(argparse.Namespace(as_of=as_of, recheck_sheets=args.deep, offline=False, no_rankings=False,
-                                                no_standings=False, no_stage=False, always=False, retries=3, retry_wait=10))
-    except DataError as exc:
-        raise Stop(2, f'The refresh through {as_of} stopped: {exc}', summary) from None
-    summary.update(requests=result.get('requests'), news=result.get('news', []))
-    # Only what this run's importer rejected: an older entry in the history's coverage is not news.
-    rejected = [f"{r['category']} {r['date']} ({r['reason']})" for r in result.get('rejected_rankings') or []]
-    if rejected:
-        summary['rejected_rankings'] = rejected
-    if result['result'] != 'staged':
-        summary['status'] = 'nothing_new'
-    else:
-        summary.update(status='staged', commit=result['commit'])
-        if args.publish and waiting:
-            refresh.say(f'Staged, not published: {RELEASE_BRANCH} already held {waiting} unreleased commit(s) before this refresh. '
-                        'They are published together with it when you release.')
-        elif args.publish:
-            try:
-                summary.update(status='published', version=publish())
-            except Stop as stop:
-                raise Stop(stop.code, str(stop), summary) from None
-            refresh.say(f"Published as release {summary['version']}: {SITE}")
-    # What a person has to look at is reported once the refresh itself is staged and published.
-    review = []
-    if rejected:
-        review.append('Ranking list(s) rejected and left out of the archive: '+'; '.join(rejected)
-                      + '. Review them at the source; each is listed with its reason in the ranking history coverage.')
-    if args.deep:
-        day = dt.datetime.now(dt.timezone.utc).date().isoformat()
-        revised = revised_rankings(refresh.CAPTURE/'rankings'/f'{day}-check'/'cache')
-        if revised:
-            summary['revised_rankings'] = revised
-            review.append('The source revised ranking list(s) the archive already holds: '+'; '.join(revised)
-                          + '. Review them, then take each over with scripts/import_rankings.py --replace.')
-    if review:
-        raise Stop(2, ' '.join(review), summary)
-    return summary
+        # Left running on its own: the run ends, the dialog stays.
+        subprocess.Popen(['osascript', '-e', script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return True
+    except OSError:
+        return False
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--publish', action='store_true', help='Publish a refresh as a patch release when nothing else is waiting')
-    parser.add_argument('--deep', action='store_true', help='Read every match sheet and the latest ranking lists again')
+    parser.add_argument('--publish', action='store_true', help='Publish the results as a patch release when nothing else is waiting')
+    parser.add_argument('--deep', action='store_true', help='Read every match sheet again')
     parser.add_argument('--as-of', help='Result cutoff, YYYY-MM-DD (default: yesterday in Athens)')
-    parser.add_argument('--notify', action='store_true', help='Show the outcome as a desktop notification (macOS)')
+    parser.add_argument('--notify', action='store_true', help='Show the outcome on the desktop (macOS)')
+    parser.add_argument('--weekly', type=int, choices=range(1, 8), metavar='WEEKDAY',
+                        help='Do nothing if a run has finished since this weekday began (1 Monday ... 7 Sunday)')
     args = parser.parse_args()
+    if args.as_of:
+        try:
+            dt.date.fromisoformat(args.as_of)
+        except ValueError:
+            parser.error('--as-of must be a date, YYYY-MM-DD')
+    if args.weekly and week_done(refresh.CAPTURE/'update-runs.log', args.weekly):
+        print("This week's update has already run; nothing to do.", flush=True)
+        raise SystemExit(0)
     summary, code = {}, 0
     try:
         with single_run(refresh.CAPTURE/'update.lock'):
@@ -299,16 +536,19 @@ def main():
         # What was done before the stop stays in the summary, e.g. a refresh that was staged.
         summary, code = {**stop.summary, 'done': stop.summary.get('status'), 'status': 'stopped' if stop.code == 2 else 'not_run',
                          'reason': str(stop)}, stop.code
-        refresh.say(f"{'Stopped for review' if stop.code == 2 else 'Not run'}: {stop}")
+        refresh.say(f"{'Please look' if stop.code == 2 else 'Not run'}: {stop}")
     except DataError as exc:
-        summary, code = {'status': 'not_run', 'reason': str(exc)}, 3
+        summary, code = {'status': 'not_run', 'reason': str(exc), 'retry': network_trouble(exc)}, 3
         refresh.say(f'Not run: {exc}')
     except Exception as exc:  # an unattended run must always leave a record
         summary, code = {'status': 'failed', 'reason': f'{type(exc).__name__}: {exc}'}, 3
         refresh.say(f'Failed: {summary["reason"]}')
     log_run(summary)
+    heartbeat(summary)
     if args.notify:
         notify(describe(summary))
+        if summary['status'] in ('stopped', 'failed') or (summary['status'] == 'not_run' and not summary.get('retry')):
+            alert(describe(summary))
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True), flush=True)
     raise SystemExit(code)
 

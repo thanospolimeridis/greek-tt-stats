@@ -185,7 +185,7 @@ class BatchRunTests(unittest.TestCase):
         with patch.object(sys,'argv',['batch_import.py',*argv]),contextlib.redirect_stdout(printed),contextlib.redirect_stderr(self.errors):
             batch_import.main()
         return printed.getvalue()
-    def worker_process(self,command):
+    def worker_process(self,command,**kwargs):
         """Stands in for the fresh interpreter: the worker command line main() built, run in this process."""
         script=str(Path(batch_import.__file__).resolve())
         if command[:3]!=[sys.executable,script,'--worker'] or '--offline' not in command:
@@ -195,12 +195,12 @@ class BatchRunTests(unittest.TestCase):
             with patch.object(sys,'argv',[*command[1:],*self.paths()]):batch_import.main()
         except DataError:
             # An uncaught error ends a real worker with a traceback and a non-zero status.
-            traceback.print_exc();return types.SimpleNamespace(returncode=1)
-        return types.SimpleNamespace(returncode=0)
+            return types.SimpleNamespace(returncode=1,stderr=traceback.format_exc())
+        return types.SimpleNamespace(returncode=0,stderr='')
     def run_batch(self,*options,offline=True,as_of=AS_OF):
         argv=['--base',str(self.base),'--cache',str(self.cache),*self.paths(),'--as-of',as_of,*options]
         if offline:argv.append('--offline')
-        with patch.object(batch_import,'subprocess',types.SimpleNamespace(run=self.worker_process)):
+        with patch.object(batch_import,'subprocess',types.SimpleNamespace(run=self.worker_process,PIPE=-1)):
             return self.call(argv)
     def worker(self,event,*options,offline=True,as_of=AS_OF):
         argv=['--worker',event,'--checkpoint-file',str(self.checkpoints/'one.json'),'--base',str(self.base),'--cache',str(self.cache),
@@ -287,6 +287,34 @@ class BatchRunTests(unittest.TestCase):
         self.assertEqual((coverage['batch']['processed_order'],coverage['batch']['pending_events']),(['1'],['777']))
         self.assertNotIn('777',coverage['events'])
         self.assertEqual([p.name.split('-')[0] for p in self.checkpoints.iterdir()],['1'])
+    def test_keep_going_sets_an_unreadable_competition_aside_and_checks_the_others(self):
+        forget(self.cache,'/admin/ajax/team_games.php?game=201&customer=24')  # the league's score sheet was never retrieved
+        printed=self.run_batch('--keep-going','--priority','777')  # the one that fails comes first
+        self.assertIn('SET ASIDE 777 could not be read',printed)
+        state=self.progress()
+        self.assertEqual((state['state'],[x['event'] for x in state['set_aside']],state['set_aside'][0]['reason']),('batch_finished',['777'],'could not be read'))
+        self.assertIn('Offline cache miss: GET /admin/ajax/team_games.php?game=201',state['set_aside'][0]['detail'])
+        coverage=self.coverage()
+        self.assertEqual((coverage['batch']['processed_order'],coverage['batch']['pending_events'],coverage['batch']['pending']),(['1'],['777'],1))
+        self.assertNotIn('777',coverage['events'])
+        self.assertIn('ttscore-game-10',rows(self.out,'matches'))  # the other competition was checked and exported
+    def test_keep_going_with_nothing_readable_still_leaves_the_archive_it_started_from(self):
+        forget(self.cache,'/admin/ajax/team_games.php?game=201&customer=24');forget(self.cache,'/customer/24/event/1')
+        self.run_batch('--keep-going')
+        state=self.progress()
+        self.assertEqual((state['state'],sorted(x['event'] for x in state['set_aside']),state['coverage']['pending']),('batch_finished',['1','777'],2))
+        self.assertEqual((rows(self.out,'matches'),self.coverage()['batch']['pending_events']),({},['1','777']))
+    def test_keep_going_leaves_a_competition_whose_published_result_changed_exactly_as_published(self):
+        self.run_batch('--limit','1')
+        self.source.group_results(('10','25-11-08','Testopoulos A. - Test B.','11-5 5-11 11-5 11-5','3-1'),*Source.GROUP[1:])
+        self.run_batch('--keep-going')
+        state=self.progress()
+        self.assertEqual((state['state'],[x['event'] for x in state['set_aside']]),('batch_finished',['1']))
+        self.assertIn('published matches record ttscore-game-10 differs at the source',state['set_aside'][0]['reason'])
+        self.assertEqual(rows(self.out,'matches')['ttscore-game-10']['score2'],'0')  # as published, not as the source now shows it
+        # Its earlier check under this plan stands; the competition after it was still checked.
+        self.assertEqual(self.coverage()['batch']['processed_order'],['1','777'])
+        self.assertIn('ttscore-game-201',rows(self.out,'fixtures'))
     def test_published_result_that_changed_at_the_source_stops_the_run_until_a_reviewer_accepts_it(self):
         self.run_batch('--limit','1')
         self.assertEqual(rows(self.out,'matches')['ttscore-game-10']['score2'],'0')

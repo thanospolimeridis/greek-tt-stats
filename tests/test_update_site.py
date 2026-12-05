@@ -1,197 +1,298 @@
-"""The one-command update: when it refreshes, when it publishes and when it stops (no network, no real Git)."""
+"""The one-command update: what it repairs, when it publishes and when it stops (no network; real Git only in throwaway repositories)."""
 import argparse
 import contextlib
+import datetime as dt
 import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
-import import_rankings  # noqa: E402
+import refresh  # noqa: E402
 import update_site  # noqa: E402
 from import_csv import DataError  # noqa: E402
 from update_site import Stop  # noqa: E402
-import test_import_rankings as source  # noqa: E402
+
+REFRESH = 'Refresh results through 2026-12-06: 90000 singles, 20 competitions checked'
 
 
 def options(**given):
-    return argparse.Namespace(**{'publish': False, 'deep': False, 'as_of': '2026-11-29', **given})
+    return argparse.Namespace(**{'publish': False, 'deep': False, 'as_of': '2026-12-06', **given})
 
 
 class RunTests(unittest.TestCase):
-    """update() with the refresh, Git and the release replaced by recorders."""
+    """update() with the refresh, Git, the repairs and the release replaced by recorders."""
+    STAGED = {'result': 'staged', 'commit': 'abc1234', 'requests': 150, 'news': ['12 new singles'], 'attention': []}
+    QUIET = {'result': 'nothing_new', 'requests': 101, 'attention': []}
 
-    def run_update(self, args, *, result, branch='develop', waiting='0', unfinished=None, checked='2026-11-22', revised=()):
-        calls, cycles = [], []
+    def run_update(self, args, *, result=QUIET, branch='develop', own=(), other=(), checked='2026-11-29', dropped=(), repaired=(),
+                   deployed=None, heads=None):
+        self.calls, self.cycles, self.published = [], [], []
+        heads = iter(heads or ['aaa']*4)
 
         def git(*command):
-            calls.append(command)
-            return {('branch', '--show-current'): branch, ('rev-list', '--count', 'origin/main..origin/develop'): waiting}.get(command, '')
+            self.calls.append(command)
+            if command == ('rev-parse', 'HEAD'):
+                return next(heads)
+            return {('branch', '--show-current'): branch}.get(command, '')
 
         def cycle(namespace):
-            cycles.append(namespace)
+            self.cycles.append(namespace)
             if isinstance(result, Exception):
                 raise result
             return result
 
-        published = []
-        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', cycle), \
-                patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'unfinished', lambda cycles: unfinished), \
-                patch.object(update_site, 'checked_through', lambda: checked), patch.object(update_site, 'revised_rankings', lambda cache: list(revised)), \
-                patch.object(update_site, 'publish', lambda: published.append(True) or '1.5.1'):
+        def unreleased():
+            # What this run staged is on develop too by the time publishing is decided.
+            mine = [*own, *([REFRESH] if self.cycles and not isinstance(result, Exception) and result['result'] == 'staged' else [])]
+            return mine, list(other)
+        with patch.object(refresh, 'git', git), patch.object(refresh, 'run', cycle), patch.object(refresh, 'say', lambda text: None), \
+                patch.object(update_site, 'wait_for_network', lambda: self.calls.append('network')), \
+                patch.object(update_site, 'drop_unfinished', lambda: list(dropped)), patch.object(update_site, 'repair', lambda: list(repaired)), \
+                patch.object(update_site, 'checked_through', lambda: checked), patch.object(update_site, 'unreleased', unreleased), \
+                patch.object(update_site, 'publish', lambda: self.published.append(True) or '1.7.1'), \
+                patch.object(update_site, 'finish_deploy', lambda: deployed), patch.object(update_site, 'read_version', lambda root: '1.7.0'), \
+                patch.object(update_site.time, 'sleep', lambda seconds: None), patch.dict(os.environ, {update_site.RESTARTED: '1'}):
             try:
-                summary = update_site.update(args)
+                return update_site.update(args)
             except Stop as stop:
-                summary = stop
-        return summary, cycles, published, calls
-
-    STAGED = {'result': 'staged', 'commit': 'abc1234', 'requests': 150, 'news': ['12 new singles']}
-    QUIET = {'result': 'nothing_new', 'requests': 101}
-    REJECTED = [{'category': 'Men', 'date': '2026-12-01', 'reason': 'Malformed ranking row; snapshot rejected'}]
-    LEFT_OUT = ('Ranking list(s) rejected and left out of the archive: Men 2026-12-01 (Malformed ranking row; snapshot rejected). '
-                'Review them at the source; each is listed with its reason in the ranking history coverage.')
-    REVISED = ('The source revised ranking list(s) the archive already holds: Men 2026-10-30 (--replace 15:2026-10-30). '
-               'Review them, then take each over with scripts/import_rankings.py --replace.')
+                return stop
 
     def test_nothing_new_ends_the_run_without_a_release(self):
-        summary, cycles, published, calls = self.run_update(options(publish=True), result=self.QUIET)
-        self.assertEqual((summary['status'], summary['requests'], published), ('nothing_new', 101, []))
-        self.assertEqual((cycles[0].as_of, cycles[0].recheck_sheets, cycles[0].always, cycles[0].no_stage), ('2026-11-29', False, False, False))
-        self.assertIn(('merge', '--ff-only', 'origin/develop'), calls)  # the develop checkout is brought up to date first
+        summary = self.run_update(options(publish=True))
+        self.assertEqual((summary['status'], summary['requests'], self.published), ('nothing_new', 101, []))
+        cycle = self.cycles[0]
+        self.assertEqual((cycle.as_of, cycle.recheck_sheets, cycle.always, cycle.no_stage), ('2026-12-06', False, False, False))
+        self.assertEqual(self.calls[:2], ['network', ('fetch', '--tags', 'origin', 'develop', 'main')],
+                         'the run waits for the network, then fetches the branches and the release tags')
+        self.assertIn(('merge', '--ff-only', 'origin/develop'), self.calls)
 
     def test_a_refresh_is_staged_and_published_only_when_asked(self):
-        summary, _, published, _ = self.run_update(options(), result=self.STAGED)
-        self.assertEqual((summary['status'], summary['commit'], published), ('staged', 'abc1234', []))
-        summary, _, published, _ = self.run_update(options(publish=True), result=self.STAGED)
-        self.assertEqual((summary['status'], summary['version'], published), ('published', '1.5.1', [True]))
+        summary = self.run_update(options(), result=self.STAGED)
+        self.assertEqual((summary['status'], summary['commit'], self.published), ('staged', 'abc1234', []))
+        summary = self.run_update(options(publish=True), result=self.STAGED)
+        self.assertEqual((summary['status'], summary['version'], summary['news'], self.published), ('published', '1.7.1', ['12 new singles'], [True]))
+
+    def test_results_an_earlier_run_staged_and_could_not_publish_are_published_now(self):
+        summary = self.run_update(options(publish=True), own=[REFRESH])  # nothing new this time
+        self.assertEqual((summary['status'], summary['version'], self.published), ('published', '1.7.1', [True]))
+        self.assertEqual(update_site.describe(summary), 'Published as v1.7.1: results that an earlier run had staged.')
+        # Also when the archive is already checked through the cutoff and no cycle runs at all.
+        summary = self.run_update(options(publish=True), own=[REFRESH], checked='2026-12-06')
+        self.assertEqual((summary['status'], self.cycles, self.published), ('published', [], [True]))
 
     def test_a_refresh_never_carries_other_unreleased_work_to_the_public_site(self):
-        summary, _, published, _ = self.run_update(options(publish=True), result=self.STAGED, waiting='2')
-        self.assertEqual((summary['status'], published), ('staged', []))
+        summary = self.run_update(options(publish=True), result=self.STAGED, other=['Add a club page'])
+        self.assertEqual((summary['status'], summary['waiting_for'], self.published), ('staged', ['Add a club page'], []))
+        self.assertEqual(update_site.describe(summary),
+                         'New results are staged but not published (12 new singles): 1 other unreleased commit(s) are waiting on develop.')
+        # Other work alone is none of the update's business: nothing is published and nothing is reported as staged.
+        summary = self.run_update(options(publish=True), other=['Add a club page'])
+        self.assertEqual((summary['status'], self.published), ('nothing_new', []))
 
-    def test_publishing_needs_the_develop_checkout_and_says_so_before_any_request(self):
-        stop, cycles, published, _ = self.run_update(options(publish=True), result=self.STAGED, branch='claude/data-refresh')
-        self.assertEqual((stop.code, cycles, published), (3, [], []))
-        summary, cycles, _, calls = self.run_update(options(), result=self.STAGED, branch='claude/data-refresh')
-        self.assertEqual((summary['status'], len(cycles)), ('staged', 1))  # staging alone works from any checkout at origin/develop
-        self.assertNotIn(('merge', '--ff-only', 'origin/develop'), calls)
+    def test_publishing_needs_the_develop_checkout_and_says_so_before_anything_is_touched(self):
+        stop = self.run_update(options(publish=True), result=self.STAGED, branch='claude/data-refresh')
+        self.assertEqual((stop.code, self.cycles, self.published), (3, [], []))
+        summary = self.run_update(options(), result=self.STAGED, branch='claude/data-refresh')
+        self.assertEqual((summary['status'], len(self.cycles)), ('staged', 1))  # staging alone works from any checkout at origin/develop
+        self.assertNotIn(('merge', '--ff-only', 'origin/develop'), self.calls)
 
     def test_newer_scripts_pulled_into_the_checkout_restart_the_run_once(self):
-        heads = iter(['aaa', 'bbb', 'bbb', 'bbb'])
-
-        def git(*command):
-            if command == ('rev-parse', 'HEAD'):
-                return next(heads)
-            return {('branch', '--show-current'): 'develop', ('rev-list', '--count', 'origin/main..origin/develop'): '0'}.get(command, '')
-        ran = []
-        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', lambda ns: ran.append(ns) or self.QUIET), \
-                patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'unfinished', lambda cycles: None), \
-                patch.object(update_site, 'checked_through', lambda: '2026-11-22'), patch.dict(os.environ, {}, clear=False):
+        with patch.dict(os.environ, {}, clear=False):
             os.environ.pop(update_site.RESTARTED, None)
-            with self.assertRaises(update_site.Restart):  # the merge moved HEAD from aaa to bbb
-                update_site.update(options())
-            self.assertEqual(ran, [])  # nothing was started with the scripts as they were
-            os.environ[update_site.RESTARTED] = '1'
-            self.assertEqual(update_site.update(options())['status'], 'nothing_new')  # the restarted run goes on
+            with patch.object(refresh, 'git', lambda *c: {('branch', '--show-current'): 'develop'}.get(c, 'bbb' if c == ('rev-parse', 'HEAD') and seen.append(c) or len(seen) > 1 else 'aaa')), \
+                    patch.object(update_site, 'wait_for_network', lambda: None), patch.object(update_site, 'drop_unfinished', lambda: []), \
+                    patch.object(update_site, 'repair', lambda: []), patch.object(refresh, 'say', lambda text: None):
+                seen = []
+                with self.assertRaises(update_site.Restart):  # the merge moved HEAD from aaa to bbb
+                    update_site.update(options())
+        summary = self.run_update(options(), heads=['aaa', 'bbb'])  # already restarted: it goes on
+        self.assertEqual(summary['status'], 'nothing_new')
 
-    def test_an_interrupted_cycle_is_finished_before_a_new_one(self):
-        _, cycles, _, _ = self.run_update(options(), result=self.STAGED, unfinished='2026-11-27')
-        self.assertEqual(cycles[0].as_of, '2026-11-27')
+    def test_what_was_repaired_is_part_of_the_record(self):
+        summary = self.run_update(options(), dropped=['The cycle through 2026-11-29 was dropped.'], repaired=['An unpushed commit was pushed.'])
+        self.assertEqual(summary['repaired'], ['The cycle through 2026-11-29 was dropped.', 'An unpushed commit was pushed.'])
+        self.assertEqual(self.cycles[0].as_of, '2026-12-06', 'the run starts afresh at the current cutoff, not at the old one')
 
-    def test_a_cutoff_already_checked_makes_no_request(self):
-        summary, cycles, _, _ = self.run_update(options(as_of='2026-11-22'), result=self.STAGED)
-        self.assertEqual((summary['status'], cycles), ('nothing_new', []))
+    def test_a_cutoff_already_checked_runs_no_cycle(self):
+        summary = self.run_update(options(as_of='2026-11-29'))
+        self.assertEqual((summary['status'], self.cycles), ('nothing_new', []))
 
     def test_a_stop_in_the_refresh_is_a_stop_for_review(self):
-        stop, _, published, _ = self.run_update(options(publish=True), result=DataError('Event 874: 1 published record(s) changed'))
-        self.assertEqual((stop.code, published), (2, []))
-        self.assertIn('Event 874', str(stop))
+        stop = self.run_update(options(publish=True), result=DataError('check_reproducible_build.py failed: mismatch'))
+        self.assertEqual((stop.code, self.published), (2, []))
+        self.assertEqual(str(stop), 'The refresh through 2026-12-06 stopped: check_reproducible_build.py failed: mismatch')
 
-    def test_a_publish_that_stops_keeps_the_record_of_what_was_staged(self):
-        def refused():
-            raise Stop(2, 'Release 1.5.2 is cut locally, but the push was refused: hook declined')
-        git = lambda *command: {('branch', '--show-current'): 'develop', ('rev-list', '--count', 'origin/main..origin/develop'): '0'}.get(command, '')
-        staged = {**self.STAGED, 'rejected_rankings': self.REJECTED}
-        with patch.object(update_site.refresh, 'git', git), patch.object(update_site.refresh, 'run', lambda namespace: staged), \
-                patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'unfinished', lambda cycles: None), \
-                patch.object(update_site, 'checked_through', lambda: '2026-11-22'), patch.object(update_site, 'publish', refused):
-            with self.assertRaises(Stop) as stopped:
-                update_site.update(options(publish=True))
-        stop = stopped.exception
-        self.assertEqual((stop.code, stop.summary['status'], stop.summary['commit']), (2, 'staged', 'abc1234'))
-        self.assertIn('the push was refused', str(stop))
-        self.assertEqual(stop.summary['rejected_rankings'], ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)'],
-                         'a ranking list rejected in the same run stays in the record')
+    def test_a_source_that_does_not_answer_is_tried_again_and_then_left_for_the_next_run(self):
+        stop = self.run_update(options(publish=True), result=refresh.SourceUnavailable('The source did not answer for any of the 20 queued competition(s)'))
+        self.assertEqual((stop.code, stop.summary['retry'], len(self.cycles), self.published), (3, True, 3, []))
+        self.assertIn('did not answer in 3 tries', str(stop))
+        stop = self.run_update(options(), result=urllib.error.URLError('nodename nor servname provided'))
+        self.assertEqual((stop.code, len(self.cycles)), (3, 3))
 
-    def test_the_deep_pass_reads_every_sheet_and_reports_revised_rankings_after_publishing(self):
-        summary, cycles, _, _ = self.run_update(options(deep=True), result=self.QUIET)
-        self.assertEqual((summary['status'], cycles[0].recheck_sheets), ('nothing_new', True))
-        stop, _, published, _ = self.run_update(options(deep=True, publish=True), result=self.STAGED, revised=['Men 2026-10-30 (--replace 15:2026-10-30)'])
-        self.assertEqual((stop.code, stop.summary['status'], stop.summary['revised_rankings'], published),
-                         (2, 'published', ['Men 2026-10-30 (--replace 15:2026-10-30)'], [True]))
-        self.assertEqual(str(stop), self.REVISED)
-        self.assertNotIn('rejected_rankings', stop.summary)
+    def test_what_needs_a_person_is_reported_after_everything_else_is_published(self):
+        told = ['1 competition(s) could not be checked and stay as archived: 874 (the source did not answer).']
+        stop = self.run_update(options(publish=True), result={**self.STAGED, 'attention': told})
+        self.assertEqual((stop.code, stop.summary['status'], stop.summary['version'], stop.summary['attention'], self.published),
+                         (2, 'published', '1.7.1', told, [True]))
+        self.assertEqual(str(stop), told[0])
+        stop = self.run_update(options(publish=True), result={**self.QUIET, 'attention': told})  # nothing new, but still reported
+        self.assertEqual((stop.code, stop.summary['status'], self.published), (2, 'nothing_new', []))
 
-    def test_a_rejected_ranking_list_stops_the_run_for_review_once_the_rest_is_published(self):
-        staged = {**self.STAGED, 'rejected_rankings': self.REJECTED}
-        stop, _, published, _ = self.run_update(options(publish=True), result=staged)
-        self.assertEqual((stop.code, str(stop), published), (2, self.LEFT_OUT, [True]), 'the results are published first, then the run stops')
-        self.assertEqual((stop.summary['status'], stop.summary['version'], stop.summary['commit'], stop.summary['rejected_rankings']),
-                         ('published', '1.5.1', 'abc1234', ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)']))
-        # Without a release the refresh is staged as usual, and the run still ends as stopped.
-        for args, waiting in ((options(), '0'), (options(publish=True), '2')):
-            stop, _, published, _ = self.run_update(args, result=staged, waiting=waiting)
-            self.assertEqual((stop.code, str(stop), stop.summary['status'], published), (2, self.LEFT_OUT, 'staged', []))
+    def test_the_deep_pass_reads_every_sheet_again(self):
+        self.run_update(options(deep=True))
+        self.assertTrue(self.cycles[0].recheck_sheets)
 
-    def test_a_rejected_ranking_list_stops_a_run_that_had_nothing_else_to_stage(self):
-        unchanged = {'result': 'unchanged', 'commit': None, 'requests': 150, 'news': ['official ranking of 2026-12-01'],
-                     'rejected_rankings': self.REJECTED}
-        stop, _, published, _ = self.run_update(options(publish=True), result=unchanged)
-        self.assertEqual((stop.code, str(stop), stop.summary['status'], published), (2, self.LEFT_OUT, 'nothing_new', []))
-        # Only a list rejected in this run stops it: the same refresh with every list imported ends cleanly.
-        summary, _, _, _ = self.run_update(options(publish=True), result={**unchanged, 'rejected_rankings': []})
-        self.assertEqual((summary['status'], 'rejected_rankings' in summary), ('nothing_new', False))
+    def test_a_release_that_never_reached_the_site_is_deployed_again_when_nothing_else_is_waiting(self):
+        note = 'Release 1.7.0 had not reached the public site; it is deployed now.'
+        summary = self.run_update(options(publish=True), deployed=note)
+        self.assertEqual((summary['status'], summary['version'], summary['repaired']), ('published', '1.7.0', [note]))
+        self.assertEqual(self.run_update(options(), deployed=note)['status'], 'nothing_new', 'only a publishing run looks at the site')
 
-    def test_a_rejected_list_and_a_revised_one_are_reported_in_one_stop(self):
-        stop, _, published, _ = self.run_update(options(deep=True, publish=True), result={**self.STAGED, 'rejected_rankings': self.REJECTED},
-                                                revised=['Men 2026-10-30 (--replace 15:2026-10-30)'])
-        self.assertEqual((stop.code, str(stop), published), (2, self.LEFT_OUT+' '+self.REVISED, [True]))
-        self.assertEqual((stop.summary['status'], stop.summary['rejected_rankings'], stop.summary['revised_rankings']),
-                         ('published', ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)'], ['Men 2026-10-30 (--replace 15:2026-10-30)']))
 
-    def test_the_stop_names_the_list_the_importer_itself_reported_as_rejected(self):
-        """The importer and the ranking step are the real ones, so a renamed field between them cannot pass unnoticed."""
-        with tempfile.TemporaryDirectory() as tmp:
-            cycle = update_site.refresh.Cycle('2026-11-29', folder=Path(tmp)/'cycle', destination=Path(tmp)/'published')
-            source.held(cycle.destination/'ranking-history')  # the 1 October list, imported while it was the latest
-            pages = {source.SELECTOR_KEY: source.SELECTOR.format(latest='2026-10-30', older=source.dated('2026-10-01')),
-                     source.DATED: source.table(source.OCTOBER),
-                     source.LATEST: source.table([(1, '101', 'One', '910.0'), ('x', '102', 'Two', '805.0')])}
+QUIET = ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid']
 
-            def importer(this, script, *arguments):
-                self.assertEqual(Path(script).name, 'import_rankings.py')  # fail closed: the ranking step starts nothing else
-                printed = io.StringIO()
-                argv = ['import_rankings.py', *(str(part) for part in arguments), '--exceptions', tmp+'/no-exceptions.json']
-                with patch.object(sys, 'argv', argv), patch.object(import_rankings, 'build', lambda *a: source.CATALOG), \
-                        patch.object(import_rankings, 'Client', lambda *a: source.FakeSource(pages)), contextlib.redirect_stdout(printed):
-                    import_rankings.main()
-                return printed.getvalue()
-            with patch.object(update_site.refresh.Cycle, 'run', importer):
-                text, rejected = update_site.refresh.refresh_rankings(cycle)
-            held = [c['date'] for c in json.loads((cycle.destination/'ranking-history'/'provenance.json').read_text())['coverage']['rankings']]
-        self.assertRegex(text, r'^0 snapshot\(s\) added, 1 earlier one\(s\) moved to their dated request, 1 REJECTED ')
-        self.assertEqual(held, ['2026-10-01'], 'the rejected list is left out')
-        stop, _, published, _ = self.run_update(options(publish=True), result={**self.STAGED, 'rejected_rankings': rejected})
-        self.assertEqual((stop.code, published), (2, [True]))
-        self.assertEqual(str(stop), self.LEFT_OUT.replace('2026-12-01', '2026-10-30'))
+
+def sh(cwd, *args):
+    return subprocess.run(['git', *QUIET, *args], cwd=cwd, check=True, text=True, capture_output=True).stdout.strip()
+
+
+class RepairTests(unittest.TestCase):
+    """What a run that was cut short leaves behind, in real repositories: a clone on develop with a local 'origin'."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.origin, self.clone, self.other = (Path(tmp.name)/name for name in ('origin.git', 'clone', 'other'))
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(self.origin)], check=True)
+        subprocess.run(['git', 'clone', '-q', str(self.origin), str(self.clone)], check=True, capture_output=True)
+        for name, text in (('VERSION', '1.0.0\n'), ('CHANGELOG.md', '# Changelog\n'), ('README.md', 'coverage\n'),
+                           ('imports/matches.csv', 'id\n1\n'), ('data/import-plan.json', '{"plan": 1}\n'), ('src/app.js', '// app\n')):
+            (self.clone/name).parent.mkdir(parents=True, exist_ok=True)
+            (self.clone/name).write_text(text)
+        sh(self.clone, 'add', '.')
+        sh(self.clone, 'commit', '-q', '-m', 'Release 1.0.0')
+        sh(self.clone, 'branch', '-M', 'develop')
+        sh(self.clone, 'push', '-q', 'origin', 'develop', 'develop:main')
+        for patcher in (patch.object(refresh, 'ROOT', self.clone), patch.object(update_site, 'ROOT', self.clone),
+                        patch.dict(os.environ, {'GIT_AUTHOR_NAME': 'T', 'GIT_AUTHOR_EMAIL': 't@example.invalid',
+                                                'GIT_COMMITTER_NAME': 'T', 'GIT_COMMITTER_EMAIL': 't@example.invalid'})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def commit(self, files, message, folder=None):
+        folder = folder or self.clone
+        for name, text in files.items():
+            (folder/name).parent.mkdir(parents=True, exist_ok=True)
+            (folder/name).write_text(text)
+        sh(folder, 'add', '.')
+        sh(folder, 'commit', '-q', '-m', message)
+
+    def remote(self, ref='develop'):
+        return sh(self.origin, 'log', '--format=%s', ref).splitlines()
+
+    def test_a_results_commit_that_could_not_be_pushed_is_pushed(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n', 'README.md': 'coverage 2\n'}, REFRESH)
+        self.assertEqual(self.remote(), ['Release 1.0.0'])
+        done = update_site.repair()
+        self.assertEqual((self.remote(), done), ([REFRESH, 'Release 1.0.0'], ['The results an earlier run committed and could not push are on develop now.']))
+        self.assertEqual(update_site.repair(), [], 'nothing is left to repair')
+        self.assertEqual(update_site.unreleased(), ([REFRESH], []), 'and the commit is recognised as the update\'s own, ready to publish')
+
+    def test_a_results_commit_is_placed_on_top_of_work_that_reached_develop_meanwhile(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        subprocess.run(['git', 'clone', '-q', '-b', 'develop', str(self.origin), str(self.other)], check=True, capture_output=True)
+        self.commit({'src/app.js': '// a feature\n'}, 'Add a club page', self.other)
+        sh(self.other, 'push', '-q', 'origin', 'develop')
+        sh(self.clone, 'fetch', '-q', 'origin')
+        update_site.repair()
+        self.assertEqual(self.remote(), [REFRESH, 'Add a club page', 'Release 1.0.0'])
+        self.assertEqual(update_site.unreleased(), ([REFRESH], ['Add a club page']))
+
+    def test_a_results_commit_that_conflicts_with_newer_work_is_left_for_a_person(self):
+        self.commit({'README.md': 'coverage 2\n'}, REFRESH)
+        subprocess.run(['git', 'clone', '-q', '-b', 'develop', str(self.origin), str(self.other)], check=True, capture_output=True)
+        self.commit({'README.md': 'a new section\n'}, 'Rewrite the README', self.other)
+        sh(self.other, 'push', '-q', 'origin', 'develop')
+        sh(self.clone, 'fetch', '-q', 'origin')
+        with self.assertRaisesRegex(Stop, 'could not be placed on top of newer work on develop'):
+            update_site.repair()
+        self.assertEqual((sh(self.clone, 'log', '-1', '--format=%s'), sh(self.clone, 'status', '--porcelain')), (REFRESH, ''),
+                         'the commit is still there and the rebase was undone')
+
+    def test_a_release_that_could_not_be_pushed_is_dropped_with_its_tag(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        sh(self.clone, 'push', '-q', 'origin', 'develop')
+        self.commit({'VERSION': '1.0.1\n', 'CHANGELOG.md': '# Changelog\n\n## 1.0.1\n'}, 'Release 1.0.1')
+        sh(self.clone, 'tag', '-a', 'v1.0.1', '-m', 'Release 1.0.1')
+        done = update_site.repair()
+        self.assertEqual(done, ['Release 1.0.1, which an earlier run cut and could not push, was dropped; it is cut again when the results are published.'])
+        self.assertEqual((sh(self.clone, 'log', '-1', '--format=%s'), sh(self.clone, 'tag', '--list'), (self.clone/'VERSION').read_text()),
+                         (REFRESH, '', '1.0.0\n'))
+        self.assertEqual(update_site.unreleased(), ([REFRESH], []), 'the results are still waiting, and will be released')
+
+    def test_files_an_interrupted_release_left_half_written_are_put_back(self):
+        (self.clone/'VERSION').write_text('1.0.1\n')
+        (self.clone/'CHANGELOG.md').write_text('# Changelog\n\n## 1.0.1\n')
+        self.assertEqual(update_site.repair(), ['Files that an interrupted release had left half written were put back.'])
+        self.assertEqual(sh(self.clone, 'status', '--porcelain'), '')
+
+    def test_a_commit_the_update_did_not_make_is_never_pushed_or_dropped(self):
+        self.commit({'src/app.js': '// work in progress\n'}, 'Try a new layout')
+        with self.assertRaisesRegex(Stop, r'holds 1 commit\(s\) that are not on GitHub and that the update did not make \(first: "Try a new layout"\)'):
+            update_site.repair()
+        self.assertEqual((self.remote(), sh(self.clone, 'log', '-1', '--format=%s')), (['Release 1.0.0'], 'Try a new layout'))
+        # Neither is a commit that only looks like a refresh by its subject, nor a "release" that changes code.
+        sh(self.clone, 'reset', '-q', '--hard', 'origin/develop')
+        self.commit({'src/app.js': '// smuggled\n'}, REFRESH)
+        with self.assertRaisesRegex(Stop, 'that the update did not make'):
+            update_site.repair()
+        sh(self.clone, 'reset', '-q', '--hard', 'origin/develop')
+        self.commit({'VERSION': '9.9.9\n', 'src/app.js': '// smuggled\n'}, 'Release 9.9.9')
+        with self.assertRaisesRegex(Stop, 'that the update did not make'):
+            update_site.repair()
+
+    def cycles(self, *names):
+        folder = self.clone.parent/'cycles'
+        for name, note in names:
+            (folder/name/'cache').mkdir(parents=True)
+            if note is not None:
+                (folder/name/'cycle.json').write_text(note)
+        return folder
+
+    def test_a_cycle_that_was_cut_short_is_dropped_with_what_it_had_half_written(self):
+        cycles = self.cycles(('2026-11-22', '{"staged": "abc"}'), ('2026-11-29', '{"as_of": "2026-11-29"}'), ('2026-12-01', ''))
+        (self.clone/'imports/matches.csv').write_text('id\n1\n2\n')           # a promotion that got part of the way
+        (self.clone/'imports/fixtures.csv.tmp').write_text('partial')          # a write that was cut off
+        (self.clone/'data/import-plan.json').write_text('{"plan": 2}\n')       # the cycle's own plan
+        with patch.object(refresh, 'CYCLES', cycles):
+            self.assertEqual([folder.name for folder in update_site.unfinished(cycles)], ['2026-11-29', '2026-12-01'],
+                             'a note that cannot be read marks a cycle that did not finish')
+            done = update_site.drop_unfinished()
+            self.assertEqual(done, ['The cycle through 2026-11-29, 2026-12-01, which an earlier run did not finish, was dropped; this run reads everything again.'])
+            self.assertEqual(update_site.drop_unfinished(), [])
+        self.assertEqual(sorted(p.name for p in cycles.iterdir()), ['2026-11-22'], 'a finished cycle keeps its evidence')
+        self.assertEqual((sh(self.clone, 'status', '--porcelain'), (self.clone/'imports/matches.csv').read_text()), ('', 'id\n1\n'))
+
+    def test_a_checkout_with_other_changes_is_left_exactly_as_it_is(self):
+        cycles = self.cycles(('2026-11-29', '{"as_of": "2026-11-29"}'))
+        (self.clone/'imports/matches.csv').write_text('id\n1\n2\n')
+        (self.clone/'src/app.js').write_text('// someone is working here\n')
+        with patch.object(refresh, 'CYCLES', cycles):
+            self.assertEqual(update_site.drop_unfinished(), [])
+        self.assertTrue((cycles/'2026-11-29').exists())
+        self.assertEqual((self.clone/'imports/matches.csv').read_text(), 'id\n1\n2\n')
 
 
 class HelperTests(unittest.TestCase):
-    def test_only_one_run_at_a_time_and_a_dead_lock_is_taken_over(self):
+    def test_only_one_run_at_a_time_and_a_lock_nobody_holds_is_taken_over(self):
         with tempfile.TemporaryDirectory() as tmp:
             lock = Path(tmp)/'capture'/'update.lock'
             with update_site.single_run(lock):
@@ -200,89 +301,117 @@ class HelperTests(unittest.TestCase):
                     with update_site.single_run(lock):
                         pass
             self.assertFalse(lock.exists())
-            lock.write_text('999999999')  # no such process
+            for left_behind in ('999999999', '', 'not a number'):  # no such process; a run that died before writing its number
+                lock.write_text(left_behind)
+                with update_site.single_run(lock):
+                    self.assertEqual(lock.read_text(), str(os.getpid()))
+            # A lock older than any run lasts: its number may belong to another process by now.
+            lock.write_text(str(os.getpid()))
+            old = time.time()-13*3600
+            os.utime(lock, (old, old))
             with update_site.single_run(lock):
-                self.assertEqual(lock.read_text(), str(os.getpid()))
+                pass
 
-    def test_unfinished_names_the_cycle_that_was_never_staged(self):
+    def test_a_lock_held_by_a_process_of_another_user_counts_as_a_running_update(self):
         with tempfile.TemporaryDirectory() as tmp:
-            cycles = Path(tmp)
-            for name, note in (('2026-11-22', {'staged': 'abc'}), ('2026-11-29', {'as_of': '2026-11-29'}), ('2026-11-30', None)):
-                (cycles/name).mkdir()
-                if note:
-                    (cycles/name/'cycle.json').write_text(json.dumps(note))
-            (cycles/'checks.log').write_text('{}\n')
-            self.assertEqual(update_site.unfinished(cycles), '2026-11-29')
-            (cycles/'2026-11-29'/'cycle.json').write_text(json.dumps({'staged': 'def'}))
-            self.assertIsNone(update_site.unfinished(cycles))
+            lock = Path(tmp)/'update.lock'
+            lock.write_text('4242')
+
+            def not_ours(pid, signal):
+                raise PermissionError
+            with patch.object(update_site.os, 'kill', not_ours), self.assertRaisesRegex(Stop, r'Another update is running \(process 4242\)'):
+                with update_site.single_run(lock):
+                    pass
 
     def test_every_outcome_has_a_plain_sentence(self):
         say = update_site.describe
         self.assertEqual(say({'status': 'published', 'version': '1.5.2', 'news': ['12 new singles', '3 new team fixtures']}),
                          'Published as v1.5.2: 12 new singles; 3 new team fixtures.')
         self.assertEqual(say({'status': 'nothing_new', 'requests': 102}), 'Nothing new at the source. Nothing was changed.')
-        self.assertIn('staged but not published (12 new singles)', say({'status': 'staged', 'news': ['12 new singles']}))
-        self.assertEqual(say({'status': 'stopped', 'reason': 'Event 874 changed'}), 'Stopped for review: Event 874 changed')
-        self.assertEqual(say({'status': 'stopped', 'done': 'published', 'version': '1.5.2', 'reason': 'a ranking list was revised'}),
-                         'Stopped for review (v1.5.2 was published first): a ranking list was revised')
-        self.assertEqual(say({'status': 'not_run', 'reason': 'Another update is running'}), 'Could not run: Another update is running')
+        self.assertEqual(say({'status': 'staged', 'news': ['12 new singles']}), 'New results are staged but not published (12 new singles): publishing was not asked for.')
+        self.assertEqual(say({'status': 'stopped', 'reason': '1 competition(s) could not be checked'}), 'Please look: 1 competition(s) could not be checked')
+        self.assertEqual(say({'status': 'stopped', 'done': 'published', 'version': '1.5.2', 'reason': 'a ranking list was not taken over'}),
+                         'Please look (v1.5.2 was published first): a ranking list was not taken over')
+        self.assertEqual(say({'status': 'not_run', 'reason': 'GitHub could not be reached for 10 minutes', 'retry': True}),
+                         'Could not run: GitHub could not be reached for 10 minutes It will be tried again on the next run.')
         self.assertEqual(say({'status': 'failed', 'reason': 'OSError: disk full'}), 'Failed part-way: OSError: disk full')
 
-    def test_each_run_is_added_to_the_run_log(self):
+    def test_each_run_is_added_to_the_run_log_and_leaves_a_heartbeat_outside_the_project(self):
         with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp)/'capture'/'update-runs.log'
+            log, state = Path(tmp)/'capture'/'update-runs.log', Path(tmp)/'state'
             update_site.log_run({'status': 'nothing_new'}, log, now='2026-12-07T07:31:00+02:00')
             update_site.log_run({'status': 'published', 'version': '1.5.2', 'news': ['Πάτρα']}, log, now='2026-12-14T07:40:00+02:00')
             lines = [json.loads(line) for line in log.read_text(encoding='utf-8').splitlines()]
+            update_site.heartbeat({'status': 'not_run'}, state, now='2026-12-07T07:31:00+02:00')
+            self.assertEqual((json.loads((state/'last-run.json').read_text()), (state/'last-ok').exists()),
+                             ({'at': '2026-12-07T07:31:00+02:00', 'status': 'not_run'}, False), 'a run that could not run is no sign of life')
+            update_site.heartbeat({'status': 'nothing_new'}, state, now='2026-12-08T07:31:00+02:00')
+            self.assertEqual((state/'last-ok').read_text(), '2026-12-08T07:31:00+02:00\n')
+            update_site.heartbeat({'status': 'published'}, Path(tmp)/'capture'/'update-runs.log'/'not-a-folder')  # cannot be written: no error
         self.assertEqual(lines, [{'at': '2026-12-07T07:31:00+02:00', 'status': 'nothing_new'},
                                  {'at': '2026-12-14T07:40:00+02:00', 'status': 'published', 'version': '1.5.2', 'news': ['Πάτρα']}])
+        with patch.dict(os.environ, {'GREEK_TT_STATE': '/somewhere/else'}):
+            self.assertEqual(update_site.state_folder(), Path('/somewhere/else'))
 
-    def test_the_notification_quotes_its_text_and_never_fails_the_run(self):
-        calls = []
-        done = type('Done', (), {'returncode': 0})()
-        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', lambda *a, **k: calls.append(a[0]) or done):
+    def test_a_week_is_done_once_a_run_has_finished_since_the_chosen_weekday_began(self):
+        zone = dt.timezone(dt.timedelta(hours=2))
+        wednesday = dt.datetime(2026, 12, 9, 7, 30, tzinfo=zone)
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp)/'update-runs.log'
+            self.assertFalse(update_site.week_done(log, 1, wednesday))
+            entries = [('2026-11-30T07:31:00+02:00', 'published'), ('2026-12-07T07:31:00+02:00', 'not_run'), ('2026-12-08T07:31:00+02:00', 'failed')]
+            log.write_text('not json\n'+''.join(json.dumps({'at': at, 'status': status})+'\n' for at, status in entries))
+            self.assertFalse(update_site.week_done(log, 1, wednesday), 'Monday and Tuesday could not run: Wednesday tries again')
+            with log.open('a') as more:
+                more.write(json.dumps({'at': '2026-12-09T07:35:00+02:00', 'status': 'nothing_new'})+'\n')
+            self.assertTrue(update_site.week_done(log, 1, wednesday.replace(hour=8)))
+            self.assertTrue(update_site.week_done(log, 1, dt.datetime(2026, 12, 13, 23, 0, tzinfo=zone)), 'still the same week on Sunday')
+            self.assertFalse(update_site.week_done(log, 1, dt.datetime(2026, 12, 14, 7, 30, tzinfo=zone)), 'the next Monday is a new week')
+            self.assertFalse(update_site.week_done(log, 4, dt.datetime(2026, 12, 10, 7, 30, tzinfo=zone)), 'a week that starts on Thursday')
+
+    def test_the_notification_and_the_dialog_quote_their_text_and_never_fail_the_run(self):
+        calls, opened = [], []
+        done_ = type('Done', (), {'returncode': 0})()
+        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', lambda *a, **k: calls.append(a[0]) or done_), \
+                patch.object(update_site.subprocess, 'Popen', lambda command, **k: opened.append((command, k.get('start_new_session')))):
             self.assertTrue(update_site.notify('Stopped: the "2010" club \\ again'))
+            self.assertTrue(update_site.alert('Please look: "874"'))
         self.assertEqual(calls, [['osascript', '-e', 'display notification "Stopped: the \\"2010\\" club \\\\ again" with title "Greek TT Archive"']])
+        self.assertEqual(opened, [(['osascript', '-e', 'display alert "Greek TT Archive: the update needs you" message "Please look: \\"874\\"" '
+                                    'as warning giving up after 86400'], True)], 'the dialog is left running on its own, so it outlives the run')
+
         def missing(*a, **k):
             raise FileNotFoundError('osascript')
-        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', missing):
-            self.assertFalse(update_site.notify('x'))
+        with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'run', missing), \
+                patch.object(update_site.subprocess, 'Popen', missing):
+            self.assertEqual((update_site.notify('x'), update_site.alert('x')), (False, False))
         with patch.object(update_site.sys, 'platform', 'linux'), patch.object(update_site.subprocess, 'run', missing):
-            self.assertFalse(update_site.notify('x'))
+            self.assertEqual((update_site.notify('x'), update_site.alert('x')), (False, False))
 
-    def test_a_ranking_list_the_source_revised_is_named_and_an_excepted_club_is_not_a_revision(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)/'ranking-history'
-            source.held(folder)  # the 1 October list, as imported
-            exceptions = Path(tmp)/'exceptions.json'
-            exceptions.write_text(json.dumps({'version': 1, 'clubs': [{'player_id': 'httf-102', 'source_club': '2010',
-                                                                        'reviewed': '2026-11-26', 'evidence': 'a year in the club field'}]}))
-            selector = source.SELECTOR.format(latest='2026-10-01', older='')
+    def test_trouble_with_the_network_is_told_from_trouble_with_the_data(self):
+        trouble = update_site.network_trouble
+        for error in (refresh.SourceUnavailable('no answer'), urllib.error.URLError('nodename nor servname provided'), TimeoutError(),
+                      urllib.error.HTTPError('u', 503, 'Service Unavailable', None, None), DataError('git push origin HEAD:develop failed: fatal: unable to access'),
+                      DataError('import_rankings.py failed: ttscore.SourceAccessError: Network retrieval failed: /customer_ranking.php')):
+            self.assertTrue(trouble(error), repr(error))
+        for error in (urllib.error.HTTPError('u', 404, 'Not Found', None, None), DataError('Event 874: published matches record differs'), OSError('disk full')):
+            self.assertFalse(trouble(error), repr(error))
 
-            def check(latest_rows):
-                pages = {source.SELECTOR_KEY: selector, source.LATEST: source.table(latest_rows)}
-                with patch.object(update_site.ranking_history, 'FOLDER', folder), patch.object(import_rankings, 'EXCEPTIONS', exceptions), \
-                        patch.object(update_site, 'Client', lambda cache, delay: source.FakeSource(pages)):
-                    return update_site.revised_rankings(Path(tmp)/'cache')
-            self.assertEqual(check(source.OCTOBER), [])
-            self.assertEqual(check([(1, '101', 'One', '900.5'), (2, '102', 'Two', '800.0', '2010')]), [])
-            self.assertEqual(check([(1, '101', 'One', '900.5'), (2, '103', 'Three', '850.0'), (3, '102', 'Two', '800.0')]),
-                             ['Men 2026-10-01 (--replace 15:2026-10-01)'])
-            self.assertEqual(check([(1, '101', 'One', '900.5'), (2, 'pending', 'Two', '800.0')]),
-                             ['Men (could not be read: Malformed ranking row; snapshot rejected)'])
-            selector = selector.replace('value="15">Men', 'value="16">Women')
-            self.assertEqual(check(source.OCTOBER), [], 'a category the source no longer offers is not asked for')
+    def test_a_run_waits_for_the_network_and_gives_up_after_the_time_allowed(self):
+        answers, naps, clock = iter([1, 1, 0]), [], [0.0]
+        done_ = lambda code: type('Done', (), {'returncode': code, 'stderr': 'fatal: unable to access: Could not resolve host: github.com'})()  # noqa: E731
 
-    def test_a_lock_held_by_a_process_of_another_user_counts_as_a_running_update(self):
-        def not_ours(pid, signal):
-            raise PermissionError(pid)
-        with tempfile.TemporaryDirectory() as tmp:
-            lock = Path(tmp)/'update.lock'
-            lock.write_text('4242')
-            with patch.object(update_site.os, 'kill', not_ours), self.assertRaisesRegex(Stop, r'Another update is running \(process 4242\)'):
-                with update_site.single_run(lock):
-                    self.fail('the run must not start')
-            self.assertEqual(lock.read_text(), '4242', 'the other run keeps its lock')
+        def nap(seconds):
+            naps.append(seconds)
+            clock[0] += seconds
+        with patch.object(update_site.subprocess, 'run', lambda *a, **k: done_(next(answers))), patch.object(update_site.time, 'sleep', nap), \
+                patch.object(update_site.time, 'monotonic', lambda: clock[0]):
+            update_site.wait_for_network()
+            self.assertEqual(naps, [20, 20])
+            with patch.object(update_site.subprocess, 'run', lambda *a, **k: done_(1)), self.assertRaises(Stop) as stopped:
+                update_site.wait_for_network(minutes=1)
+        self.assertEqual((stopped.exception.code, stopped.exception.summary), (3, {'retry': True}))
+        self.assertIn('GitHub could not be reached for 1 minutes: fatal: unable to access', str(stopped.exception))
 
     def test_the_archive_records_the_day_it_was_checked_through(self):
         self.assertRegex(update_site.checked_through(), r'^\d{4}-\d\d-\d\d$')
@@ -308,7 +437,7 @@ class WaitingTests(unittest.TestCase):
             return update_site.wait_for_workflow('abc1234def', update_site.DEPLOY, minutes), asked, naps
 
     def run_of(self, status, conclusion='', name=update_site.DEPLOY):
-        return {'name': name, 'status': status, 'conclusion': conclusion}
+        return {'name': name, 'status': status, 'conclusion': conclusion, 'databaseId': 7}
 
     def test_it_waits_until_the_named_workflow_has_finished_for_the_commit(self):
         other = self.run_of('completed', 'failure', name='Validate archive')
@@ -321,11 +450,11 @@ class WaitingTests(unittest.TestCase):
         self.assertFalse(self.workflow([self.run_of('completed', 'failure')])[0])
         self.assertFalse(self.workflow([self.run_of('completed', 'success'), self.run_of('completed', 'cancelled')])[0])
 
-    def test_a_workflow_that_never_finishes_stops_the_run_for_review(self):
+    def test_a_workflow_that_never_finishes_is_left_for_the_next_run(self):
         with self.assertRaises(Stop) as stopped:
             self.workflow(minutes=0)
-        self.assertEqual((stopped.exception.code, str(stopped.exception)),
-                         (2, f'Timed out waiting for "{update_site.DEPLOY}" on abc1234'))
+        self.assertEqual((stopped.exception.code, stopped.exception.summary, str(stopped.exception)),
+                         (3, {'retry': True}, f'Timed out waiting for "{update_site.DEPLOY}" on abc1234'))
 
     def test_the_public_site_is_asked_for_its_version_until_the_caller_is_satisfied(self):
         replies = iter([OSError('timed out'), b'not json', b'{"version": "1.5.1"}', b'{"version": "1.5.2"}'])
@@ -349,10 +478,10 @@ class WaitingTests(unittest.TestCase):
 
 
 class PublishTests(unittest.TestCase):
-    """publish() with the release script, the push, GitHub and the site replaced: nothing is cut or pushed."""
+    """publish() and finish_deploy() with the release script, the push, GitHub and the site replaced: nothing is cut or pushed."""
 
-    def publish(self, *, cut=done(), push=done(), deployed=True, site=('1.5.1', '1.5.2')):
-        commands = []
+    def publish(self, *, validated=True, cut=done(), push=done(), deployed=True, site=('1.5.1', '1.5.2')):
+        commands, waited = [], []
 
         def run(command, **kwargs):
             commands.append((command, kwargs.get('env', {}).get('PUBLISH')))
@@ -361,38 +490,74 @@ class PublishTests(unittest.TestCase):
             if command[:3] == ['git', 'push', '--atomic']:
                 return push
             raise AssertionError(f'unexpected command: {command}')  # fail closed
-        with patch.object(update_site.subprocess, 'run', run), patch.object(update_site, 'read_version', lambda root: '1.5.2'), \
-                patch.object(update_site.refresh, 'git', lambda *command: 'abc1234def'), \
-                patch.object(update_site, 'wait_for_workflow', lambda commit, name: deployed), \
-                patch.object(update_site, 'live_version', lambda: iter(site)):
-            try:
-                return update_site.publish(), commands
-            except Stop as stop:
-                return stop, commands
 
-    def test_a_refresh_is_released_pushed_with_its_tag_and_confirmed_on_the_site(self):
-        version, commands = self.publish()
+        def workflow(commit, name):
+            waited.append(name)
+            return validated if name == refresh.VALIDATION else deployed
+        with patch.object(update_site.subprocess, 'run', run), patch.object(update_site, 'read_version', lambda root: '1.5.2'), \
+                patch.object(refresh, 'git', lambda *command: 'abc1234def'), patch.object(refresh, 'say', lambda text: None), \
+                patch.object(update_site, 'wait_for_workflow', workflow), patch.object(update_site, 'live_version', lambda: iter(site)):
+            try:
+                return update_site.publish(), commands, waited
+            except Stop as stop:
+                return stop, commands, waited
+
+    def test_results_are_released_pushed_with_their_tag_and_confirmed_on_the_site(self):
+        version, commands, waited = self.publish()
         self.assertEqual(version, '1.5.2')
         self.assertEqual(commands[1], (['git', 'push', '--atomic', 'origin', 'develop', 'develop:main', 'v1.5.2'], '1'),
                          'the guard lets only this push through: develop, main and the tag together, asked for with PUBLISH=1')
-        self.assertEqual(len(commands), 2)
+        self.assertEqual((len(commands), waited), (2, [refresh.VALIDATION, update_site.DEPLOY]),
+                         'nothing is released before GitHub has validated the very commit that is released')
 
-    def test_each_step_that_fails_stops_for_review_and_says_how_far_it_got(self):
-        stop, commands = self.publish(cut=done(1, '', 'Not released: origin/main has commits this checkout lacks'))
+    def test_each_step_that_fails_says_how_far_it_got_and_whether_trying_again_can_help(self):
+        stop, commands, _ = self.publish(validated=False)
+        self.assertEqual((stop.code, commands), (2, []), 'results that failed validation are not released')
+        self.assertIn('"Validate archive" failed for abc1234', str(stop))
+        stop, commands, _ = self.publish(cut=done(1, '', 'Not released: origin/main has commits this checkout lacks'))
         self.assertEqual((stop.code, len(commands)), (2, 1), 'nothing is pushed when no release was cut')
         self.assertIn('the release was not cut: Not released: origin/main has commits', str(stop))
-        stop, _ = self.publish(push=done(1, '', 'Push to main refused by the pre-push guard'))
-        self.assertEqual((stop.code, str(stop)), (2, 'Release 1.5.2 is cut locally, but the push was refused: Push to main refused by the pre-push guard'))
-        stop, _ = self.publish(deployed=False)
+        stop, _, _ = self.publish(push=done(1, '', 'Push to main refused by the pre-push guard'))
+        self.assertEqual((stop.code, str(stop)), (2, 'Release 1.5.2 was cut, but its push did not go through: Push to main refused by the pre-push guard'))
+        stop, _, _ = self.publish(push=done(1, '', 'fatal: unable to access \'https://github.com/x.git/\': Could not resolve host: github.com'))
+        self.assertEqual((stop.code, stop.summary), (3, {'retry': True}), 'a push the network refused is tried again by the next run')
+        stop, _, _ = self.publish(deployed=False)
         self.assertIn('was pushed, but its deploy failed', str(stop))
-        stop, _ = self.publish(site=('1.5.1', None, '1.5.1'))
-        self.assertEqual((stop.code, str(stop)), (2, 'Release 1.5.2 was deployed, but the public site does not report it yet'))
+
+    def test_a_site_that_is_slow_to_show_a_finished_deploy_is_not_an_alarm(self):
+        version, _, _ = self.publish(site=('1.5.1', None, '1.5.1'))
+        self.assertEqual(version, '1.5.2')
+
+    def finish(self, *, live, runs):
+        commands = []
+
+        def run(command, **kwargs):
+            commands.append(command)
+            if command[:3] == ['gh', 'run', 'list']:
+                return done(0, json.dumps(runs))
+            if command[:3] in (['gh', 'run', 'rerun'], ['gh', 'workflow', 'run']):
+                return done()
+            raise AssertionError(f'unexpected command: {command}')
+        with patch.object(update_site.subprocess, 'run', run), patch.object(update_site, 'read_version', lambda root: '1.5.2'), \
+                patch.object(refresh, 'git', lambda *command: 'abc1234def'), patch.object(refresh, 'say', lambda text: None), \
+                patch.object(update_site, 'live_version', lambda attempts=20, pause=15: iter([live]) if attempts == 1 else iter(['1.5.2'])), \
+                patch.object(update_site, 'wait_for_workflow', lambda commit, name: True), patch.object(update_site.time, 'sleep', lambda s: None):
+            return update_site.finish_deploy(), [command[:3] for command in commands if command[:3] != ['gh', 'run', 'list']]
+
+    def test_a_release_that_never_reached_the_site_is_deployed_again(self):
+        run_of = lambda status, conclusion: {'name': update_site.DEPLOY, 'status': status, 'conclusion': conclusion, 'databaseId': 77}  # noqa: E731
+        self.assertEqual(self.finish(live='1.5.2', runs=[]), (None, []))            # the site is up to date
+        self.assertEqual(self.finish(live=None, runs=[]), (None, []))               # the site cannot be asked right now
+        self.assertEqual(self.finish(live='1.5.1', runs=[run_of('completed', 'success')]), (None, []))  # deployed, only slow to show
+        note = 'Release 1.5.2 had not reached the public site; it is deployed now.'
+        self.assertEqual(self.finish(live='1.5.1', runs=[run_of('completed', 'failure')]), (note, [['gh', 'run', 'rerun']]))
+        self.assertEqual(self.finish(live='1.5.1', runs=[]), (note, [['gh', 'workflow', 'run']]), 'a deploy that never started is started')
 
 
 class CommandTests(unittest.TestCase):
-    """main(): every way a run can end leaves an exit status, a line in the run log and a printed summary."""
+    """main(): every way a run can end leaves an exit status, a line in the run log, a heartbeat and a printed summary."""
 
-    def run_main(self, outcome, *arguments):
+    def run_main(self, outcome, *arguments, earlier=()):
         def update(args):
             if isinstance(outcome, BaseException):
                 raise outcome
@@ -400,55 +565,76 @@ class CommandTests(unittest.TestCase):
 
         def untouched(*args, **kwargs):  # fail closed: main() itself must reach neither Git nor the source
             raise AssertionError('the update was not replaced')
-        notes, printed = [], io.StringIO()
+        notes, alerts, printed = [], [], io.StringIO()
         with tempfile.TemporaryDirectory() as tmp:
-            capture = Path(tmp)/'capture'
-            with patch.object(update_site, 'update', update), patch.object(update_site.refresh, 'CAPTURE', capture), \
-                    patch.object(update_site.refresh, 'git', untouched), patch.object(update_site.refresh, 'run', untouched), \
-                    patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site, 'notify', notes.append), \
-                    patch.object(sys, 'argv', ['update_site.py', *arguments]), contextlib.redirect_stdout(printed):
+            capture, state = Path(tmp)/'capture', Path(tmp)/'state'
+            if earlier:
+                capture.mkdir()
+                (capture/'update-runs.log').write_text(''.join(json.dumps(entry)+'\n' for entry in earlier))
+            with patch.object(update_site, 'update', update), patch.object(refresh, 'CAPTURE', capture), \
+                    patch.object(refresh, 'git', untouched), patch.object(refresh, 'run', untouched), \
+                    patch.object(refresh, 'say', lambda text: None), patch.object(update_site, 'notify', notes.append), \
+                    patch.object(update_site, 'alert', alerts.append), patch.dict(os.environ, {'GREEK_TT_STATE': str(state)}), \
+                    patch.object(sys, 'argv', ['update_site.py', *arguments]), contextlib.redirect_stdout(printed), \
+                    contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as ended:
                     update_site.main()
-            logged = [json.loads(line) for line in (capture/'update-runs.log').read_text(encoding='utf-8').splitlines()]
+            log = capture/'update-runs.log'
+            logged = [json.loads(line) for line in log.read_text(encoding='utf-8').splitlines()][len(earlier):] if log.exists() else []
             self.assertFalse((capture/'update.lock').exists(), 'the lock is released however the run ends')
+            self.heartbeat = json.loads((state/'last-run.json').read_text()) if (state/'last-run.json').exists() else None
+        self.alerts, self.printed = alerts, printed.getvalue()
+        if not logged:
+            return ended.exception.code, None, notes
         self.assertEqual(len(logged), 1)
         self.assertRegex(logged[0].pop('at'), r'^\d{4}-\d\d-\d\dT')
-        self.assertEqual(json.loads(printed.getvalue()), logged[0], 'the printed summary is the logged one')
+        self.assertEqual(json.loads(self.printed), logged[0], 'the printed summary is the logged one')
         return ended.exception.code, logged[0], notes
 
-    def test_a_finished_run_ends_cleanly_with_its_summary(self):
+    def test_a_finished_run_ends_cleanly_with_its_summary_and_a_heartbeat(self):
         code, summary, notes = self.run_main({'status': 'nothing_new', 'as_of': '2026-12-06', 'requests': 102})
         self.assertEqual((code, summary, notes), (0, {'status': 'nothing_new', 'as_of': '2026-12-06', 'requests': 102}, []))
+        self.assertEqual(self.heartbeat['status'], 'nothing_new')
 
     def test_the_outcome_is_shown_as_a_notification_when_asked(self):
         _, summary, notes = self.run_main({'status': 'published', 'version': '1.5.2', 'news': ['12 new singles']}, '--publish', '--notify')
-        self.assertEqual(notes, ['Published as v1.5.2: 12 new singles.'])
+        self.assertEqual((notes, self.alerts), (['Published as v1.5.2: 12 new singles.'], []))
 
-    def test_a_stop_for_review_keeps_what_was_done_before_it(self):
-        stop = Stop(2, 'The source revised ranking list(s)', {'status': 'staged', 'commit': 'abc1234', 'as_of': '2026-12-06'})
-        code, summary, notes = self.run_main(stop, '--notify')
-        self.assertEqual(code, 2)
-        self.assertEqual(summary, {'status': 'stopped', 'done': 'staged', 'commit': 'abc1234', 'as_of': '2026-12-06',
-                                   'reason': 'The source revised ranking list(s)'})
-        self.assertEqual(notes, ['Stopped for review (new results were staged first): The source revised ranking list(s)'])
-
-    def test_a_rejected_ranking_list_ends_the_run_with_status_2_after_the_release_and_says_so(self):
-        left_out = ['Men 2026-12-01 (Malformed ranking row; snapshot rejected)']
-        stop = Stop(2, RunTests.LEFT_OUT, {'status': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06',
-                                           'rejected_rankings': left_out})
+    def test_what_needs_a_person_keeps_what_was_done_before_it_and_stays_on_the_screen(self):
+        told = '1 competition(s) could not be checked and stay as archived: 874 (the source did not answer).'
+        stop = Stop(2, told, {'status': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06', 'attention': [told]})
         code, summary, notes = self.run_main(stop, '--publish', '--notify')
         self.assertEqual(code, 2)
         self.assertEqual(summary, {'status': 'stopped', 'done': 'published', 'version': '1.5.9', 'commit': 'abc1234', 'as_of': '2026-12-06',
-                                   'rejected_rankings': left_out, 'reason': RunTests.LEFT_OUT})
-        self.assertEqual(notes, ['Stopped for review (v1.5.9 was published first): '+RunTests.LEFT_OUT])
+                                   'attention': [told], 'reason': told})
+        self.assertEqual(notes, ['Please look (v1.5.9 was published first): '+told])
+        self.assertEqual(self.alerts, notes, 'a dialog that stays until it is dismissed, besides the notification')
 
-    def test_a_run_that_could_not_start_and_one_that_failed_are_told_apart(self):
-        code, summary, _ = self.run_main(Stop(3, 'Publishing runs from the checkout of develop; this one is on main'))
-        self.assertEqual((code, summary['status'], summary['done']), (3, 'not_run', None))
-        code, summary, _ = self.run_main(DataError('imports/matches.csv: stale provenance'))
-        self.assertEqual((code, summary), (3, {'status': 'not_run', 'reason': 'imports/matches.csv: stale provenance'}))
-        code, summary, _ = self.run_main(OSError('disk full'))
-        self.assertEqual((code, summary), (3, {'status': 'failed', 'reason': 'OSError: disk full'}))
+    def test_a_run_that_could_not_start_one_that_can_be_tried_again_and_one_that_failed_are_told_apart(self):
+        code, summary, _ = self.run_main(Stop(3, 'Publishing runs from the checkout of develop; this one is on main'), '--notify')
+        self.assertEqual((code, summary['status'], summary['done'], len(self.alerts)), (3, 'not_run', None, 1))
+        code, summary, notes = self.run_main(Stop(3, 'GitHub could not be reached for 10 minutes', {'retry': True}), '--notify')
+        self.assertEqual((code, summary['status'], summary['retry'], self.alerts), (3, 'not_run', True, []), 'no dialog: the next run tries again')
+        self.assertIn('It will be tried again on the next run.', notes[0])
+        code, summary, _ = self.run_main(DataError('git fetch --tags origin develop main failed: fatal: unable to access'))
+        self.assertEqual((code, summary['status'], summary['retry']), (3, 'not_run', True))
+        code, summary, _ = self.run_main(OSError('disk full'), '--notify')
+        self.assertEqual((code, summary, len(self.alerts)), (3, {'status': 'failed', 'reason': 'OSError: disk full'}, 1))
+
+    def test_a_weekly_job_does_nothing_once_the_week_has_its_run_and_tries_again_after_a_failure(self):
+        now = dt.datetime.now().astimezone()
+        monday = (now-dt.timedelta(days=now.weekday())).replace(hour=0, minute=1, second=0, microsecond=0)
+        ran = {'at': monday.isoformat(timespec='seconds'), 'status': 'published'}
+        code, summary, _ = self.run_main({'status': 'nothing_new'}, '--weekly', '1', earlier=[ran])
+        self.assertEqual((code, summary, self.heartbeat), (0, None, None), 'no cycle, no log line, no heartbeat')
+        self.assertIn("This week's update has already run", self.printed)
+        failed = {'at': monday.isoformat(timespec='seconds'), 'status': 'not_run'}
+        code, summary, _ = self.run_main({'status': 'nothing_new'}, '--weekly', '1', earlier=[failed])
+        self.assertEqual((code, summary), (0, {'status': 'nothing_new'}))
+
+    def test_a_cutoff_that_is_no_date_is_refused(self):
+        code, summary, _ = self.run_main({'status': 'nothing_new'}, '--as-of', '../elsewhere')
+        self.assertEqual((code, summary), (2, None))
 
     def test_newer_scripts_restart_the_run_with_the_same_options_marked_as_restarted(self):
         class Replaced(Exception):
@@ -459,8 +645,8 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             def restart(args):
                 raise update_site.Restart
-            with patch.object(update_site, 'update', restart), patch.object(update_site.refresh, 'CAPTURE', Path(tmp)), \
-                    patch.object(update_site.refresh, 'say', lambda text: None), patch.object(update_site.os, 'execve', execve), \
+            with patch.object(update_site, 'update', restart), patch.object(refresh, 'CAPTURE', Path(tmp)), \
+                    patch.object(refresh, 'say', lambda text: None), patch.object(update_site.os, 'execve', execve), \
                     patch.object(sys, 'argv', ['update_site.py', '--publish', '--notify']):
                 with self.assertRaises(Replaced) as replaced:
                     update_site.main()
