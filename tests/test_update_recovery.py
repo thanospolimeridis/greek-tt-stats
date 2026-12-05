@@ -213,7 +213,15 @@ class Project:
         (self.control/'gh_mode').write_text(gh+'\n')
         done = subprocess.run([sys.executable, str(self.root/'driver.py'), '--as-of', as_of, '--publish'], cwd=self.work, text=True,
                               capture_output=True, env=self.environment(RECOVERY_FAULT=fault))
-        return done.returncode, done.stdout+done.stderr
+        said = done.stdout+done.stderr
+        if done.returncode:
+            # What the cycle's steps printed, so that a failure on another machine (CI) can be read from its message.
+            folder = self.capture/'refresh'/as_of
+            said += f"\n--- {folder.name}: {sorted(p.name for p in folder.iterdir()) if folder.exists() else 'no folder'}"
+            for path in (folder/'refresh.log', folder/'state.json', folder/'cycle.json', self.work/'data'/'import-plan.json'):
+                if path.exists():
+                    said += f'\n--- {path.name}:\n'+path.read_text(encoding='utf-8', errors='replace')[-6000:]
+        return done.returncode, said
 
     def state(self):
         remote = lambda *args: git(self.origin, *args)  # noqa: E731
