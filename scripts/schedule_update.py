@@ -31,6 +31,7 @@ folder the project is in. Use `run` after `install`, while you are at the Mac, t
 answer it; an unanswered question would make the unattended run fail.
 """
 import argparse
+import datetime as dt
 import json
 import os
 from pathlib import Path
@@ -138,11 +139,40 @@ def load(label, definition):
     return loaded.stderr.strip() if loaded.returncode else ''
 
 
+def seed_heartbeat(log, state, now=None):
+    """Give the watchdog a starting point: the time of the last finished run in the run log, or now.
+
+    Runs record their heartbeat themselves, but one installed for the first time has
+    nothing to read yet and would warn at once. Returns the time written, or None if
+    there already was one.
+    """
+    stamp = Path(state)/'last-ok'
+    if stamp.exists():
+        return None
+    when = now or dt.datetime.now().astimezone()
+    for entry in reversed(last_runs(Path(log), count=10**6)):
+        try:
+            if entry.get('status') in update_site.FINISHED:
+                when = dt.datetime.fromisoformat(entry['at'])
+                break
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(when.isoformat(timespec='seconds')+'\n')
+    os.utime(stamp, (when.timestamp(), when.timestamp()))
+    return when
+
+
 def last_runs(path, count=5):
     if not path.exists():
         return []
-    lines = [line for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
-    return [json.loads(line) for line in lines[-count:]]
+    found = []
+    for line in path.read_text(encoding='utf-8').splitlines()[-count:]:
+        try:
+            found.append(json.loads(line))
+        except ValueError:
+            continue
+    return found
 
 
 def main():
@@ -170,6 +200,7 @@ def main():
         problem = make_ready(checkout, sys.executable)
         if problem:
             raise SystemExit(f'Not installed: {problem}')
+        seed_heartbeat(refresh.CAPTURE/'update-runs.log', update_site.state_folder())
         for label, definition in definitions.items():
             complaint = load(label, definition)
             if complaint:

@@ -85,6 +85,20 @@ class JobTests(unittest.TestCase):
             log.write_text(''.join(f'{{"at": "day {i}", "status": "nothing_new"}}\n' for i in range(8)))
             self.assertEqual([r['at'] for r in schedule_update.last_runs(log, 3)], ['day 5', 'day 6', 'day 7'])
 
+    def test_a_first_install_gives_the_watchdog_the_time_of_the_last_finished_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log, state = Path(tmp)/'update-runs.log', Path(tmp)/'state'
+            log.write_text('{"at": "2026-12-02T17:02:46+02:00", "status": "published"}\nnot json\n'
+                           '{"at": "2026-12-04T07:30:00+02:00", "status": "not_run"}\n')
+            when = schedule_update.seed_heartbeat(log, state)
+            self.assertEqual((when.isoformat(), (state/'last-ok').read_text()), ('2026-12-02T17:02:46+02:00', '2026-12-02T17:02:46+02:00\n'),
+                             'a run that could not run is no sign of life')
+            self.assertEqual(int((state/'last-ok').stat().st_mtime), int(when.timestamp()), 'the watchdog reads the file\'s time')
+            self.assertIsNone(schedule_update.seed_heartbeat(log, state), 'an existing heartbeat is never moved')
+            fresh = Path(tmp)/'fresh'
+            now = schedule_update.dt.datetime(2026, 12, 5, 12, 0, tzinfo=schedule_update.dt.timezone.utc)
+            self.assertEqual(schedule_update.seed_heartbeat(Path(tmp)/'no-log', fresh, now=now), now, 'no run yet: the watchdog counts from now')
+
     def test_the_job_files_belong_to_the_user_and_are_named_after_the_jobs(self):
         agents = Path.home()/'Library'/'LaunchAgents'
         self.assertEqual(schedule_update.agent_file(), agents/'io.github.greek-tt-stats.weekly-update.plist')
@@ -151,6 +165,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.launchd(), ['bootout', 'bootstrap', 'bootout', 'bootstrap'])
         self.assertEqual(plistlib.loads(self.agent().read_bytes()), schedule_update.job(Path('/repo/develop'), sys.executable, self.capture, 5, 18, 5))
         self.assertEqual(plistlib.loads(self.agent(schedule_update.WATCHDOG).read_bytes()), schedule_update.watchdog(self.state))
+        self.assertTrue((self.state/'last-ok').exists(), 'the watchdog has a heartbeat to read from the start')
         fetched = [command[:2] for command in self.calls if command[0] == 'git' and command[1] != 'worktree']
         self.assertEqual(fetched, [['git', 'fetch'], ['git', 'merge']], 'the develop checkout is brought up to date first')
 
