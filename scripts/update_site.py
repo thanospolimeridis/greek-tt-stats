@@ -366,7 +366,8 @@ def one_cycle(as_of, args, tries=3, wait=10):
     for attempt in range(1, tries+1):
         try:
             return refresh.run(argparse.Namespace(as_of=as_of, recheck_sheets=args.deep, offline=False, no_rankings=False,
-                                                  no_standings=False, no_stage=False, always=False, retries=3, retry_wait=10))
+                                                  no_standings=False, no_stage=False, always=False, retries=3, retry_wait=10,
+                                                  allow_large_change=getattr(args, 'allow_large_change', False)))
         except (DataError, OSError) as exc:
             if not network_trouble(exc):
                 raise
@@ -585,6 +586,8 @@ def main():
     parser.add_argument('--deep', action='store_true', help='Read every match sheet again')
     parser.add_argument('--as-of', help='Result cutoff, YYYY-MM-DD (default: yesterday in Athens)')
     parser.add_argument('--notify', action='store_true', help='Show the outcome on the desktop (macOS)')
+    parser.add_argument('--allow-large-change', action='store_true',
+                        help='Accept a cycle that looks like a fault at the source (a person decided it is real); never in the scheduled job')
     parser.add_argument('--weekly', type=int, choices=range(1, 8), metavar='WEEKDAY',
                         help='Do nothing if a run has finished since this weekday began (1 Monday ... 7 Sunday)')
     args = parser.parse_args()

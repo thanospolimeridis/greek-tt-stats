@@ -486,13 +486,32 @@ class FollowLatestTests(unittest.TestCase):
         self.assertEqual(self.manifest()['coverage']['unknown_clubs'], [{'club': 'New Club', 'category': 'Men', 'date': '2026-10-01', 'rows': 1}])
         ranking_history.load(self.folder, CATALOG)
 
-    def test_an_athlete_who_left_the_list_is_dropped_or_cited_to_a_list_that_has_them(self):
+    def test_a_list_that_lost_a_large_share_of_its_athletes_is_not_taken_over(self):
         held(self.folder)
-        shrunk = [(1, '101', 'One', '900.5')]  # httf-102, known only from this list, is gone
-        _, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table(shrunk)})
-        self.assertEqual((summary['players_dropped'], self.players()), (1, []))
-        self.assertEqual(summary['updated'][0]['removed'], 1)
-        ranking_history.load(self.folder, CATALOG)
+        before = self.files()
+        _, summary = self.follow({SELECTOR_KEY: self.STILL_LATEST, LATEST: table([(1, '101', 'One', '900.5')])})  # 1 of 2 left
+        self.assertEqual((summary['changes'], summary['rejected_snapshots'][0]['reason']),
+                         (0, '1 athletes against 2 in the list of 2026-10-01; looks like a fault at the source'))
+        self.assertEqual(self.files()['rankings-2026.csv'], before['rankings-2026.csv'])
+        self.assertEqual(self.manifest()['requests'][LATEST]['sha256'], 'old', 'the held list keeps citing the response it came from')
+        # A new date whose list is far smaller than the newest one held is refused the same way.
+        _, summary = self.follow({SELECTOR_KEY: self.NEWER, DATED: table(OCTOBER), LATEST: table([(1, '101', 'One', '1.0')])})
+        self.assertEqual([(r['date'], r['reason'][:12]) for r in summary['rejected_snapshots']], [('2026-10-30', '1 athletes a')])
+        self.assertEqual(summary['snapshots_added'], 0)
+
+    def test_an_athlete_no_list_holds_any_more_is_dropped_and_one_still_listed_is_cited_again(self):
+        held(self.folder)
+        rows = import_rankings.read_rows(self.folder/'rankings-2026.csv')
+        import_rankings.write_rows(self.folder/'rankings-2026.csv', ranking_history.COLUMNS,
+                                   [r for r in rows if r['player_id'] != 'httf-102'])  # the list that had httf-102 was replaced without them
+        self.assertEqual((import_rankings.settle_players(self.folder), self.players()), (1, []))
+        held(Path(self.tmp.name)/'again')
+        other = Path(self.tmp.name)/'again'
+        rows = import_rankings.read_rows(other/'rankings-2026.csv')
+        import_rankings.write_rows(other/'rankings-2026.csv', ranking_history.COLUMNS,
+                                   [{**r, 'source_id': DATED} if r['player_id'] == 'httf-102' else r for r in rows])
+        self.assertEqual(import_rankings.settle_players(other), 0)
+        self.assertEqual([p['source_id'] for p in import_rankings.read_rows(other/'players.csv')], [DATED], 'cited to the list that has them')
 
     def test_an_athlete_missing_from_the_final_list_stays_cited_to_a_list_that_has_them(self):
         held(self.folder)

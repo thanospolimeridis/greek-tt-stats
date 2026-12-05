@@ -593,6 +593,19 @@ class RefreshCycleTests(CycleFixture):
         with self.assertRaisesRegex(DataError, 'accepted.json: expected version 1'):
             refresh.accepted_changes(cycle.accepted)
 
+    def test_a_cycle_that_looks_like_a_fault_at_the_source_stops_before_anything_is_written(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+        plan = refresh.prepare(cycle, offline=True)
+        refresh.collect(cycle, plan, offline=True)
+        self.assertEqual(refresh.unusual(cycle, plan), [])
+        with patch.object(refresh, 'MAX_NEW_RESULTS', 1):
+            self.assertEqual(refresh.unusual(cycle, plan), ['2 new results in one cycle'])
+        plan['catalog_changes']['delisted'] = ['4', '5', '6', '7']
+        self.assertEqual(refresh.unusual(cycle, plan), ["4 competitions left the source's public listing at once (first 4)"])
+        plan['catalog_changes']['delisted'] = ['4', '5', '6']
+        self.assertEqual(refresh.unusual(cycle, plan), [], 'a few at a time is ordinary')
+
     def test_a_cycle_cannot_reach_back_before_the_last_check(self):
         self.first_cycle()
         with self.assertRaisesRegex(DataError, 'already checked through 2026-11-20'):
@@ -720,6 +733,19 @@ class RefreshCommandTests(CycleFixture):
             result = self.run_command(later, no_rankings=False, no_stage=False)
         self.assertEqual((result['result'], [item['text'] for item in result['issues']]),
                          ('staged', ['The official rankings were left as they are: import_rankings.py failed: disk full']))
+
+    def test_an_unusual_cycle_stops_the_run_and_a_person_can_let_it_through(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+        published = {p.name: p.read_bytes() for p in self.published.iterdir() if p.is_file()}
+        with patch.object(refresh, 'MAX_NEW_RESULTS', 1), \
+                self.assertRaisesRegex(DataError, r'looks like a fault at the source, not news: 2 new results in one cycle\. Nothing was written'):
+            self.run_command(cycle, no_stage=False)
+        self.assertEqual({p.name: p.read_bytes() for p in self.published.iterdir() if p.is_file()}, published)
+        self.assertEqual(self.checks, [], 'nothing was promoted, rebuilt or tested')
+        with patch.object(refresh, 'MAX_NEW_RESULTS', 1):
+            result = self.run_command(cycle, no_stage=False, allow_large_change=True)
+        self.assertEqual(result['result'], 'staged')
 
     def test_a_run_without_the_ranking_step_has_nothing_for_a_person_to_look_at(self):
         self.first_cycle()

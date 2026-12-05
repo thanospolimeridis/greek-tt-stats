@@ -37,6 +37,9 @@ import ranking_history  # noqa: E402
 
 ADAPTER = 'ttscore-ranking-history-v1'
 EXCEPTIONS = ROOT/'data'/'ranking-source-exceptions.json'
+# A list that would lose more than this share of its athletes, against the held copy or the
+# category's previous list, is taken for a fault at the source and not taken over.
+SHRINK = 0.1
 
 
 def read_rows(path):
@@ -289,6 +292,11 @@ def main():
 
     rankings, players, coverage, rejected = {}, {}, [], []
     known_clubs = {c['id'] for c in catalog['clubs']}
+    # The size of each category's newest list held before this run, to judge a new date's list by.
+    sizes = {}
+    for entry in catalog['meta']['provenance']['coverage']['rankings']+manifest['coverage']['rankings']+list(again.values()):
+        if entry.get('rows') and entry['date'] >= sizes.get(entry['category'], ('', 0))[0]:
+            sizes[entry['category']] = (entry['date'], entry['rows'])
     unknown_clubs, unchanged, updated, left = {}, set(), [], set()
     held_rows = {}
     for (category_name, date) in followed:
@@ -312,6 +320,17 @@ def main():
                 left.add(category)
             continue
         if args.follow_latest:
+            # A list far smaller than the one held for its category is a fault at the source, not a new ranking.
+            size, (before_date, before_size) = len(snapshot.data['rankings']), sizes.get(names[category], ('', 0))
+            if before_size and before_date <= date and size < (1-SHRINK)*before_size:
+                rejected.append({'category': names[category], 'date': date,
+                                 'reason': f'{size} athletes against {before_size} in the list of {before_date}; looks like a fault at the source'})
+                print('Rejected', names[category], date, 'far smaller than the list held', flush=True)
+                if key in followed:
+                    manifest['coverage']['rankings'].append(followed[key])
+                    unchanged.add(key)
+                    left.add(category)
+                continue
             for name, count in without_unknown_clubs(snapshot, known_clubs).items():
                 unknown_clubs.setdefault(name, []).append({'category': names[category], 'date': date, 'rows': count})
         elif set(snapshot.data['clubs']) - known_clubs:  # the collector owns club identities

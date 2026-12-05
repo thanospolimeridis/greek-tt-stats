@@ -79,6 +79,10 @@ REMOTE = 'https://github.com/thanospolimeridis/greek-tt-stats.git'
 STAGING_BRANCH = 'develop'
 VALIDATION = 'Validate archive'
 BUNDLE = tuple(f'{kind}.csv' for kind in TYPES)+('provenance.json',)
+# More than this in one cycle looks like a fault at the source, not news: the cycle stops before
+# anything is written, and a person decides (refresh.py run --allow-large-change if it is real).
+MAX_DELISTED = 3        # competitions gone from the public listing at once
+MAX_NEW_RESULTS = 5000  # new singles, doubles and team fixtures together (the busiest week so far added 806)
 LABELS = {'matches': 'singles', 'doubles': 'doubles', 'fixtures': 'team fixtures', 'players': 'athletes', 'clubs': 'clubs', 'events': 'competitions'}
 LISTING_FIELDS = ('name', 'season', 'start_date', 'end_date', 'region', 'source_url', 'source_id', 'source_status')
 # What a refresh may change in the repository; anything else stops the staging step.
@@ -547,6 +551,21 @@ def refresh_standings(cycle, plan, folder=None):
     return len(events), result.get('rejected_tables', [])
 
 
+def unusual(cycle, plan):
+    """What makes this cycle look like a fault at the source rather than news, in sentences; empty when nothing does."""
+    found = []
+    delisted = (plan.get('catalog_changes') or {}).get('delisted') or []
+    if len(delisted) > MAX_DELISTED:
+        found.append(f"{len(delisted)} competitions left the source's public listing at once (first {delisted[0]})")
+    added = 0
+    for kind in ('matches', 'doubles', 'fixtures'):
+        if (cycle.base/f'{kind}.csv').read_bytes() != (cycle.staged/f'{kind}.csv').read_bytes():
+            added += len(set(table_rows(cycle.staged/f'{kind}.csv'))-set(table_rows(cycle.base/f'{kind}.csv')))
+    if added > MAX_NEW_RESULTS:
+        found.append(f'{added} new results in one cycle')
+    return found
+
+
 def table_rows(path):
     """A table by row id, without empty cells: a column that is empty throughout may be left out of a file."""
     with path.open(encoding='utf-8', newline='') as source:
@@ -787,6 +806,10 @@ def run(args):
         except DataError as exc:
             problems.append(problem('step:rankings', f'The official rankings could not be checked: {exc}'))
     news = whats_new(cycle, plan, rankings)
+    odd = [] if getattr(args, 'allow_large_change', False) else unusual(cycle, plan)
+    if odd:
+        raise DataError('This cycle looks like a fault at the source, not news: '+'; '.join(odd)
+                        + '. Nothing was written. If it is real, run: python3 scripts/refresh.py run --allow-large-change')
     promoted = (cycle.destination/'provenance.json').read_bytes() != (cycle.baseline/'provenance.json').read_bytes()
     if not news and not args.always and not promoted:
         found = issues(cycle, plan, rankings, problems)
@@ -891,6 +914,9 @@ def main():
     parser.add_argument('--no-standings', action='store_true')
     parser.add_argument('--no-stage', action='store_true', help='Stop after rebuilding and testing; commit and push nothing')
     parser.add_argument('--always', action='store_true', help='Stage the cycle even when it found nothing new')
+    parser.add_argument('--allow-large-change', action='store_true',
+                        help=f'Accept a cycle that looks like a fault at the source: more than {MAX_DELISTED} competitions delisted, '
+                             f'or more than {MAX_NEW_RESULTS} new results')
     parser.add_argument('--retries', type=int, default=3, help='Retries after a source or network outage (default 3)')
     parser.add_argument('--retry-wait', type=float, default=10, help='Minutes between those retries (default 10)')
     args = parser.parse_args()
