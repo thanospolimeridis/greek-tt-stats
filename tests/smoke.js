@@ -12,17 +12,22 @@ const published=JSON.parse(fs.readFileSync(path.join(root,'data','catalog.json')
 const db={events:JSON.parse(fs.readFileSync(path.join(root,'data','verified_events.json'),'utf8')),players:[],clubs:[],matches:[],fixtures:[],rankings:[],meta:{data_coverage:'event_catalog_only'}};
 let checks=0;
 function check(value,message){assert(value,message);checks++}
+// The footer's visit-count element, the last thing in its line: writing to it changes only what it holds.
+function visitSlot(container){
+  const open='<span id="visit-total">',html=container.innerHTML,at=html.indexOf(open),end=html.indexOf('</span></div>',at);
+  return at<0||end<0?null:{set innerHTML(value){container.innerHTML=html.slice(0,at+open.length)+value+html.slice(end)}};
+}
 function render(route,data=db,lang='el',fetcher,{source=script,referrer='',...extras}={}){
   const container={innerHTML:''};
   const handlers={};
   const context={
-    document:{referrer,documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(data)}:id==='app'?container:null},addEventListener(name,fn){handlers[name]=fn}},
+    document:{referrer,documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(data)}:id==='app'?container:id==='visit-total'?visitSlot(container):null},addEventListener(name,fn){handlers[name]=fn}},
     window:{addEventListener(name,fn){handlers[name]=fn},scrollTo(){}},
     localStorage:{getItem(){return lang},setItem(){}},
     location:{hash:'#'+route},Intl,URL,encodeURIComponent,decodeURIComponent,console,fetch:fetcher,...extras
   };
   vm.runInNewContext(source,context,source===script?{timeout:5000,filename:scriptUrl}:{timeout:5000});
-  return {get html(){return container.innerHTML},handlers,context,
+  return {get html(){return container.innerHTML},set html(value){container.innerHTML=value},handlers,context,
     change(id,value){handlers.change({target:{id,value}})},
     click(id){handlers.click({target:{closest(sel){return sel==='#'+id?{}:null}}})},
     search(value){handlers.input({target:{id:'search-roster',value,matches(){return true}}})}};
@@ -510,7 +515,7 @@ async function hostedChecks(){
  // (which can spell anything by chance and is ignored by GoatCounter).
  const named=url=>url.split('/count')[1].replace(/&rnd=[a-z0-9]*$/,'');
  const live=(route='home')=>({hash:'#'+route,hostname:'thanospolimeridis.github.io'});
- const visit=({route='home',data=hosted,lang='en',source=counted.source,location=live(route),...extras}={})=>{hits.length=0;return render(route,data,lang,async()=>({ok:false}),{source,location,Image:Pixel,...extras});};
+ const visit=({route='home',data=hosted,lang='en',source=counted.source,location=live(route),fetcher=async()=>({ok:false}),...extras}={})=>{hits.length=0;return render(route,data,lang,fetcher,{source,location,Image:Pixel,...extras});};
  visit({source:uncounted.source});
  check(!hits.length,'Without a site code the published page reports no visit');
  visit();
@@ -537,6 +542,62 @@ async function hostedChecks(){
  check(['<strong>Μέτρηση επισκέψεων.</strong>','GoatCounter','διεύθυνση IP','έως οκτώ ώρες','Φινλανδία και τη Γερμανία','Do Not Track ή Global Privacy Control','δεν χρησιμοποιεί cookies ή διαφημίσεις·','Πολιτική απορρήτου GoatCounter'].every(v=>countedPrivacyEl.includes(v))&&!countedPrivacyEl.includes('cookies, στατιστικά επισκεψιμότητας'),'The visit-counting paragraph of the privacy notice is available in Greek');
  const uncountedPrivacy=visit({route:'about',source:uncounted.source}).html,offlinePrivacy=visit({route:'about',data:sample}).html;
  check([uncountedPrivacy,offlinePrivacy].every(html=>html.includes('The site uses no cookies, analytics or advertising;')&&!html.includes('GoatCounter')&&!html.includes('Visit counting.'))&&visit({route:'about',lang:'el',source:uncounted.source}).html.includes('cookies, στατιστικά επισκεψιμότητας ή διαφημίσεις·'),'Without a site code, and in the offline copy, the privacy notice still says there are no visit statistics');
+ // Visit count in the footer: read from GoatCounter by the same pages that report a visit, and
+ // shown only when a usable number comes back.
+ const sinceLine=/const VISITS_SINCE='[^']*';/;
+ const dated={source:counted.source.replace(sinceLine,"const VISITS_SINCE='2026-12-05';")},undated={source:counted.source.replace(sinceLine,"const VISITS_SINCE='';")};
+ check(sinceLine.test(script)&&undated.source.includes("VISITS_SINCE='';"),'The test can switch the footer visit count on and off');
+ const asked=[];let total=async()=>({ok:true,json:async()=>({count:'12 345',count_unique:'12 345'})});
+ const counter=url=>{asked.push(url);return total();};
+ const tally=async(options={})=>{asked.length=0;const view=visit({source:dated.source,fetcher:counter,...options});await flush();return view;};
+ const tallied=await tally();
+ check(asked.length===1&&asked[0]==='https://test-site.goatcounter.com/counter/%2F.json'&&hits.length===1,'The published page reads the visit count once, next to reporting its own visit');
+ check(/<div class="footer-code">Open-source · no subscriptions · [^]*?<span id="visit-total"> · <span class="footer-visits">12,345 visits since 5 Dec 2026<\/span><\/span><\/div>/.test(tallied.html),'The footer shows the number of visits and the day counting began');
+ check((await tally({lang:'el'})).html.includes('<span id="visit-total"> · <span class="footer-visits">12.345 επισκέψεις από 5 Δεκ 2026</span></span></div>'),'The footer visit count is available in Greek');
+ tallied.context.location.hash='#about';tallied.handlers.hashchange();await flush();
+ check(asked.length===1&&tallied.html.includes('12,345 visits since'),'Moving through the site keeps the count without reading it again');
+ for(const [text,shown] of [['1,234','1,234 visits'],['1.234','1,234 visits'],["1'234",'1,234 visits'],['1 234 567','1,234,567 visits'],['987','987 visits'],['1','1 visit since']]){
+  total=async()=>({ok:true,json:async()=>({count:text})});
+  check((await tally()).html.includes(`<span class="footer-visits">${shown}`),'A count written as '+JSON.stringify(text)+' is shown as '+shown);
+ }
+ total=async()=>({ok:true,json:async()=>({count:'1'})});
+ check((await tally({lang:'el'})).html.includes('<span class="footer-visits">1 επίσκεψη από 5 Δεκ 2026</span>'),'A single visit is named in the singular in Greek');
+ for(const [name,reply] of [['the counter is switched off at GoatCounter',async()=>({ok:false,status:403,json:async()=>({count:'99'})})],['the network fails',async()=>{throw new Error('offline')}],['the reply is not JSON',async()=>({ok:true,json:async()=>{throw new Error('not JSON')}})],
+   ['the reply has no count',async()=>({ok:true,json:async()=>({})})],['the count is not a number',async()=>({ok:true,json:async()=>({count:'many'})})],['the count is abbreviated',async()=>({ok:true,json:async()=>({count:'1.2k'})})],['the count is zero',async()=>({ok:true,json:async()=>({count:'0'})})]]){
+  total=reply;const view=await tally();
+  check(asked.length===1&&view.html.includes('</footer>')&&!/visits? since/.test(view.html),'The footer shows no count when '+name);
+ }
+ total=async()=>({ok:true,json:async()=>({count:'12 345'})});
+ for(const [name,options] of [['a local preview',{location:{hash:'#home',hostname:'localhost'}}],['the offline copy',{data:sample}],['a browser that sends Do Not Track',{navigator:{doNotTrack:'1'}}],['a browser that sends Global Privacy Control',{navigator:{globalPrivacyControl:true}}],
+   ['a page without a site code',{source:uncounted.source}],['a page without a starting day',{source:undated.source}]]){
+  const view=await tally(options);
+  check(!asked.length&&!/visits? since/.test(view.html),'The visit count is not read from '+name);
+ }
+ let deliver;total=()=>new Promise(resolve=>{deliver=resolve});
+ const late=await tally({route:'about'});
+ check(late.html.includes('<span id="visit-total"></span></div>')&&!late.html.includes('visits since'),'Until the count arrives the footer keeps an empty place for it');
+ late.html=late.html.replace('<main','<main data-in-use');
+ deliver({ok:true,json:async()=>({count:'12 345'})});await flush();
+ check(late.html.includes('<main data-in-use')&&late.html.includes('<span id="visit-total"> · <span class="footer-visits">12,345 visits since 5 Dec 2026</span></span></div>'),'A count that arrives late is written into the footer without redrawing the page');
+ late.context.location.hash='#events';late.handlers.hashchange();
+ check(!late.html.includes('data-in-use')&&late.html.includes('12,345 visits since 5 Dec 2026'),'Later pages draw the count with their footer');
+ // A link straight to a profile or competition: its result file and the count load side by side.
+ for(const [route,part,loaded] of [['player/p1',hosted.meta.partitions.player.p1,'class="title-detail">Γιώργος Παίκτης'],['event/ttscore-777',hosted.meta.partitions.event['ttscore-777'],'class="title-detail"']]){
+  for(const countFirst of [true,false]){
+   const wanted=[],answer={};
+   const both=url=>{wanted.push(url);return new Promise(resolve=>{answer[url.includes('goatcounter.com')?'count':'results']=resolve});};
+   const deep=visit({route,source:dated.source,fetcher:both});
+   const steps=[['count',()=>answer.count({ok:true,json:async()=>({count:'12 345'})})],['results',()=>answer.results({ok:true,json:async()=>payload})]];
+   if(!countFirst)steps.reverse();
+   steps[0][1]();await flush();
+   check(countFirst?deep.html.includes('Loading results')&&deep.html.includes('12,345 visits since'):deep.html.includes(loaded)&&!deep.html.includes('visits since'),`On ${route}, the ${steps[0][0]} arriving first leaves the other still loading`);
+   steps[1][1]();await flush();
+   check(wanted.length===2&&wanted.filter(url=>url===part).length===1&&wanted.filter(url=>url.includes('/counter/')).length===1&&deep.html.includes(loaded)&&!deep.html.includes('Loading results')&&deep.html.includes('12,345 visits since 5 Dec 2026'),`On ${route}, with the ${steps[0][0]} first, each file is read once and the page ends with its results and the count`);
+  }
+ }
+ const tallyPrivacy=visit({route:'about',source:dated.source}).html,tallyPrivacyEl=visit({route:'about',lang:'el',source:dated.source}).html,noTallyPrivacy=visit({route:'about',source:undated.source}).html;
+ check(tallyPrivacy.includes('The page also reads from GoatCounter the number of visits counted so far, to show it at the foot of the page; with that request GoatCounter again receives your IP address')&&tallyPrivacy.includes('Finland and Germany. The page also')&&tallyPrivacy.includes('details. The legal basis')&&tallyPrivacyEl.includes('Η σελίδα διαβάζει επίσης από την GoatCounter τον αριθμό των επισκέψεων')&&tallyPrivacyEl.includes('του browser σας. Νομική βάση'),'With the footer count on, the privacy notice says that the page reads it from GoatCounter');
+ check(noTallyPrivacy.includes('<strong>Visit counting.</strong>')&&noTallyPrivacy.includes('Finland and Germany. The legal basis')&&!noTallyPrivacy.includes('The page also reads'),'Without the footer count the privacy notice does not mention reading it');
  console.log(`PASS: ${checks} total frontend behavior checks`);
 }
 hostedChecks().catch(error=>{console.error(error);process.exitCode=1;});

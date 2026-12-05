@@ -193,7 +193,7 @@ function navActive(name){const r=hashRoute();return r.view===name||(name==='even
 // Brand mark: a bat and ball, coloured from the stylesheet tokens.
 const LOGO=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="logo-handle" x="14.9" y="12.2" width="3.4" height="8.4" rx="1.6" transform="rotate(-45 16.6 16.4)"/><circle class="logo-blade" cx="10.4" cy="10.2" r="6.6"/><circle class="logo-ball" cx="19.4" cy="5.4" r="2.2"/></svg>`;
 function header(){const items=['home','events','players','clubs','rankings','h2h'];return `<header class="topbar"><div class="container top-inner"><a href="#home" class="brand" aria-label="Greek TT Archive"><span class="brandmark">${LOGO}</span><span><span class="brandtitle">GREEK TT <span>ARCHIVE</span></span><span class="brandunder">ΕΠΙΤΡΑΠΕΖΙΑ ΑΝΤΙΣΦΑΙΡΙΣΗ</span></span></a><nav class="nav" aria-label="Main navigation">${items.map((k,i)=>`<a href="#${k}" class="navlink ${navActive(k)} ${i===1?'navmobile':''}">${esc(t(k))}</a>`).join('')}<button id="lang-switch" class="lang" aria-label="Switch language">${state.lang==='el'?'EN':'ΕΛ'}</button></nav></div></header>`;}
-function footer(){return `<footer class="footer"><div class="container footer-inner"><div><strong>Greek TT Archive</strong><p>${esc(t('siteFooter'))}</p></div><div><div class="footer-code">${esc(t('openData'))}${versionTag()}</div><p>${external('https://app.ttscore.io/customer/24','TTScore')} · ${link('#about',t('dataTransparency'))} · ${external(REPORT_URL,t('reportIssue'))}${feedbackOn()?' · '+link('#feedback',t('feedback')):''}</p></div></div></footer>`;}
+function footer(){return `<footer class="footer"><div class="container footer-inner"><div><strong>Greek TT Archive</strong><p>${esc(t('siteFooter'))}</p></div><div><div class="footer-code">${esc(t('openData'))}${versionTag()}<span id="visit-total">${visitsTag()}</span></div><p>${external('https://app.ttscore.io/customer/24','TTScore')} · ${link('#about',t('dataTransparency'))} · ${external(REPORT_URL,t('reportIssue'))}${feedbackOn()?' · '+link('#feedback',t('feedback')):''}</p></div></div></footer>`;}
 // Home search: a few athletes, competitions and clubs for the typed text, each a link.
 // A number alone is also tried as a federation registration number.
 function homeSearch(){
@@ -526,13 +526,46 @@ const VISITS_CODE='thanospol';
 const VISITS_HOST='thanospolimeridis.github.io';
 const VISITS_PRIVACY_URL='https://www.goatcounter.com/help/privacy';
 const visitsOn=()=>/^[a-z0-9][a-z0-9-]*$/i.test(VISITS_CODE)&&!!db.meta.partitions;
-function countVisit(){
- if(!visitsOn()||location.hostname!==VISITS_HOST||typeof Image!=='function')return;
+// Whether this copy, in this browser, may contact GoatCounter at all.
+function visitsHere(){
+ if(!visitsOn()||location.hostname!==VISITS_HOST)return false;
  const browser=typeof navigator==='object'&&navigator||{};
- if(browser.doNotTrack==='1'||browser.globalPrivacyControl===true)return;
+ return browser.doNotTrack!=='1'&&browser.globalPrivacyControl!==true;
+}
+function countVisit(){
+ if(!visitsHere()||typeof Image!=='function')return;
  let from='';
  try{const page=new URL(document.referrer);if(/^https?:$/.test(page.protocol)&&page.hostname!==location.hostname)from=page.origin+page.pathname;}catch{/* No referring page. */}
  new Image().src=`https://${VISITS_CODE}.goatcounter.com/count?p=/${from?'&r='+encodeURIComponent(from):''}&rnd=${Math.random().toString(36).slice(2,8)}`;
+}
+// Visit count in the footer. VISITS_SINCE is the day counting began; while it is set, a page
+// that may contact GoatCounter also reads the number of visits counted so far and the footer
+// shows it. GoatCounter serves that number only while "Allow adding visitor counts on your
+// website" is on in its settings, and up to four hours late. Whenever the number cannot be
+// read the footer shows no count. An empty VISITS_SINCE switches this off.
+const VISITS_SINCE='2026-12-05';
+const visitsShown=()=>visitsOn()&&/^\d{4}-\d\d-\d\d$/.test(VISITS_SINCE);
+let visitTotal=0;
+async function loadVisitTotal(){
+ if(!visitsShown()||!visitsHere()||typeof fetch!=='function')return;
+ try{
+  const response=await fetch(`https://${VISITS_CODE}.goatcounter.com/counter/${encodeURIComponent('/')}.json`);
+  if(!response.ok)return;
+  // The count arrives as text with thousands separators, such as "12 345".
+  const digits=String((await response.json()).count).replace(/[\s.,'’]/g,'');
+  if(!/^[1-9]\d{0,14}$/.test(digits))return;
+  visitTotal=Number(digits);
+  // Written into the footer in place: a number that arrives late must not redraw the page
+  // under the visitor. Every later render draws it with the footer.
+  const slot=document.getElementById('visit-total');
+  if(slot)slot.innerHTML=visitsTag();
+ }catch{/* Without the number the footer shows no count. */}
+}
+function visitsTag(){
+ if(!visitTotal)return '';
+ const el=state.lang==='el',n=new Intl.NumberFormat(el?'el-GR':'en-US').format(visitTotal);
+ // Kept on one line, so a narrow footer wraps before the count and not inside its date.
+ return ` · <span class="footer-visits">${n} ${el?(visitTotal===1?'επίσκεψη':'επισκέψεις')+' από':(visitTotal===1?'visit':'visits')+' since'} ${datefmt(VISITS_SINCE)}</span>`;
 }
 // Privacy notice for the people named in the archive (GDPR Article 14) and for visitors.
 // PRIVACY_CONTACT is the published controller identity: fill in `operator` (who runs the site)
@@ -560,8 +593,8 @@ function privacyPanel(){
  // What GoatCounter stores and where is as its privacy policy states it (8 June 2025). "Totals" holds
  // while its setting to collect individual page views stays off, which is how an account starts.
  const visits=!visitsOn()?'':el
-  ?item('Μέτρηση επισκέψεων.','Για να φαίνεται πόσο χρησιμοποιείται το αρχείο, η σελίδα ειδοποιεί την υπηρεσία στατιστικών επισκεψιμότητας GoatCounter μία φορά σε κάθε άνοιγμά της. Το αίτημα δηλώνει μόνο ότι ο ιστότοπος ανοίχτηκε και, αν ήρθατε από σύνδεσμο σε άλλον ιστότοπο, τη διεύθυνση εκείνης της σελίδας· δεν δηλώνει ποια διοργάνωση, ποιον αθλητή ή ποιο σωματείο βλέπετε. Η GoatCounter δεν χρησιμοποιεί cookies και δεν αποθηκεύει τίποτα στον browser σας. Μαζί με το αίτημα λαμβάνει τη διεύθυνση IP σας και στοιχεία του browser σας, και από αυτά καταγράφει μια τοποθεσία (όπως τη χώρα), τον browser, το λειτουργικό σύστημα και τη γλώσσα. Σύμφωνα με την πολιτική απορρήτου της, η διεύθυνση IP δεν γράφεται ποτέ σε δίσκο: κρατείται στη μνήμη έως οκτώ ώρες, ώστε η ίδια επίσκεψη να μη μετριέται δύο φορές. Τα στοιχεία τηρούνται ως σύνολα, σε διακομιστές στη Φινλανδία και τη Γερμανία. Νομική βάση είναι το έννομο συμφέρον να είναι γνωστό πόσο χρησιμοποιείται το αρχείο (άρθρο 6 παρ. 1 στοιχ. στ΄ ΓΚΠΔ). Δεν στέλνεται τίποτα αν ο browser σας ζητά να μην παρακολουθείται (Do Not Track ή Global Privacy Control).')
-  :item('Visit counting.','To show how much the archive is used, the page notifies GoatCounter, a visitor-statistics service, once each time it is opened. The request says only that the site was opened and, if you followed a link from another site, the address of that page; it does not say which competition, athlete or club you look at. GoatCounter sets no cookies and stores nothing in your browser. With the request it receives your IP address and your browser\'s details, and from them it records a location (such as the country), the browser, the operating system and the language. Its privacy policy says that the IP address is never written to disk: it is held in memory for up to eight hours so that the same visit is not counted twice. The figures are kept as totals, on servers in Finland and Germany. The legal basis is the legitimate interest in knowing how much the archive is used (GDPR Article 6(1)(f)). Nothing is sent if your browser asks not to be tracked (Do Not Track or Global Privacy Control).');
+  ?item('Μέτρηση επισκέψεων.','Για να φαίνεται πόσο χρησιμοποιείται το αρχείο, η σελίδα ειδοποιεί την υπηρεσία στατιστικών επισκεψιμότητας GoatCounter μία φορά σε κάθε άνοιγμά της. Το αίτημα δηλώνει μόνο ότι ο ιστότοπος ανοίχτηκε και, αν ήρθατε από σύνδεσμο σε άλλον ιστότοπο, τη διεύθυνση εκείνης της σελίδας· δεν δηλώνει ποια διοργάνωση, ποιον αθλητή ή ποιο σωματείο βλέπετε. Η GoatCounter δεν χρησιμοποιεί cookies και δεν αποθηκεύει τίποτα στον browser σας. Μαζί με το αίτημα λαμβάνει τη διεύθυνση IP σας και στοιχεία του browser σας, και από αυτά καταγράφει μια τοποθεσία (όπως τη χώρα), τον browser, το λειτουργικό σύστημα και τη γλώσσα. Σύμφωνα με την πολιτική απορρήτου της, η διεύθυνση IP δεν γράφεται ποτέ σε δίσκο: κρατείται στη μνήμη έως οκτώ ώρες, ώστε η ίδια επίσκεψη να μη μετριέται δύο φορές. Τα στοιχεία τηρούνται ως σύνολα, σε διακομιστές στη Φινλανδία και τη Γερμανία.'+(visitsShown()?' Η σελίδα διαβάζει επίσης από την GoatCounter τον αριθμό των επισκέψεων που έχουν μετρηθεί, για να τον δείχνει στο κάτω μέρος της· με το αίτημα αυτό η GoatCounter λαμβάνει ξανά τη διεύθυνση IP σας και στοιχεία του browser σας.':'')+' Νομική βάση είναι το έννομο συμφέρον να είναι γνωστό πόσο χρησιμοποιείται το αρχείο (άρθρο 6 παρ. 1 στοιχ. στ΄ ΓΚΠΔ). Δεν στέλνεται τίποτα αν ο browser σας ζητά να μην παρακολουθείται (Do Not Track ή Global Privacy Control).')
+  :item('Visit counting.','To show how much the archive is used, the page notifies GoatCounter, a visitor-statistics service, once each time it is opened. The request says only that the site was opened and, if you followed a link from another site, the address of that page; it does not say which competition, athlete or club you look at. GoatCounter sets no cookies and stores nothing in your browser. With the request it receives your IP address and your browser\'s details, and from them it records a location (such as the country), the browser, the operating system and the language. Its privacy policy says that the IP address is never written to disk: it is held in memory for up to eight hours so that the same visit is not counted twice. The figures are kept as totals, on servers in Finland and Germany.'+(visitsShown()?' The page also reads from GoatCounter the number of visits counted so far, to show it at the foot of the page; with that request GoatCounter again receives your IP address and your browser\'s details.':'')+' The legal basis is the legitimate interest in knowing how much the archive is used (GDPR Article 6(1)(f)). Nothing is sent if your browser asks not to be tracked (Do Not Track or Global Privacy Control).');
  return `<div class="white-panel" style="margin-top:24px"><h3>${el?'Προσωπικά δεδομένα':'Privacy and personal data'}</h3><p>${who}</p>${el
   ?item('Τι δημοσιεύεται.','Ονοματεπώνυμο, αριθμός μητρώου ομοσπονδίας, σωματείο, αγωνιστική και ηλικιακή κατηγορία, αποτελέσματα αγώνων και θέσεις στην επίσημη κατάταξη. Τα στοιχεία προέρχονται από τις δημόσιες σελίδες της ΕΦΟΕπΑ στο TTScore· δεν συλλέγονται από τους ίδιους τους αθλητές.')
    +item('Τι δεν δημοσιεύεται.','Ημερομηνία ή έτος γέννησης, εθνικότητα, στοιχεία επικοινωνίας και σημειώσεις μητρώου.')
@@ -775,4 +808,5 @@ if(db.meta.partitions&&db.meta.release_id&&typeof setInterval==='function'){
 }
 // Last, so that nothing about the counter can keep the page from working.
 countVisit();
+loadVisitTotal();
 })();

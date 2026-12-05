@@ -163,6 +163,8 @@ GitHub Pages reports no visitor numbers (the repository's Traffic graph covers t
 
 The page loads no outside script. Once per page load it requests `https://CODE.goatcounter.com/count?p=/` as an image. The path is always `/`: the route is never sent, so the counter cannot tell which athlete, club or competition was opened, and moving through the site sends nothing more. If the visitor came from another site, that page's address is passed on without its query or fragment. No request is made from the offline copy, from any host other than `VISITS_HOST` (local previews, forks), or from a browser that sends Do Not Track or Global Privacy Control.
 
+`VISITS_SINCE` holds the day counting began. While it is set, the same pages that report a visit also read the number counted so far from `https://CODE.goatcounter.com/counter/%2F.json`, and the footer shows it as "12.345 επισκέψεις από 5 Δεκ 2026". GoatCounter serves that number only while "Allow adding visitor counts on your website" is on in its settings; it can be up to four hours old. When the number cannot be read (the setting is off, an ad blocker, no network) the footer shows no count. An empty `VISITS_SINCE` switches the footer count off, and the privacy notice then leaves out the sentence about it.
+
 The notice describes GoatCounter as its privacy policy does, and says that figures are kept as totals. That holds while the account's setting to collect individual page views stays off, as it is when an account is created. Ad blockers commonly block the request, so the figures are a lower bound.
 
 ## Releases and versions
