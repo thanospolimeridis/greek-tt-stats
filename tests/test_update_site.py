@@ -773,6 +773,34 @@ class CommandTests(unittest.TestCase):
         code, summary, _ = self.run_main({'status': 'nothing_new'}, '--weekly', '1', earlier=[failed])
         self.assertEqual((code, summary), (0, {'status': 'nothing_new'}))
 
+    def test_the_source_pages_are_backed_up_after_a_run_and_a_failed_backup_never_changes_its_outcome(self):
+        calls = []
+        failure = 'The backup of the source pages failed; the next daily start tries again: disk full'
+        with patch.object(update_site, 'back_up', lambda: calls.append('backup') or failure):
+            code, summary, notes = self.run_main({'status': 'nothing_new'}, '--notify')
+        self.assertEqual((code, summary, calls), (0, {'status': 'nothing_new'}, ['backup']))
+        self.assertEqual(notes, [f'Nothing new at the source. Nothing was changed. Note: {failure}'])
+        # A start after the week's run makes the backup that failed, and says so when it fails again.
+        now = dt.datetime.now().astimezone()
+        ran = {'at': (now-dt.timedelta(days=now.weekday())).replace(hour=0, minute=1).isoformat(timespec='seconds'), 'status': 'published'}
+        with patch.object(update_site, 'back_up', lambda: calls.append('backup') or failure):
+            code, summary, notes = self.run_main({'status': 'nothing_new'}, '--weekly', '1', '--notify', earlier=[ran])
+        self.assertEqual((code, summary, calls[-1], notes), (0, None, 'backup', [failure]))
+        self.assertIn(failure, self.printed)
+
+    def test_a_backup_reports_what_it_did_and_turns_any_error_into_a_note(self):
+        import backup_capture
+        printed = io.StringIO()
+        with patch.object(backup_capture, 'when_due', lambda capture, state: 'Backed up the source pages to /backups: 2 archives.'), \
+                contextlib.redirect_stdout(printed):
+            self.assertIsNone(update_site.back_up())
+        self.assertEqual(printed.getvalue(), 'Backed up the source pages to /backups: 2 archives.\n')
+
+        def broken(capture, state):
+            raise PermissionError('Operation not permitted')
+        with patch.object(backup_capture, 'when_due', broken):
+            self.assertEqual(update_site.back_up(), 'The backup of the source pages failed; the next daily start tries again: Operation not permitted')
+
     def test_a_paused_scheduled_run_does_nothing_and_a_run_by_hand_is_not_held_back(self):
         def paused(*arguments):
             with tempfile.TemporaryDirectory() as tmp:

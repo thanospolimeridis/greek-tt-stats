@@ -43,6 +43,7 @@ import sys
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
+import backup_capture  # noqa: E402
 import refresh  # noqa: E402
 import update_site  # noqa: E402
 from import_csv import ROOT  # noqa: E402
@@ -258,6 +259,7 @@ def main():
         print('Last runs:' if runs else 'No run recorded yet.')
         for entry in runs:
             print(f"  {entry.get('at', '?')}  {update_site.describe(entry)}")
+        print(backup_capture.status(update_site.state_folder()))
 
 
 if __name__ == '__main__':

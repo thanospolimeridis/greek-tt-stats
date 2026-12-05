@@ -200,7 +200,8 @@ class CommandTests(unittest.TestCase):
             self.run_command('run')
 
     def test_status_tells_installed_jobs_from_ones_launchd_has_not_loaded(self):
-        self.assertEqual(self.run_command('status'), 'The update job is not installed.\nWatchdog: not installed; run "install" to add it.\nNo run recorded yet.\n')
+        self.assertEqual(self.run_command('status'), 'The update job is not installed.\nWatchdog: not installed; run "install" to add it.\nNo run recorded yet.\n'
+                                                     'Backup: not set up; start it with: python3 scripts/backup_capture.py --to FOLDER\n')
         self.run_command('install')
         said = self.run_command('status')
         self.assertIn('Update job: installed, on Mondays at 07:30, tried again on the following days if it could not finish, in /repo/develop.\n', said)
@@ -223,8 +224,9 @@ class CommandTests(unittest.TestCase):
             '{"at": "2026-12-07T07:30", "status": "published", "as_of": "2026-12-06", "version": "1.5.6", "news": ["12 new singles"]}\n')
         lines = self.run_command('status').splitlines()
         self.assertEqual(lines[2], 'Last runs:')
-        self.assertEqual(lines[3:], [f'  {entry["at"]}  {update_site.describe(entry)}' for entry in schedule_update.last_runs(self.capture/'update-runs.log')])
+        self.assertEqual(lines[3:-1], [f'  {entry["at"]}  {update_site.describe(entry)}' for entry in schedule_update.last_runs(self.capture/'update-runs.log')])
         self.assertIn('1.5.6', lines[4])
+        self.assertTrue(lines[-1].startswith('Backup: '), 'and where the source pages are backed up')
 
     def test_pause_and_resume_hold_back_the_scheduled_update_and_status_says_so(self):
         said = self.run_command('pause')

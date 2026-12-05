@@ -584,6 +584,22 @@ def heartbeat(summary, folder=None, now=None):
         pass  # a heartbeat that cannot be written must not fail the run it reports
 
 
+def back_up():
+    """Copy the source pages to the backup folder when they changed since the last copy (scripts/backup_capture.py).
+
+    Returns a note when the backup failed. A backup never fails the run, and one that failed
+    is made on the next daily start.
+    """
+    try:
+        import backup_capture
+        done = backup_capture.when_due(refresh.CAPTURE, state_folder())
+    except Exception as exc:  # whatever goes wrong here, the update's own outcome stands
+        return f'The backup of the source pages failed; the next daily start tries again: {exc}'
+    if done:
+        print(done, flush=True)
+    return None
+
+
 def week_done(log, weekday, now=None):
     """Whether a run has finished since the given weekday last began (1 Monday ... 7 Sunday, as launchd counts)."""
     now = now or dt.datetime.now().astimezone()
@@ -671,6 +687,11 @@ def main():
         raise SystemExit(0)
     if args.weekly and week_done(refresh.CAPTURE/'update-runs.log', args.weekly):
         print("This week's update has already run; nothing to do.", flush=True)
+        failed = back_up()  # one that failed after the run is made now
+        if failed:
+            print(failed, flush=True)
+            if args.notify:
+                notify(failed)
         raise SystemExit(0)
     if args.weekly:
         stay_awake()
@@ -695,8 +716,11 @@ def main():
         refresh.say(f'Failed: {summary["reason"]}')
     log_run(summary)
     heartbeat(summary)
+    failed = back_up()  # after the run is logged, so the copy holds its line
+    if failed:
+        refresh.say(failed)
     if args.notify:
-        notify(describe(summary))
+        notify(describe({**summary, 'notices': [*(summary.get('notices') or []), failed]} if failed else summary))
         if summary['status'] in ('stopped', 'failed') or (summary['status'] == 'not_run' and not summary.get('retry')):
             alert(describe(summary))
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True), flush=True)
