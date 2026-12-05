@@ -16,6 +16,7 @@ The weekly update is the most important part of this project. It runs with no on
 - Never set `PUBLISH=1` or push `--force` to `main`, except through `scripts/release.py` (a release the user asked for) or `scripts/rollback.py` (a rollback the user asked for).
 - Never pass `--allow-large-change` without the user's say-so. It overrides the circuit breakers that stop a cycle looking like a fault at the source.
 - Never delete a folder under `capture/refresh/` whose cycle is marked staged: the published provenance cites its cache. `capture/` is Git-ignored and exists only on this Mac.
+  - Its source pages are copied to a backup folder by `scripts/backup_capture.py` after each weekly run (`--status` says where). Never delete or edit the archives there, and never run `git clean -x` in a checkout: it deletes `capture/`.
 - Avoid editing the files in `batch_import.adapter_hash()`: `batch_import.py`, `historical.py`, `compact_brackets.py`, `group_identities.py`, `ttscore.py` and `import_csv.py`. Any change re-normalizes every checked competition.
 
 ## Releases and develop

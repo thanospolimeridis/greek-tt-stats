@@ -43,6 +43,7 @@ Tell the user what you found, in plain words, before changing anything. Every ac
   - Fix it on `develop` and release with the user's say-so, then `python3 scripts/schedule_update.py resume`.
 - **"The checkout of develop holds N commit(s) that are not on GitHub and that the update did not make".** Someone left work in the job's checkout. Ask the user whether to push it to `develop` or remove it. Never discard it on your own.
 - **"Staged, not published: develop also holds … unreleased commit(s)".** Feature work is waiting on `develop`. The results are safe there; they are published with the next release the user approves.
+- **"The backup of the source pages failed; the next daily start tries again: …".** The update itself is fine. `python3 scripts/backup_capture.py --status` says where backups go and the newest one. "is not there" usually means Dropbox is not running; "macOS did not let this process reach …" means the launchd job needs folder access (System Settings, Privacy & Security). Once fixed, `python3 scripts/backup_capture.py` makes one by hand.
 - **Exit status 3 with "It will be tried again on the next run".** The source, GitHub or the network did not answer. Nothing to do. If it repeats for several days, check `gh auth status` and the network.
 - **The watchdog: "No update … has finished for more than 9 days".** Check, in order:
   - `status`: is the update paused, or not installed?

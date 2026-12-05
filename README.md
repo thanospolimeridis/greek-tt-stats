@@ -102,6 +102,7 @@ python3 scripts/schedule_update.py install   # background jobs: the update on Mo
 python3 scripts/schedule_update.py run       # start it once now, and answer the macOS question about folder access
 python3 scripts/schedule_update.py status    # whether they are installed, and the last runs
 python3 scripts/schedule_update.py pause     # the scheduled update does nothing until resume
+python3 scripts/backup_capture.py --to FOLDER   # after each weekly run, copy the source pages to FOLDER (e.g. one Dropbox syncs)
 python3 scripts/schedule_update.py remove
 ```
 
@@ -229,6 +230,7 @@ The badges at the top of this page need no badge service. GitHub Actions draws t
 | `scripts/schedule_update.py` | Installs, starts, pauses, shows or removes the macOS background jobs: the weekly update and its watchdog |
 | `scripts/check_no_loss.py` | Refuses a state of the archive that lost or changed what an earlier release published |
 | `scripts/rollback.py` | Puts an earlier release back on the public site and pauses the weekly update |
+| `scripts/backup_capture.py` | Copies the source pages in the Git-ignored `capture/` to a backup folder as checked archives; the weekly update runs it |
 | `scripts/continue_archive.py` | Unattended supervisor for a large archive queue; stages each validated batch on `develop` |
 | `data/import-plan.json` | Frozen remaining competition queue and deferred listings |
 | `data/backfill-plan.json` | Reviewed tournament selection across all nine listed seasons |
