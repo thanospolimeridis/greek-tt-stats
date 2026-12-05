@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.6.0 — 2026-12-05
+
+- Count visits to the published site with GoatCounter
+
 ## 1.5.8 — 2026-12-04
 
 - End the unattended update as stopped for review when a ranking list was rejected
