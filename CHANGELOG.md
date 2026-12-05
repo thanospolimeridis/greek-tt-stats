@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.7.0 — 2026-12-05
+
+- Keep a visit-counter check from failing by chance
+- Show the number of visits in the footer
+
 ## 1.6.0 — 2026-12-05
 
 - Count visits to the published site with GoatCounter
