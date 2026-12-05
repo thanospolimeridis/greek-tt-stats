@@ -306,8 +306,10 @@ def build_site(root=ROOT):
     hosted['meta']['release_id']=hashlib.sha256(html.encode()).hexdigest()
     hosted_html=render(hosted)
     marker=dist/'version.json.tmp'
+    # The totals let an update compare the public site before and after a release (scripts/update_site.py).
     marker.write_text(json.dumps({'release_id':hosted['meta']['release_id'],
         'dataset_sha256':hosted['meta'].get('dataset_sha256'),
+        'counts':{kind:len(data.get(kind,[])) for kind in ('events','players','clubs','matches','doubles','fixtures','rankings')},
         **({'version':version} if version else {})},sort_keys=True)+'\n')
     marker.replace(dist/'version.json')
     if provenance:

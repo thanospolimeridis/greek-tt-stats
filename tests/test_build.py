@@ -49,7 +49,8 @@ class BuildTests(unittest.TestCase):
             hosted=payload((root/'dist'/'index.html').read_text())
             marker=json.loads((root/'dist'/'version.json').read_text())
             self.assertEqual((payload(portable)['meta']['version'],hosted['meta']['version'],marker['version']),('1.4.2',)*3)
-            self.assertEqual(marker,{'dataset_sha256':'abc','release_id':hosted['meta']['release_id'],'version':'1.4.2'})
+            counts={kind:0 for kind in ('events','players','clubs','matches','doubles','fixtures','rankings')}
+            self.assertEqual(marker,{'dataset_sha256':'abc','release_id':hosted['meta']['release_id'],'version':'1.4.2','counts':counts})
             # A release changes the page, so open copies of the previous one are told.
             self.assertNotEqual(payload(unversioned)['meta'].get('release_id'),hosted['meta']['release_id'])
             (root/'VERSION').write_text('1.4.3\n')

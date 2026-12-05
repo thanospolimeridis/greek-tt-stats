@@ -301,20 +301,68 @@ def wait_for_workflow(commit, name, minutes=30):
     raise Stop(3, f'Timed out waiting for "{name}" on {commit[:7]}', {'retry': True})
 
 
+def live_marker():
+    """What the public site's version.json says (its version and, since 1.7.2, its totals), or None."""
+    try:
+        with urllib.request.urlopen(f'{SITE}version.json?t={int(time.time())}', timeout=20) as response:
+            marker = json.loads(response.read().decode('utf-8'))
+        return marker if isinstance(marker, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
 def live_version(attempts=20, pause=15):
     """The version the public site reports; the CDN can lag a deploy by a minute or two."""
     for _ in range(attempts):
-        try:
-            with urllib.request.urlopen(f'{SITE}version.json?t={int(time.time())}', timeout=20) as response:
-                yield json.loads(response.read().decode('utf-8')).get('version')
-        except (OSError, ValueError):
-            yield None
+        marker = live_marker()
+        yield marker.get('version') if marker else None
         time.sleep(pause)
+
+
+# How much a total on the public site may fall with a release before it is put back. Results fall
+# only by records a reviewer accepted; athletes and ranking rows may also fall a little when the
+# source's live ranking list loses someone.
+LOSS_TOLERANCE = {'players': 0.02, 'rankings': 0.02}
+
+
+def shrank(before, after, accepted):
+    """The totals that fell more than a release may let them, in sentences; empty when none did."""
+    if not before or not after or not isinstance(before.get('counts'), dict) or not isinstance(after.get('counts'), dict):
+        return []
+    found = []
+    for kind, was in sorted(before['counts'].items()):
+        now = after['counts'].get(kind)
+        if not isinstance(was, int) or not isinstance(now, int) or now >= was:
+            continue
+        allowed = accepted if kind in ('matches', 'doubles', 'fixtures') else 0
+        allowed = max(allowed, int(was*LOSS_TOLERANCE.get(kind, 0)))
+        if was-now > allowed:
+            found.append(f'{kind} fell from {was} to {now}')
+    return found
+
+
+def put_back(version):
+    """Put an earlier release back on the public site and confirm it. Returns the version shown."""
+    push = subprocess.run(['git', 'push', '--force', 'origin', f'v{version}^{{commit}}:main'], cwd=ROOT, text=True,
+                          capture_output=True, env={**os.environ, 'PUBLISH': '1'})
+    if push.returncode:
+        raise Stop(2, f"Release {version} could not be put back: {(push.stderr.strip().splitlines() or ['no message'])[-1]}")
+    for seen in live_version(attempts=40):
+        if seen == version:
+            return version
+    raise Stop(2, f'Release {version} was pushed back to main, but the public site does not show it yet')
+
+
+def pause_updates(reason):
+    paused = refresh.CAPTURE/PAUSE
+    paused.parent.mkdir(parents=True, exist_ok=True)
+    paused.write_text(f'{reason} ({dt.datetime.now().astimezone().isoformat(timespec="seconds")})\n')
 
 
 def publish():
     """Cut a patch release of what is staged and publish it. Returns the version once the site reports it."""
     head = refresh.git('rev-parse', 'HEAD')
+    before = live_marker()  # what the public site shows now, to compare with after the release
     if not wait_for_workflow(head, refresh.VALIDATION):
         raise Stop(2, f'"{refresh.VALIDATION}" failed for {head[:7]}; the results are on {RELEASE_BRANCH} and were not published')
     cut = subprocess.run([sys.executable, str(SCRIPTS/'release.py'), 'patch'], cwd=ROOT, text=True, capture_output=True)
@@ -328,7 +376,16 @@ def publish():
         retry = bool(OFFLINE.search(push.stderr))
         raise Stop(3 if retry else 2, f'Release {version} was cut, but its push did not go through: '
                                       f"{(push.stderr.strip().splitlines() or ['no message'])[-1]}", {'retry': retry})
-    return confirm_deploy(refresh.git('rev-parse', 'HEAD'), version)
+    confirm_deploy(refresh.git('rev-parse', 'HEAD'), version)
+    # The last line of defence: the public site must not show less than it did before this release.
+    fell = shrank(before, live_marker(), len(refresh.accepted_changes(ROOT/'data'/'accepted-source-changes.json')))
+    if fell and before.get('version'):
+        put_back(before['version'])
+        pause_updates(f'Release {version} was put back to {before["version"]} because {fell[0]}')
+        raise Stop(2, f"Release {version} showed less than {before['version']} on the public site ({'; '.join(fell)}). "
+                      f"Release {before['version']} was put back automatically and the weekly update is paused. "
+                      'Find the cause, then resume with: python3 scripts/schedule_update.py resume')
+    return version
 
 
 def confirm_deploy(commit, version):

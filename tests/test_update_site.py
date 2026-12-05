@@ -537,14 +537,17 @@ class WaitingTests(unittest.TestCase):
 class PublishTests(unittest.TestCase):
     """publish() and finish_deploy() with the release script, the push, GitHub and the site replaced: nothing is cut or pushed."""
 
-    def publish(self, *, validated=True, cut=done(), push=done(), deployed=True, site=('1.5.1', '1.5.2')):
-        commands, waited = [], []
+    COUNTS = {'events': 520, 'players': 3500, 'clubs': 191, 'matches': 89663, 'doubles': 3152, 'fixtures': 8888, 'rankings': 339633}
+
+    def publish(self, *, validated=True, cut=done(), push=done(), deployed=True, site=('1.5.1', '1.5.2'), markers=None, accepted=()):
+        commands, waited, self.paused = [], [], []
+        markers = iter(markers or [None, None])
 
         def run(command, **kwargs):
             commands.append((command, kwargs.get('env', {}).get('PUBLISH')))
             if command[1:] == [str(update_site.SCRIPTS/'release.py'), 'patch']:
                 return cut
-            if command[:3] == ['git', 'push', '--atomic']:
+            if command[:3] == ['git', 'push', '--atomic'] or command[:3] == ['git', 'push', '--force']:
                 return push
             raise AssertionError(f'unexpected command: {command}')  # fail closed
 
@@ -553,7 +556,9 @@ class PublishTests(unittest.TestCase):
             return validated if name == refresh.VALIDATION else deployed
         with patch.object(update_site.subprocess, 'run', run), patch.object(update_site, 'read_version', lambda root: '1.5.2'), \
                 patch.object(refresh, 'git', lambda *command: 'abc1234def'), patch.object(refresh, 'say', lambda text: None), \
-                patch.object(update_site, 'wait_for_workflow', workflow), patch.object(update_site, 'live_version', lambda: iter(site)):
+                patch.object(update_site, 'wait_for_workflow', workflow), patch.object(update_site, 'live_version', lambda attempts=20: iter(site)), \
+                patch.object(update_site, 'live_marker', lambda: next(markers)), patch.object(update_site, 'pause_updates', self.paused.append), \
+                patch.object(refresh, 'accepted_changes', lambda path: list(accepted)):
             try:
                 return update_site.publish(), commands, waited
             except Stop as stop:
@@ -581,6 +586,34 @@ class PublishTests(unittest.TestCase):
         stop, _, _ = self.publish(deployed=False)
         self.assertIn('was pushed, but its deploy failed', str(stop))
 
+    def test_a_release_that_shows_less_on_the_public_site_is_put_back_automatically(self):
+        before = {'version': '1.5.1', 'counts': dict(self.COUNTS)}
+        after = {'version': '1.5.2', 'counts': {**self.COUNTS, 'matches': 89000}}
+        stop, commands, _ = self.publish(markers=[before, after], site=('1.5.2', '1.5.1'))
+        self.assertEqual(stop.code, 2)
+        self.assertEqual(commands[-1], (['git', 'push', '--force', 'origin', 'v1.5.1^{commit}:main'], '1'), 'the release before it is pushed back')
+        self.assertIn('matches fell from 89663 to 89000', str(stop))
+        self.assertIn('Release 1.5.1 was put back automatically and the weekly update is paused', str(stop))
+        self.assertEqual(len(self.paused), 1)
+
+    def test_a_release_that_only_lost_what_was_accepted_or_a_little_of_the_live_ranking_stays(self):
+        before = {'version': '1.5.1', 'counts': dict(self.COUNTS)}
+        after = {'version': '1.5.2', 'counts': {**self.COUNTS, 'matches': 89661, 'players': 3490, 'rankings': 339000, 'fixtures': 8900}}
+        version, commands, _ = self.publish(markers=[before, after], accepted=['g1', 'g2'])
+        self.assertEqual((version, len(commands), self.paused), ('1.5.2', 2, []))
+        version, _, _ = self.publish(markers=[None, after])  # a site that could not be read before: nothing to compare
+        self.assertEqual(version, '1.5.2')
+        version, _, _ = self.publish(markers=[{'version': '1.5.1'}, after])  # a release from before the totals were published
+        self.assertEqual(version, '1.5.2')
+
+    def test_the_comparison_of_totals(self):
+        before = {'counts': {'events': 10, 'players': 100, 'matches': 50, 'rankings': 1000}}
+        self.assertEqual(update_site.shrank(before, {'counts': {'events': 9, 'players': 99, 'matches': 48, 'rankings': 981}}, 2),
+                         ['events fell from 10 to 9'])
+        self.assertEqual(update_site.shrank(before, {'counts': {'events': 10, 'players': 97, 'matches': 47, 'rankings': 970}}, 2),
+                         ['matches fell from 50 to 47', 'players fell from 100 to 97', 'rankings fell from 1000 to 970'])
+        self.assertEqual(update_site.shrank(before, {'counts': 'broken'}, 0), [])
+
     def test_a_site_that_is_slow_to_show_a_finished_deploy_is_not_an_alarm(self):
         version, _, _ = self.publish(site=('1.5.1', None, '1.5.1'))
         self.assertEqual(version, '1.5.2')
@@ -598,6 +631,7 @@ class PublishTests(unittest.TestCase):
         with patch.object(update_site.subprocess, 'run', run), patch.object(update_site, 'read_version', lambda root: '1.5.2'), \
                 patch.object(refresh, 'git', lambda *command: 'abc1234def'), patch.object(refresh, 'say', lambda text: None), \
                 patch.object(update_site, 'live_version', lambda attempts=20, pause=15: iter([live]) if attempts == 1 else iter(['1.5.2'])), \
+                patch.object(update_site, 'live_marker', lambda: None), \
                 patch.object(update_site, 'wait_for_workflow', lambda commit, name: True), patch.object(update_site.time, 'sleep', lambda s: None):
             return update_site.finish_deploy(), [command[:3] for command in commands if command[:3] != ['gh', 'run', 'list']]
 
@@ -609,6 +643,53 @@ class PublishTests(unittest.TestCase):
         note = 'Release 1.5.2 had not reached the public site; it is deployed now.'
         self.assertEqual(self.finish(live='1.5.1', runs=[run_of('completed', 'failure')]), (note, [['gh', 'run', 'rerun']]))
         self.assertEqual(self.finish(live='1.5.1', runs=[]), (note, [['gh', 'workflow', 'run']]), 'a deploy that never started is started')
+
+
+class RollbackTests(unittest.TestCase):
+    """Putting an earlier release back: the update's own step and scripts/rollback.py, with Git and the site replaced."""
+
+    def test_put_back_pushes_the_releases_own_commit_and_waits_until_the_site_shows_it(self):
+        pushed = []
+        with patch.object(update_site.subprocess, 'run', lambda command, **k: pushed.append((command, k['env'].get('PUBLISH'))) or done()), \
+                patch.object(update_site, 'live_version', lambda attempts=20: iter(['1.7.2', None, '1.7.1'])):
+            self.assertEqual(update_site.put_back('1.7.1'), '1.7.1')
+        self.assertEqual(pushed, [(['git', 'push', '--force', 'origin', 'v1.7.1^{commit}:main'], '1')])
+        with patch.object(update_site.subprocess, 'run', lambda command, **k: done(1, '', 'Push to main refused by the pre-push guard')), \
+                self.assertRaisesRegex(Stop, 'Release 1.7.1 could not be put back: Push to main refused'):
+            update_site.put_back('1.7.1')
+
+    def rollback(self, *arguments, public='1.7.2', tags=('1.7.2', '1.7.1', '1.7.0', '1.6.0')):
+        import rollback
+        listing = ''.join(f'abc\trefs/tags/v{tag}\n' for tag in tags)+'abc\trefs/tags/v1.7.1^{}\n'
+        calls, printed = [], io.StringIO()
+
+        def run(command, **kwargs):
+            calls.append(command)
+            return done(0, listing) if command[:3] == ['git', 'ls-remote', '--tags'] else done()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rollback.subprocess, 'run', run), \
+                patch.object(update_site, 'live_marker', lambda: {'version': public}), \
+                patch.object(update_site, 'put_back', lambda version: calls.append(('put back', version)) or version), \
+                patch.object(refresh, 'CAPTURE', Path(tmp)), patch.object(sys, 'argv', ['rollback.py', *arguments]), contextlib.redirect_stdout(printed):
+            rollback.main()
+            paused = (Path(tmp)/update_site.PAUSE).read_text() if (Path(tmp)/update_site.PAUSE).exists() else None
+        return printed.getvalue(), calls, paused
+
+    def test_rollback_shows_what_it_can_go_back_to_and_changes_nothing(self):
+        said, calls, paused = self.rollback()
+        self.assertIn('The public site shows release 1.7.2.', said)
+        self.assertIn('Releases it can go back to, newest first: 1.7.1, 1.7.0, 1.6.0', said)
+        self.assertEqual(([c for c in calls if c[0] == 'put back'], paused), ([], None))
+
+    def test_rollback_puts_an_older_release_back_and_pauses_the_update(self):
+        said, calls, paused = self.rollback('--to', 'v1.7.0')
+        self.assertIn(('put back', '1.7.0'), calls)
+        self.assertIn('The public site shows release 1.7.0 again. The weekly update is paused.', said)
+        self.assertTrue(paused.startswith('Release 1.7.0 was put back by hand, replacing 1.7.2'))
+        for arguments, refusal in ((('--to', '1.9.0'), 'There is no release 1.9.0 on GitHub'),
+                                   (('--to', '1.7.2'), 'not older than the release the site shows'),
+                                   (('--to', 'latest'), 'There is no release latest')):
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(SystemExit, refusal):
+                self.rollback(*arguments)
 
 
 class CommandTests(unittest.TestCase):
