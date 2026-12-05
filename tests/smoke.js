@@ -506,6 +506,9 @@ async function hostedChecks(){
  check(codeLine.test(script)&&counted.source.includes("VISITS_CODE='test-site'"),'The test can switch the visit counter on and off');
  const hits=[];
  function Pixel(){Object.defineProperty(this,'src',{set(url){hits.push(url)}});}
+ // What a request tells the counter: its address after the host, without the random suffix
+ // (which can spell anything by chance and is ignored by GoatCounter).
+ const named=url=>url.split('/count')[1].replace(/&rnd=[a-z0-9]*$/,'');
  const live=(route='home')=>({hash:'#'+route,hostname:'thanospolimeridis.github.io'});
  const visit=({route='home',data=hosted,lang='en',source=counted.source,location=live(route),...extras}={})=>{hits.length=0;return render(route,data,lang,async()=>({ok:false}),{source,location,Image:Pixel,...extras});};
  visit({source:uncounted.source});
@@ -514,9 +517,9 @@ async function hostedChecks(){
  check(hits.length===1&&/^https:\/\/test-site\.goatcounter\.com\/count\?p=\/&rnd=[a-z0-9]+$/.test(hits[0]),'With a site code the published page reports one visit, to the fixed path');
  const profile=visit({route:'player/p1'});await flush();
  profile.context.location.hash='#club/c1';profile.handlers.hashchange();await flush();
- check(hits.length===1&&hits[0].includes('?p=/&rnd=')&&!/player|club|p1|c1/.test(hits[0].split('/count')[1]),'An opened profile is not named to the counter, and moving through the site reports nothing more');
+ check(hits.length===1&&hits[0].includes('?p=/&rnd=')&&!/player|club|p1|c1/.test(named(hits[0])),'An opened profile is not named to the counter, and moving through the site reports nothing more');
  visit({referrer:'https://www.example.org/links/table-tennis?q=private#part'});
- check(hits.length===1&&hits[0].includes('&r=https%3A%2F%2Fwww.example.org%2Flinks%2Ftable-tennis&rnd=')&&!hits[0].includes('private')&&!hits[0].includes('part'),'A referring page is passed on without its query or fragment');
+ check(hits.length===1&&hits[0].includes('&r=https%3A%2F%2Fwww.example.org%2Flinks%2Ftable-tennis&rnd=')&&!named(hits[0]).includes('private')&&!named(hits[0]).includes('part'),'A referring page is passed on without its query or fragment');
  visit({referrer:'https://thanospolimeridis.github.io/greek-tt-stats/offline.html'});
  check(hits.length===1&&!hits[0].includes('&r='),'A page of the site itself is not passed on as the referring page');
  visit({referrer:'android-app://com.example.mail/'});
