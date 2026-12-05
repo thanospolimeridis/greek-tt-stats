@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Every check CI runs, in order: Python tests, the import and build from the
-# committed CSVs, all Node suites, then a byte-for-byte reproducibility rebuild.
+# Every check CI runs, in order: Python tests, the no-loss check against the last
+# release, the import and build from the committed CSVs, all Node suites, then a byte-for-byte reproducibility rebuild.
 # Run from anywhere in the checkout:
 #   scripts/check_all.sh            (uses python3, or $PYTHON if set)
 #   COVERAGE=.qa/coverage scripts/check_all.sh
@@ -33,6 +33,8 @@ node_step() {
 }
 
 python_step -m unittest discover -s tests
+# Nothing an earlier release published may be lost or changed (needs the release tags).
+python_step scripts/check_no_loss.py
 # The Node suites read the built data/catalog.json. The reproducibility check builds
 # in fresh processes, which a recording does not see, so one build runs here first.
 python_step scripts/import_csv.py

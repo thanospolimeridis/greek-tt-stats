@@ -700,6 +700,23 @@ def restore_inputs():
     git('clean', '-fdq', '--', 'imports')
 
 
+def no_loss(cycle):
+    """What the promoted inputs lost or changed compared with the last release (scripts/check_no_loss.py).
+
+    The same check CI makes, made here before anything is committed. It covers the
+    published inputs of this checkout only; a cycle that promotes elsewhere (a test,
+    a rehearsal) is checked by its own audit.
+    """
+    if cycle.destination != ROOT/'imports':
+        return []
+    import check_no_loss
+    try:
+        base = check_no_loss.last_release(root=ROOT, own=True)
+    except check_no_loss.Unavailable:
+        return []  # a checkout without release tags: CI makes the check before anything is published
+    return check_no_loss.compare(check_no_loss.State(base, ROOT), check_no_loss.State(None, ROOT))
+
+
 def issues(cycle, plan, rankings=None, problems=()):
     """What a person may need to know about this cycle; none of it held the refresh back.
 
@@ -800,6 +817,10 @@ def run(args):
     with cycle.log.open('a') as log:
         if subprocess.run(['node', 'tests/smoke.js'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode:
             raise DataError(f'The frontend checks failed; see {cycle.log}')
+    lost = no_loss(cycle)
+    if lost:
+        raise DataError(f'The refreshed archive would lose or change what a release published: {lost[0]}'
+                        + (f' (and {len(lost)-1} more)' if len(lost) > 1 else '')+'; nothing was staged')
     found = issues(cycle, plan, rankings, problems)
     if args.no_stage:
         say('Done. Nothing was committed (--no-stage).')
