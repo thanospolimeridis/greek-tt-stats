@@ -4,6 +4,21 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.8.0 — 2026-12-05
+
+- Refuse any state that lost or changed what a release published
+- Stop a cycle that looks like a fault at the source instead of publishing it
+- Add a pause switch for the scheduled update
+- Put a release back automatically when the public site shows less after it
+- Test the weekly update's recovery end to end, offline
+- Add the project's rules for working on it and a runbook for update incidents
+- Document the update's guard rails, the pause switch and rollback.py
+- Name the release that first carries totals correctly
+- Show the cycle's log and state when a recovery scenario fails
+- Tell a cycle's plan from the last one's when both start in the same second
+- Test the automatic rollback end to end: put back, paused, then held for a release
+- Say which ranking lists can still be corrected and when an accepted change may go
+
 ## 1.7.1 — 2026-12-05
 
 - Follow the source's live latest ranking list instead of treating it as final
