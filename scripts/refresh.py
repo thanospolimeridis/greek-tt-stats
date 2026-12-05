@@ -398,7 +398,9 @@ def prepare(cycle, offline=False):
             (Path(tmp)/'base').rename(cycle.base)
         atomic_json(cycle.note, note)
     plan = json.loads(cycle.plan_path.read_text(encoding='utf-8')) if cycle.plan_path.exists() else None
-    if not (plan and plan.get('kind') == 'refresh' and plan.get('created_at') == note['created_at']):
+    # The plan is this cycle's own when it has the cycle's start and cutoff: a start alone has whole seconds, and the
+    # cycle before may have made its plan in the same second.
+    if not (plan and plan.get('kind') == 'refresh' and plan.get('created_at') == note['created_at'] and plan.get('as_of') == cycle.as_of):
         plan = refresh_plan(cycle.base, cycle.as_of, note['created_at'], note['catalog_changes'], plan, accepted_changes(cycle.accepted))
         atomic_json(cycle.plan_path, plan)
     return plan

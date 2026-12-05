@@ -302,7 +302,8 @@ class RepairTests(unittest.TestCase):
 
     def test_a_cycle_whose_results_were_committed_is_finished_and_keeps_its_evidence(self):
         # The run committed the cycle's results and then ended: in the push, or while it waited for GitHub.
-        self.commit({'imports/matches.csv': 'id\n1\n2\n', 'data/import-plan.json': '{"kind": "refresh", "created_at": "2026-12-07T05:31:00+00:00"}\n'}, REFRESH)
+        plan = '{"kind": "refresh", "as_of": "2026-12-06", "created_at": "2026-12-07T05:31:00+00:00"}\n'
+        self.commit({'imports/matches.csv': 'id\n1\n2\n', 'data/import-plan.json': plan}, REFRESH)
         cycles = self.cycles(('2026-12-06', '{"as_of": "2026-12-06", "created_at": "2026-12-07T05:31:00+00:00"}'),
                              ('2026-11-29', '{"as_of": "2026-11-29", "created_at": "2026-11-30T05:31:00+00:00"}'))
         (cycles/'2026-12-06'/'cache'/'evidence.json').write_text('{}')
@@ -318,6 +319,8 @@ class RepairTests(unittest.TestCase):
         self.assertFalse((cycles/'2026-11-29').exists())
         self.assertEqual(update_site.repair(), ['The results an earlier run committed and could not push are on develop now.'])
         self.assertEqual(self.remote()[0], REFRESH)
+        # A later cycle that started in the same second as the committed plan is not the one whose results were committed.
+        self.assertFalse(update_site.committed(self.cycles(('2026-12-13', '{"as_of": "2026-12-13", "created_at": "2026-12-07T05:31:00+00:00"}'))/'2026-12-13'))
 
     def test_a_checkout_with_other_changes_is_left_exactly_as_it_is(self):
         cycles = self.cycles(('2026-11-29', '{"as_of": "2026-11-29"}'))

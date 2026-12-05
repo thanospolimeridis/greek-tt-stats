@@ -144,7 +144,8 @@ def committed(folder):
         plan = json.loads(refresh.git('show', 'HEAD:data/import-plan.json'))
     except (OSError, ValueError, AttributeError, DataError):
         return False
-    return plan.get('kind') == 'refresh' and bool(note.get('created_at')) and plan.get('created_at') == note['created_at']
+    return (plan.get('kind') == 'refresh' and bool(note.get('created_at')) and plan.get('created_at') == note['created_at']
+            and plan.get('as_of') == note.get('as_of'))  # a start has whole seconds; two cycles can share one
 
 
 def drop_unfinished():

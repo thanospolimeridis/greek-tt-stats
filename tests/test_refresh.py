@@ -606,6 +606,16 @@ class RefreshCycleTests(CycleFixture):
         plan['catalog_changes']['delisted'] = ['4', '5', '6']
         self.assertEqual(refresh.unusual(cycle, plan), [], 'a few at a time is ordinary')
 
+    def test_a_cycle_started_in_the_same_second_as_the_last_plan_gets_its_own_plan(self):
+        # Timestamps have whole seconds: a quick run can start the next cycle in the second the last plan was made.
+        self.first_cycle()
+        cycle = self.second_cycle()
+        cycle.clock = lambda: '2026-11-20T06:00:00+00:00'
+        plan = refresh.prepare(cycle, offline=True)
+        self.assertEqual(plan['as_of'], '2026-11-27', "the earlier cycle's plan is not taken for this one")
+        refresh.collect(cycle, plan, offline=True)
+        self.assertEqual(sorted(rows(cycle.staged, 'fixtures')), ['ttscore-game-101', 'ttscore-game-102', 'ttscore-game-201'])
+
     def test_a_cycle_cannot_reach_back_before_the_last_check(self):
         self.first_cycle()
         with self.assertRaisesRegex(DataError, 'already checked through 2026-11-20'):
