@@ -7,7 +7,7 @@ the audit and replay, the promotion, the league tables, the release script), Git
 guard, and a local bare repository standing in for GitHub. Stand-ins: the source (a synthetic
 one, read from the cycle's cache; every network connection is refused), the gh and node
 commands, the site rebuild and the unit tests inside the cycle, the ranking step and the public
-site's version.
+site's version and totals.
 """
 import os
 from pathlib import Path
@@ -89,7 +89,12 @@ if fault == 'kill-after-push':
 def shown():
     deployed = (S/'control'/'gh_mode').read_text().strip() == 'ok'
     return subprocess.run(['git', 'show', 'origin/main:VERSION'], cwd=S/'work', text=True, capture_output=True).stdout.strip() if deployed else 'older'
-update_site.live_marker = lambda: {'version': shown()}
+def marker():
+    # The site's totals, per release shown, from control/counts.json when a scenario sets them.
+    version, counts = shown(), S/'control'/'counts.json'
+    totals = json.loads(counts.read_text()).get(version) if counts.exists() else None
+    return {'version': version, **({'counts': totals} if totals else {})}
+update_site.live_marker = marker
 def live_version(attempts=20, pause=15):
     for _ in range(attempts):
         yield shown()
@@ -208,10 +213,11 @@ class Project:
         sheets = {'103': ('1003', True), **({'102': ('1002', False)} if also_102 else {})}
         self.week('2026-12-04', [('101', '26-11-14', '1-0'), ('102', '26-11-21', '0-1'), ('103', '26-11-28', '1-0')], THIRD, sheets)
 
-    def run(self, as_of, *, fault='', reject='', gh='ok'):
+    def run(self, as_of, *, fault='', reject='', gh='ok', weekly=False):
         (self.control/'reject_push').write_text(reject)
         (self.control/'gh_mode').write_text(gh+'\n')
-        done = subprocess.run([sys.executable, str(self.root/'driver.py'), '--as-of', as_of, '--publish'], cwd=self.work, text=True,
+        scheduled = ['--weekly', '1'] if weekly else []  # as launchd starts it
+        done = subprocess.run([sys.executable, str(self.root/'driver.py'), '--as-of', as_of, '--publish', *scheduled], cwd=self.work, text=True,
                               capture_output=True, env=self.environment(RECOVERY_FAULT=fault))
         said = done.stdout+done.stderr
         if done.returncode:
@@ -325,6 +331,37 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('which an earlier run did not finish, was dropped; this run reads everything again', said)
         state = self.recovered(said)
         self.assertNotIn('2026-11-27', state['cycles'])
+
+    def test_a_release_that_shows_less_is_put_back_and_nothing_is_published_until_a_person_releases(self):
+        paused = self.project.capture/'pause-update'
+        (self.project.control/'counts.json').write_text('{"1.0.0": {"matches": 300, "fixtures": 3}, "1.0.1": {"matches": 3, "fixtures": 3}}')
+        self.project.week2()
+        code, said = self.project.run('2026-11-27')
+        self.assertEqual(code, 2, said)
+        self.assertIn('Release 1.0.1 showed less than 1.0.0 on the public site (matches fell from 300 to 3). '
+                      'Release 1.0.0 was put back automatically and the weekly update is paused', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['unreleased'], state['ahead'], state['tree']), ('1.0.0', 2, 0, ''),
+                         'main is back on 1.0.0 (pushed through the real guard); release 1.0.1 waits on develop')
+        self.assertIn('v1.0.1', git(self.project.origin, 'tag', '--list'))
+        self.assertTrue(paused.read_text().startswith('Release 1.0.1 was put back to 1.0.0 because matches fell from 300 to 3'))
+        # While it is paused, the scheduled start does nothing at all.
+        self.project.week3()
+        code, said = self.project.run('2026-12-04', weekly=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn('The weekly update is paused', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['checked_through'], state['cycles']['2026-12-04']), ('1.0.0', '2026-11-27', None))
+        # Resumed (schedule_update.py resume) with the cause fixed: new results are staged, and the release a
+        # person has not approved again keeps them from the site.
+        paused.unlink()
+        (self.project.control/'counts.json').unlink()
+        code, said = self.project.run('2026-12-04')
+        self.assertEqual(code, 0, said)
+        self.assertIn('Staged, not published: develop also holds 1 unreleased commit(s)', said)
+        self.assertIn('"Release 1.0.1"', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['checked_through'], state['tree'], state['ahead']), ('1.0.0', '2026-12-04', '', 0))
 
 
 if __name__ == '__main__':
