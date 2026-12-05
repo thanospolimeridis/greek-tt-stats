@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.8.1 — 2026-12-05
+
+- Back up the source pages after each weekly run, as checked archives in a chosen folder
+- Document the backup of the source pages
+
 ## 1.8.0 — 2026-12-05
 
 - Refuse any state that lost or changed what a release published
