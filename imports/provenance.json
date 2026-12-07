@@ -20,9 +20,15 @@
       "scope": "selected_tournaments_across_seasons"
     },
     "batch": {
-      "as_of": "2026-12-01",
-      "attempted": 20,
+      "as_of": "2026-12-06",
+      "attempted": 19,
       "deferred": [
+        {
+          "end_date": "2026-12-12",
+          "event": "906",
+          "reason": "not_started_by_cutoff",
+          "season": "2026-27"
+        },
         {
           "end_date": "2026-12-13",
           "event": "900",
@@ -54,15 +60,14 @@
           "season": "2026-27"
         }
       ],
-      "eligible": 20,
+      "eligible": 19,
       "failed": [],
       "historical_complete": false,
       "kind": "refresh",
       "pending": 0,
       "pending_events": [],
-      "plan_sha256": "47c2b7885c6e6a6b8bd350d85f07f3b205371775835e9fe6b0610427a7f65a91",
+      "plan_sha256": "11c8a16b5ffa588efde24ebe5bdc366454e331af9d4d631993cf7d29057ac63a",
       "processed_order": [
-        "899",
         "867",
         "868",
         "869",
@@ -83,11 +88,11 @@
         "884",
         "885"
       ],
-      "rechecked": 20,
+      "rechecked": 19,
       "runner": "ttscore-batch-v1"
     },
     "event_catalog": {
-      "count": 519,
+      "count": 520,
       "scope": "Only currently exposed customer 24 events; deleted/unlisted events unknown",
       "seasons": [
         "2026-27",
@@ -9619,7 +9624,7 @@
         "unplayed_or_bye": 0
       },
       "867": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9634,12 +9639,12 @@
         ],
         "scope": "available_results",
         "singles": 117,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "868": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9654,12 +9659,12 @@
         ],
         "scope": "available_results",
         "singles": 124,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "869": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9674,12 +9679,12 @@
         ],
         "scope": "available_results",
         "singles": 126,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "870": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9694,12 +9699,12 @@
         ],
         "scope": "available_results",
         "singles": 135,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "871": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9714,12 +9719,12 @@
         ],
         "scope": "available_results",
         "singles": 167,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "872": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9734,12 +9739,12 @@
         ],
         "scope": "available_results",
         "singles": 153,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "873": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9754,12 +9759,12 @@
         ],
         "scope": "available_results",
         "singles": 23,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "874": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9774,12 +9779,12 @@
         ],
         "scope": "available_results",
         "singles": 135,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "875": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9794,12 +9799,12 @@
         ],
         "scope": "available_results",
         "singles": 88,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "876": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9814,12 +9819,12 @@
         ],
         "scope": "available_results",
         "singles": 0,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "877": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9834,12 +9839,12 @@
         ],
         "scope": "available_results",
         "singles": 0,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "878": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9854,12 +9859,12 @@
         ],
         "scope": "available_results",
         "singles": 38,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "879": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9874,12 +9879,12 @@
         ],
         "scope": "available_results",
         "singles": 162,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "880": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9894,12 +9899,12 @@
         ],
         "scope": "available_results",
         "singles": 174,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "881": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9914,12 +9919,12 @@
         ],
         "scope": "available_results",
         "singles": 164,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "882": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9934,12 +9939,12 @@
         ],
         "scope": "available_results",
         "singles": 151,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "883": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9954,12 +9959,12 @@
         ],
         "scope": "available_results",
         "singles": 147,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "884": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9974,12 +9979,12 @@
         ],
         "scope": "available_results",
         "singles": 183,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
       "885": {
-        "adapter_sha256": "1c1af24b646a5c37c3ed478978b163b94e3e3d75f66e12c581991c0509526241",
+        "adapter_sha256": "2e9966cd92da7c8fea5eabc7f5465ab23b64e7fc6c3dd056a423b135b3de2277",
         "categories_discovered": 0,
         "categories_selected": 0,
         "categories_visited": 0,
@@ -9994,7 +9999,7 @@
         ],
         "scope": "available_results",
         "singles": 208,
-        "snapshot_date": "2026-12-01",
+        "snapshot_date": "2026-12-06",
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -42911,71 +42916,47 @@
         "source_id": "a4f137423cbdb9284ea20a0f3d22485859ac492f252f6311d8e99ae4a1e86824"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "871",
         "game": "269299",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "871",
         "game": "269300",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "871",
         "game": "269301",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "871",
         "game": "269302",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "871",
         "game": "269306",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "871",
         "game": "269305",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "871",
         "game": "269304",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "871",
         "game": "269303",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "871",
         "game": "269310",
@@ -42983,7 +42964,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "871",
         "game": "269309",
@@ -42991,7 +42972,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "871",
         "game": "269308",
@@ -42999,7 +42980,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "871",
         "game": "269307",
@@ -43007,7 +42988,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "871",
         "game": "269311",
@@ -43015,7 +42996,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "871",
         "game": "269312",
@@ -43023,7 +43004,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "871",
         "game": "269313",
@@ -43031,7 +43012,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "871",
         "game": "269314",
@@ -43039,7 +43020,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "871",
         "game": "269318",
@@ -43047,7 +43028,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "871",
         "game": "269317",
@@ -43055,7 +43036,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "871",
         "game": "269316",
@@ -43063,7 +43044,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "871",
         "game": "269315",
@@ -43071,7 +43052,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "871",
         "game": "269319",
@@ -43079,7 +43060,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "871",
         "game": "269320",
@@ -43087,7 +43068,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "871",
         "game": "269321",
@@ -43095,7 +43076,7 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "871",
         "game": "269322",
@@ -43103,71 +43084,47 @@
         "source_id": "e2fe21f8026b13bccf4d416e7654df6db008f13650a6604bf59c2b64d89cc415"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "872",
         "game": "269364",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "872",
         "game": "269365",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "872",
         "game": "269366",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "872",
         "game": "269367",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "872",
         "game": "269372",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "872",
         "game": "269371",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "872",
         "game": "269370",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "872",
         "game": "269369",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-09",
         "event": "872",
         "game": "269374",
@@ -43175,7 +43132,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-09",
         "event": "872",
         "game": "269375",
@@ -43183,7 +43140,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-09",
         "event": "872",
         "game": "269376",
@@ -43191,7 +43148,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-09",
         "event": "872",
         "game": "269377",
@@ -43199,7 +43156,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "872",
         "game": "269382",
@@ -43207,7 +43164,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "872",
         "game": "269381",
@@ -43215,7 +43172,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "872",
         "game": "269380",
@@ -43223,7 +43180,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "872",
         "game": "269379",
@@ -43231,7 +43188,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "872",
         "game": "269384",
@@ -43239,7 +43196,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "872",
         "game": "269385",
@@ -43247,7 +43204,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "872",
         "game": "269386",
@@ -43255,7 +43212,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "872",
         "game": "269387",
@@ -43263,7 +43220,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "872",
         "game": "269392",
@@ -43271,7 +43228,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "872",
         "game": "269391",
@@ -43279,7 +43236,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "872",
         "game": "269390",
@@ -43287,7 +43244,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "872",
         "game": "269389",
@@ -43295,7 +43252,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-13",
         "event": "872",
         "game": "269394",
@@ -43303,7 +43260,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-13",
         "event": "872",
         "game": "269395",
@@ -43311,7 +43268,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-13",
         "event": "872",
         "game": "269396",
@@ -43319,7 +43276,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-13",
         "event": "872",
         "game": "269397",
@@ -43327,7 +43284,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "872",
         "game": "269402",
@@ -43335,7 +43292,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "872",
         "game": "269401",
@@ -43343,7 +43300,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "872",
         "game": "269400",
@@ -43351,7 +43308,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "872",
         "game": "269399",
@@ -43359,7 +43316,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "872",
         "game": "269407",
@@ -43367,7 +43324,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "872",
         "game": "269406",
@@ -43375,7 +43332,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "872",
         "game": "269405",
@@ -43383,7 +43340,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "872",
         "game": "269404",
@@ -43391,7 +43348,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "872",
         "game": "269409",
@@ -43399,7 +43356,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "872",
         "game": "269410",
@@ -43407,7 +43364,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "872",
         "game": "269411",
@@ -43415,7 +43372,7 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "872",
         "game": "269412",
@@ -43423,39 +43380,27 @@
         "source_id": "da356814d763347ad71d98af93793ed7d46d826cb845906aa56166fa4c35153e"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "873",
         "game": "269417",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "873",
         "game": "269418",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "873",
         "game": "269420",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "873",
         "game": "269419",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "873",
         "game": "269421",
@@ -43463,7 +43408,7 @@
         "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "873",
         "game": "269422",
@@ -43471,7 +43416,7 @@
         "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "873",
         "game": "269423",
@@ -43479,7 +43424,7 @@
         "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "873",
         "game": "269424",
@@ -43487,7 +43432,7 @@
         "source_id": "e9a46e8095771922db885b3cf113972d4ab770edec7c6a1aa638dd7f63a13e79"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269425",
@@ -43495,7 +43440,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269427",
@@ -43503,7 +43448,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269428",
@@ -43511,7 +43456,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269431",
@@ -43519,7 +43464,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "874",
         "game": "269433",
@@ -43527,7 +43472,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269434",
@@ -43535,7 +43480,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269435",
@@ -43543,7 +43488,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269436",
@@ -43551,7 +43496,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269437",
@@ -43559,7 +43504,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269441",
@@ -43567,7 +43512,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269442",
@@ -43575,7 +43520,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269443",
@@ -43583,7 +43528,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "874",
         "game": "269446",
@@ -43591,7 +43536,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269449",
@@ -43599,7 +43544,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269450",
@@ -43607,7 +43552,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269452",
@@ -43615,7 +43560,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269454",
@@ -43623,7 +43568,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269457",
@@ -43631,7 +43576,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269458",
@@ -43639,7 +43584,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269460",
@@ -43647,7 +43592,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269468",
@@ -43655,7 +43600,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269467",
@@ -43663,7 +43608,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "874",
         "game": "269466",
@@ -43671,7 +43616,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "874",
         "game": "269472",
@@ -43679,7 +43624,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "874",
         "game": "269476",
@@ -43687,7 +43632,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269475",
@@ -43695,7 +43640,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "874",
         "game": "269473",
@@ -43703,7 +43648,7 @@
         "source_id": "4120a9bbfe4dbc7c8f5da79b439fabc89cdbea7cb1d46ab1f94159d402ce1db8"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "874",
         "game": "269479",
@@ -43903,23 +43848,17 @@
         "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "878",
         "game": "270144",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "878",
         "game": "270145",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "878",
         "game": "270147",
@@ -43927,7 +43866,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "878",
         "game": "270146",
@@ -43935,7 +43874,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "878",
         "game": "270148",
@@ -43943,7 +43882,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-13",
         "event": "878",
         "game": "270149",
@@ -43951,7 +43890,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "878",
         "game": "270150",
@@ -43959,7 +43898,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "878",
         "game": "270151",
@@ -43967,7 +43906,7 @@
         "source_id": "db0fee423325c3e3f5337b129f47f6852923f1a720515d1d2b8a4034820f1c68"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "878",
         "game": "270159",
@@ -43975,7 +43914,7 @@
         "source_id": "e25ff92967b1156a116ae10f5dd9dddee4b8012974340a3f5eedaeb358951823"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "878",
         "game": "270158",
@@ -43983,7 +43922,7 @@
         "source_id": "e25ff92967b1156a116ae10f5dd9dddee4b8012974340a3f5eedaeb358951823"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "878",
         "game": "270160",
@@ -43991,7 +43930,7 @@
         "source_id": "e25ff92967b1156a116ae10f5dd9dddee4b8012974340a3f5eedaeb358951823"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "878",
         "game": "270161",
@@ -43999,7 +43938,7 @@
         "source_id": "e25ff92967b1156a116ae10f5dd9dddee4b8012974340a3f5eedaeb358951823"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "878",
         "game": "270162",
@@ -44007,7 +43946,7 @@
         "source_id": "e25ff92967b1156a116ae10f5dd9dddee4b8012974340a3f5eedaeb358951823"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "878",
         "game": "270163",
@@ -44020,71 +43959,47 @@
         "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "879",
         "game": "269705",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "879",
         "game": "269706",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "879",
         "game": "269707",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "879",
         "game": "269708",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "879",
         "game": "269712",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "879",
         "game": "269711",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "879",
         "game": "269710",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "879",
         "game": "269709",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "879",
         "game": "269716",
@@ -44092,7 +44007,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "879",
         "game": "269715",
@@ -44100,7 +44015,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "879",
         "game": "269714",
@@ -44108,7 +44023,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "879",
         "game": "269713",
@@ -44116,7 +44031,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "879",
         "game": "269717",
@@ -44124,7 +44039,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "879",
         "game": "269718",
@@ -44132,7 +44047,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "879",
         "game": "269719",
@@ -44140,7 +44055,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "879",
         "game": "269720",
@@ -44148,7 +44063,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "879",
         "game": "269724",
@@ -44156,7 +44071,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "879",
         "game": "269723",
@@ -44164,7 +44079,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "879",
         "game": "269722",
@@ -44172,7 +44087,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "879",
         "game": "269721",
@@ -44180,7 +44095,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "879",
         "game": "269725",
@@ -44188,7 +44103,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "879",
         "game": "269726",
@@ -44196,7 +44111,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "879",
         "game": "269727",
@@ -44204,7 +44119,7 @@
         "source_id": "2516964f62d9efda92067703121befe5c9c97ed7cfa792364eeffcf98a887961"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "879",
         "game": "269728",
@@ -44219,71 +44134,47 @@
         "source_id": "23b312acc079af143b8486fe3eed26280c8ff5c43b7c885d30fec8da687e23a9"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "880",
         "game": "269761",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "880",
         "game": "269762",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "880",
         "game": "269763",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "880",
         "game": "269764",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "880",
         "game": "269768",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "880",
         "game": "269767",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "880",
         "game": "269766",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "880",
         "game": "269765",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "880",
         "game": "269772",
@@ -44291,7 +44182,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "880",
         "game": "269771",
@@ -44299,7 +44190,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "880",
         "game": "269770",
@@ -44307,7 +44198,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "880",
         "game": "269769",
@@ -44315,7 +44206,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "880",
         "game": "269773",
@@ -44323,7 +44214,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "880",
         "game": "269774",
@@ -44331,7 +44222,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "880",
         "game": "269775",
@@ -44339,7 +44230,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "880",
         "game": "269776",
@@ -44347,7 +44238,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "880",
         "game": "269780",
@@ -44355,7 +44246,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "880",
         "game": "269779",
@@ -44363,7 +44254,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "880",
         "game": "269778",
@@ -44371,7 +44262,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "880",
         "game": "269777",
@@ -44379,7 +44270,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "880",
         "game": "269781",
@@ -44387,7 +44278,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "880",
         "game": "269782",
@@ -44395,7 +44286,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "880",
         "game": "269783",
@@ -44403,7 +44294,7 @@
         "source_id": "840016bf513fb762ad5fd62edac582d397c001f0bc5f1016f71a85930701655b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "880",
         "game": "269784",
@@ -44425,71 +44316,47 @@
         "source_id": "dc2b5db309107f2092427cd5025b54f6d640749fce98f1c139e94bf2519e4928"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "881",
         "game": "269817",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "881",
         "game": "269818",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "881",
         "game": "269819",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "881",
         "game": "269820",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "881",
         "game": "269824",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "881",
         "game": "269823",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "881",
         "game": "269822",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "881",
         "game": "269821",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "881",
         "game": "269828",
@@ -44497,7 +44364,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "881",
         "game": "269827",
@@ -44505,7 +44372,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "881",
         "game": "269826",
@@ -44513,7 +44380,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "881",
         "game": "269825",
@@ -44521,7 +44388,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "881",
         "game": "269829",
@@ -44529,7 +44396,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "881",
         "game": "269830",
@@ -44537,7 +44404,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "881",
         "game": "269831",
@@ -44545,7 +44412,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "881",
         "game": "269832",
@@ -44553,7 +44420,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "881",
         "game": "269836",
@@ -44561,7 +44428,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "881",
         "game": "269835",
@@ -44569,7 +44436,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "881",
         "game": "269834",
@@ -44577,7 +44444,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "881",
         "game": "269833",
@@ -44585,7 +44452,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "881",
         "game": "269837",
@@ -44593,7 +44460,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "881",
         "game": "269838",
@@ -44601,7 +44468,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "881",
         "game": "269839",
@@ -44609,7 +44476,7 @@
         "source_id": "c1c8e1f368e66db4d8d373cef061252b971117019b577b37b54fbb4c15d1da39"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "881",
         "game": "269840",
@@ -44624,71 +44491,47 @@
         "source_id": "581ab1471d36ec8631907e5a928fe9f078418b6fb94346616f7c72a208364d9c"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "882",
         "game": "269873",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "882",
         "game": "269874",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "882",
         "game": "269875",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "882",
         "game": "269876",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "882",
         "game": "269880",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "882",
         "game": "269879",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "882",
         "game": "269878",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "882",
         "game": "269877",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "882",
         "game": "269884",
@@ -44696,7 +44539,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "882",
         "game": "269883",
@@ -44704,7 +44547,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "882",
         "game": "269882",
@@ -44712,7 +44555,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "882",
         "game": "269881",
@@ -44720,7 +44563,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "882",
         "game": "269885",
@@ -44728,7 +44571,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "882",
         "game": "269886",
@@ -44736,7 +44579,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "882",
         "game": "269887",
@@ -44744,7 +44587,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "882",
         "game": "269888",
@@ -44752,7 +44595,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "882",
         "game": "269892",
@@ -44760,7 +44603,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "882",
         "game": "269891",
@@ -44768,7 +44611,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "882",
         "game": "269890",
@@ -44776,7 +44619,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-20",
         "event": "882",
         "game": "269889",
@@ -44784,7 +44627,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "882",
         "game": "269893",
@@ -44792,7 +44635,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "882",
         "game": "269894",
@@ -44800,7 +44643,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "882",
         "game": "269895",
@@ -44808,7 +44651,7 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-21",
         "event": "882",
         "game": "269896",
@@ -44816,55 +44659,37 @@
         "source_id": "f6eac8c814c7acbb56f08327e157f1301156f40a25efd8dcc15864f8ddd94714"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269915",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269916",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269917",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269920",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269919",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269918",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269921",
@@ -44872,7 +44697,7 @@
         "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269922",
@@ -44880,7 +44705,7 @@
         "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269923",
@@ -44888,7 +44713,7 @@
         "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269924",
@@ -44896,7 +44721,7 @@
         "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269925",
@@ -44904,7 +44729,7 @@
         "source_id": "d2b0c871438e840de13530ec077168368963ea4cea1e771e6da3419d24a0c6bd"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269926",
@@ -44955,55 +44780,39 @@
         "source_id": "277157234bfc3d6976d7b259463c7b1fccb68479223ac9f811825f971352bd34"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269975",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "fixture_total_disagrees_with_match_sheet",
+        "source_id": "4cb2d99d849df503b7088979d9472c12d600f94fe734f86f1c138c5d950788d1"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269976",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-05",
         "event": "883",
         "game": "269977",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269980",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "fixture_total_disagrees_with_match_sheet",
+        "source_id": "aceee1a96219c54b72176a026bc014f6e97bb03886426dee59e2c2816f3b6765"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269979",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
-        "date": "2026-12-06",
         "event": "883",
         "game": "269978",
-        "reason": "fixture_after_snapshot_cutoff",
-        "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
+        "reason": "unresolved_or_unplayed_fixture"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269981",
@@ -45011,7 +44820,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269982",
@@ -45019,7 +44828,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-23",
         "event": "883",
         "game": "269983",
@@ -45027,7 +44836,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269984",
@@ -45035,7 +44844,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269985",
@@ -45043,7 +44852,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-24",
         "event": "883",
         "game": "269986",
@@ -45051,7 +44860,7 @@
         "source_id": "f960354c85b37b4e35e7ca34ce2843e66d9f280084b5b4b1975c88f4be7e775c"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270012",
@@ -45059,7 +44868,7 @@
         "source_id": "db14bce5f6f3bb24d2ef1cbf4556976665bbbc493ef4d5aa277d34cdac515044"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270013",
@@ -45067,7 +44876,7 @@
         "source_id": "db14bce5f6f3bb24d2ef1cbf4556976665bbbc493ef4d5aa277d34cdac515044"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270015",
@@ -45075,7 +44884,7 @@
         "source_id": "db14bce5f6f3bb24d2ef1cbf4556976665bbbc493ef4d5aa277d34cdac515044"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270016",
@@ -45083,7 +44892,7 @@
         "source_id": "db14bce5f6f3bb24d2ef1cbf4556976665bbbc493ef4d5aa277d34cdac515044"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270018",
@@ -45091,7 +44900,7 @@
         "source_id": "db14bce5f6f3bb24d2ef1cbf4556976665bbbc493ef4d5aa277d34cdac515044"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270019",
@@ -45107,7 +44916,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "884",
         "game": "270058",
@@ -45115,7 +44924,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "884",
         "game": "270059",
@@ -45123,7 +44932,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "884",
         "game": "270061",
@@ -45131,7 +44940,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270063",
@@ -45139,7 +44948,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270062",
@@ -45147,7 +44956,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-02-14",
         "event": "884",
         "game": "270066",
@@ -45155,7 +44964,7 @@
         "source_id": "f4ea5b44b74ef6516eb0a639dad317736e23418e0f8d7df3e08d5ff9524bd4ae"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270040",
@@ -45163,7 +44972,7 @@
         "source_id": "c8421def7376b5142e1201d6482708fc69439250b665de0ed654c5be5bfce68b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270041",
@@ -45171,7 +44980,7 @@
         "source_id": "c8421def7376b5142e1201d6482708fc69439250b665de0ed654c5be5bfce68b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270042",
@@ -45179,7 +44988,7 @@
         "source_id": "c8421def7376b5142e1201d6482708fc69439250b665de0ed654c5be5bfce68b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270043",
@@ -45187,7 +44996,7 @@
         "source_id": "c8421def7376b5142e1201d6482708fc69439250b665de0ed654c5be5bfce68b"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270052",
@@ -45195,7 +45004,7 @@
         "source_id": "c9cb3731227faa7224bb04054e9ab944fa86bae1f4b7a2ad421035d96bda57f3"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270053",
@@ -45203,7 +45012,7 @@
         "source_id": "c9cb3731227faa7224bb04054e9ab944fa86bae1f4b7a2ad421035d96bda57f3"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270054",
@@ -45211,7 +45020,7 @@
         "source_id": "c9cb3731227faa7224bb04054e9ab944fa86bae1f4b7a2ad421035d96bda57f3"
       },
       {
-        "cutoff": "2026-12-01",
+        "cutoff": "2026-12-06",
         "date": "2027-01-10",
         "event": "884",
         "game": "270055",
@@ -47160,7 +46969,7 @@
         "excluded_rows": 51,
         "fixtures_discovered": 56,
         "fixtures_imported": 32,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 16,
         "review_rows": 0,
         "singles_imported": 167,
         "status": "retrieved_public_league_rows",
@@ -47171,7 +46980,7 @@
         "excluded_rows": 66,
         "fixtures_discovered": 72,
         "fixtures_imported": 32,
-        "future_fixtures_excluded": 40,
+        "future_fixtures_excluded": 32,
         "review_rows": 0,
         "singles_imported": 153,
         "status": "retrieved_public_league_rows",
@@ -47182,7 +46991,7 @@
         "excluded_rows": 3,
         "fixtures_discovered": 12,
         "fixtures_imported": 4,
-        "future_fixtures_excluded": 8,
+        "future_fixtures_excluded": 4,
         "review_rows": 0,
         "singles_imported": 23,
         "status": "retrieved_public_league_rows",
@@ -47232,7 +47041,7 @@
         "excluded_rows": 15,
         "fixtures_discovered": 24,
         "fixtures_imported": 8,
-        "future_fixtures_excluded": 14,
+        "future_fixtures_excluded": 12,
         "review_rows": 0,
         "singles_imported": 38,
         "status": "retrieved_public_league_rows",
@@ -47243,7 +47052,7 @@
         "excluded_rows": 50,
         "fixtures_discovered": 56,
         "fixtures_imported": 31,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 16,
         "review_rows": 0,
         "singles_imported": 162,
         "status": "retrieved_public_league_rows",
@@ -47254,7 +47063,7 @@
         "excluded_rows": 42,
         "fixtures_discovered": 56,
         "fixtures_imported": 32,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 16,
         "review_rows": 1,
         "singles_imported": 174,
         "status": "retrieved_public_league_rows",
@@ -47265,7 +47074,7 @@
         "excluded_rows": 54,
         "fixtures_discovered": 56,
         "fixtures_imported": 32,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 16,
         "review_rows": 2,
         "singles_imported": 164,
         "status": "retrieved_public_league_rows",
@@ -47276,7 +47085,7 @@
         "excluded_rows": 71,
         "fixtures_discovered": 56,
         "fixtures_imported": 32,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 16,
         "review_rows": 1,
         "singles_imported": 151,
         "status": "retrieved_public_league_rows",
@@ -47287,7 +47096,7 @@
         "excluded_rows": 59,
         "fixtures_discovered": 60,
         "fixtures_imported": 30,
-        "future_fixtures_excluded": 24,
+        "future_fixtures_excluded": 12,
         "review_rows": 1,
         "singles_imported": 147,
         "status": "retrieved_public_league_rows",
@@ -48357,7 +48166,7 @@
   "csv_sha256": {
     "clubs.csv": "bca12e3b5d5d271550db63bee540706ced02af7b108707dd41b00dbdd4c6d7d7",
     "doubles.csv": "bd4444c30031b04c91779b84babb5ed0f051b99c66167160d42b9a72510a7afa",
-    "events.csv": "cdc7b92aa98e50c361345ff1ddbefc2347d70e39df8c78d14851dd9eb99749c2",
+    "events.csv": "d2277dba760068e1614237dad442c45422da14589f6ac5c676cb89b0bd5f6834",
     "fixtures.csv": "68643e0005926cf85ac0a9f2a39dad6f03a33b2459ea00e864f5c29a31abc1d0",
     "matches.csv": "02b321401f22d5e962537d27a6224cd4d46146ca105b13ce817b871592a3c13b",
     "players.csv": "fb136388148f333ca31a123b64de7555beeb61d341ea020686d2f65db32cc4cb",
@@ -50669,7 +50478,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/873"
       },
-      "retrieved_at": "2026-12-02T14:46:42+00:00",
+      "retrieved_at": "2026-12-07T06:19:28+00:00",
       "sha256": "b01140bb759d13e56a3b44b16cca01960d23d9bf26eaef8082920aa878d51033",
       "status": 200
     },
@@ -51937,7 +51746,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270056&customer=24"
       },
-      "retrieved_at": "2026-11-23T06:43:12+00:00",
+      "retrieved_at": "2026-12-07T06:23:08+00:00",
       "sha256": "f8e7ca9574b73568caa74a97c33b44970e4fee2a42264141ea1652d411535103",
       "status": 200
     },
@@ -52371,7 +52180,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=884&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:43+00:00",
+      "retrieved_at": "2026-12-07T06:17:20+00:00",
       "sha256": "28a618d0c5f6755f9c281740b0ebd308dd16fa29ab3d78b7751c4d44d21912c6",
       "status": 200
     },
@@ -57994,7 +57803,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270111&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:19+00:00",
+      "retrieved_at": "2026-12-07T06:23:32+00:00",
       "sha256": "e345c10e03f849554c5be4e42fb2c4eee37fa6da39e0a045a650f0cda19db95c",
       "status": 200
     },
@@ -58026,7 +57835,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:26+00:00",
+      "retrieved_at": "2026-12-07T06:04:20+00:00",
       "sha256": "84b9f04f6e5ee3d886a296964d935ae1959747442fb9430b833b6e912a188268",
       "status": 200
     },
@@ -58048,7 +57857,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269965&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:52+00:00",
+      "retrieved_at": "2026-12-07T06:22:45+00:00",
       "sha256": "0327f3d22dd5f41f2667a4759479028f16e07e650e93b143a3ef2aa4c80d1540",
       "status": 200
     },
@@ -59036,7 +58845,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=867&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:44+00:00",
+      "retrieved_at": "2026-12-07T06:16:20+00:00",
       "sha256": "4b7838db0af5e40b866a479668c104166f5f406c070822e68e9f450b1a9ad8a8",
       "status": 200
     },
@@ -70615,7 +70424,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=869&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:50+00:00",
+      "retrieved_at": "2026-12-07T06:16:27+00:00",
       "sha256": "997413e7617a7d3a1da3b152f58ebc98e1b95e1da3b86e8c56ca0a690c737400",
       "status": 200
     },
@@ -72442,7 +72251,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:44+00:00",
+      "retrieved_at": "2026-12-07T06:17:21+00:00",
       "sha256": "c967a65db42580cd99bdd81358e00771ea5c1222215395bda682420549489b20",
       "status": 200
     },
@@ -78282,7 +78091,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/883"
       },
-      "retrieved_at": "2026-12-02T14:49:01+00:00",
+      "retrieved_at": "2026-12-07T06:22:41+00:00",
       "sha256": "f6aa8a89187dd8eeb66ede9e27336b05c2c9be5f8817ce09212f5de4169a2227",
       "status": 200
     },
@@ -95934,7 +95743,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/879"
       },
-      "retrieved_at": "2026-12-02T14:48:06+00:00",
+      "retrieved_at": "2026-12-07T06:21:23+00:00",
       "sha256": "888ca32a16583e00a7beac79ab83fb33d31fccdee53359e7cb7f63bf3e227631",
       "status": 200
     },
@@ -97440,7 +97249,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=876&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:13+00:00",
+      "retrieved_at": "2026-12-07T06:16:50+00:00",
       "sha256": "20c1ad5bd9aa185eff2d4c452e37d274bcc3b6c2620f669e73e21ab1a4f93b6c",
       "status": 200
     },
@@ -97495,7 +97304,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/876"
       },
-      "retrieved_at": "2026-12-02T14:47:21+00:00",
+      "retrieved_at": "2026-12-07T06:20:25+00:00",
       "sha256": "a507a1d66757da70b21ff0f7e7f17573df38b8d4e682e995ab9e26afd9cecd58",
       "status": 200
     },
@@ -108749,7 +108558,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:32+00:00",
+      "retrieved_at": "2026-12-07T06:17:09+00:00",
       "sha256": "69242c68caf8f8dce8415a3bc7eee0ae599d00a37cf8765170332ff3b77172da",
       "status": 200
     },
@@ -112660,7 +112469,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236635&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:27+00:00",
+      "retrieved_at": "2026-12-07T06:17:04+00:00",
       "sha256": "1cb8d385a8d5b8f8871b89ffbf5728dabb562df6bfff2f4a05b31a180569b044",
       "status": 200
     },
@@ -113347,7 +113156,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269970&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:54+00:00",
+      "retrieved_at": "2026-12-07T06:22:47+00:00",
       "sha256": "88f0496199c6a68f2742a3317e4c2bb713a6ed27abe34a87a009bf2d62434938",
       "status": 200
     },
@@ -116341,7 +116150,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269974&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:56+00:00",
+      "retrieved_at": "2026-12-07T06:22:48+00:00",
       "sha256": "f692782303e92aeb6a5af255765222c5e4776f0d052cd8ebcb152e6c52f841ea",
       "status": 200
     },
@@ -118751,7 +118560,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=879&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:25+00:00",
+      "retrieved_at": "2026-12-07T06:17:01+00:00",
       "sha256": "3beb234283dfd35c9a4fbe5216755e40dab39cdf267633ae9e5b83f248366ad6",
       "status": 200
     },
@@ -119948,7 +119757,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:49+00:00",
+      "retrieved_at": "2026-12-07T06:17:25+00:00",
       "sha256": "68a7b5217309379030169cdcd881bed810521e78d5c580bef4fd1df84e772cfc",
       "status": 200
     },
@@ -120448,7 +120257,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236656&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:18+00:00",
+      "retrieved_at": "2026-12-07T06:16:55+00:00",
       "sha256": "7336eada0e95e315fbffc26d69e49c4301cbe1b640dede577a8f2a03b8ded3cb",
       "status": 200
     },
@@ -123800,7 +123609,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236619&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:49+00:00",
+      "retrieved_at": "2026-12-07T06:16:26+00:00",
       "sha256": "069bfc582ae8541f5538911be955131c380af8d1f73e8bf164819a6dff7de915",
       "status": 200
     },
@@ -126070,7 +125879,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:04+00:00",
+      "retrieved_at": "2026-12-07T06:16:41+00:00",
       "sha256": "692e9439b94c744ca0c2337745b7b4ff8831fe8b11e5a38490c9e49468e8d245",
       "status": 200
     },
@@ -126081,7 +125890,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269959&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:50+00:00",
+      "retrieved_at": "2026-12-07T06:22:42+00:00",
       "sha256": "ded1d9ca77b9c8938ed3842f6b1df92ce52420ff23c2096a2db748f704d2f4b2",
       "status": 200
     },
@@ -136353,7 +136162,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:26+00:00",
+      "retrieved_at": "2026-12-07T06:17:03+00:00",
       "sha256": "247554b3cb5a23a2a91867b8a17aa9390dca2d234e5be71aa17126d1623e76ca",
       "status": 200
     },
@@ -139544,7 +139353,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270100&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:15+00:00",
+      "retrieved_at": "2026-12-07T06:23:27+00:00",
       "sha256": "e7d9920bbacb3a2cd64f47e7cba79e3d2ed33e898863babefe8ae2aa2a869061",
       "status": 200
     },
@@ -144882,7 +144691,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:17+00:00",
+      "retrieved_at": "2026-12-07T06:16:54+00:00",
       "sha256": "03f8765f1dd85fe1047b9e61d307f97918d4f3920c09ef18d14cf34e527548f2",
       "status": 200
     },
@@ -146604,7 +146413,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=875&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:09+00:00",
+      "retrieved_at": "2026-12-07T06:16:46+00:00",
       "sha256": "4f1f8dc619596291028b03457adff35608fc23d58a743a07546494b3825f604d",
       "status": 200
     },
@@ -147937,7 +147746,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=872&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:00+00:00",
+      "retrieved_at": "2026-12-07T06:16:37+00:00",
       "sha256": "32e242d8cf925ca90267a3d0475a743629877710738395df573e80650380eada",
       "status": 200
     },
@@ -153229,7 +153038,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:27+00:00",
+      "retrieved_at": "2026-12-07T06:04:21+00:00",
       "sha256": "b682346c44ff5d39cb261a25a0b33431d836bd9acf4751b53c364147d054d687",
       "status": 200
     },
@@ -153371,7 +153180,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:40:51+00:00",
+      "retrieved_at": "2026-12-07T06:16:28+00:00",
       "sha256": "0ac17afbc0c66f253ad4235ec0caad2b11a61231e4941d8724a9c796c139e934",
       "status": 200
     },
@@ -154244,7 +154053,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236655&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:57+00:00",
+      "retrieved_at": "2026-12-07T06:17:34+00:00",
       "sha256": "eb13f9a283b8cee0ffd2250bcf3a8df1034e5dea73899d80cc426812f0c875fa",
       "status": 200
     },
@@ -154818,7 +154627,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=877&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:16+00:00",
+      "retrieved_at": "2026-12-07T06:16:53+00:00",
       "sha256": "39050367f039149e6f5d010a2d44e6a19f0395a544dd2e6e240ef3718efcef2a",
       "status": 200
     },
@@ -156997,7 +156806,7 @@
       "status": 200
     },
     "400095ff0ee1d9a1676d32fa2992d3f78aff692ab678dc8ab12194669a68dca1": {
-      "bytes": 11931,
+      "bytes": 12018,
       "request": {
         "form": {
           "customer": "24",
@@ -157007,8 +156816,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:22+00:00",
-      "sha256": "1579e7bf28dab140c21adfc6bef9fdb5e622c953c4894aa29243080a360b99b4",
+      "retrieved_at": "2026-12-07T06:02:41+00:00",
+      "sha256": "0e9c2216524022df16a1aaf410b0ade431e1977e82b70b75f7098cf2f1dabbe9",
       "status": 200
     },
     "4000f48aefd7c28c188b729bb271a42c8e3249ed4d5d835f3ae91ff6b443eb63": {
@@ -158528,7 +158337,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236659&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:12+00:00",
+      "retrieved_at": "2026-12-07T06:16:48+00:00",
       "sha256": "3d63633643c4f889bf153efe248d57802e5536918cccee9c9b5b5ddb65df7e41",
       "status": 200
     },
@@ -158720,7 +158529,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:01+00:00",
+      "retrieved_at": "2026-12-07T06:16:38+00:00",
       "sha256": "625a00b21b84a526adea19b01afdc8271cdcc1338e5c171afa28ae954d4036b1",
       "status": 200
     },
@@ -158863,7 +158672,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236627&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:09+00:00",
+      "retrieved_at": "2026-12-07T06:16:45+00:00",
       "sha256": "c99d3f738e0711312156aa63cc4e5b4c627c607ea9b1703ad076cf48511ccd49",
       "status": 200
     },
@@ -164503,7 +164312,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=871&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:57+00:00",
+      "retrieved_at": "2026-12-07T06:16:33+00:00",
       "sha256": "ac63c51b64f0a89d9a029567b83143857f1b6252f0e8596a274b94a2c9448513",
       "status": 200
     },
@@ -166148,7 +165957,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=868&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:47+00:00",
+      "retrieved_at": "2026-12-07T06:16:24+00:00",
       "sha256": "883b807078a357ca29f238b110e7bdab18371972361e765ca497d87725793700",
       "status": 200
     },
@@ -166737,7 +166546,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270116&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:23+00:00",
+      "retrieved_at": "2026-12-07T06:23:34+00:00",
       "sha256": "31bf93f469d1c088b53e450da44ecd22c6f71f35da3121bbc65b6fb6692ef872",
       "status": 200
     },
@@ -168975,7 +168784,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:56+00:00",
+      "retrieved_at": "2026-12-07T06:17:33+00:00",
       "sha256": "4916052c08aa0fbca95f30fcd2e914e6fc774ab62ea77990d8e8eab9a41fc8e4",
       "status": 200
     },
@@ -170267,7 +170076,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270140&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:26+00:00",
+      "retrieved_at": "2026-12-07T06:21:04+00:00",
       "sha256": "8827bd078ef070f03b762b893ba202f6398873c2e1e6685c13a8127c57b6706f",
       "status": 200
     },
@@ -176651,7 +176460,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:54+00:00",
+      "retrieved_at": "2026-12-07T06:17:31+00:00",
       "sha256": "4dd8d95da8ea6eb4051d843316185f06722de907a4a0e345f9d2ffd8b6dd4595",
       "status": 200
     },
@@ -178455,6 +178264,17 @@
       },
       "retrieved_at": "2026-11-21T02:49:44+00:00",
       "sha256": "c87a8252b81957a17b9bf172f35d9e9e362eeada641ddff5d78f996ee2f09a01",
+      "status": 200
+    },
+    "4cb2d99d849df503b7088979d9472c12d600f94fe734f86f1c138c5d950788d1": {
+      "bytes": 5543,
+      "request": {
+        "form": null,
+        "method": "GET",
+        "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269975&customer=24"
+      },
+      "retrieved_at": "2026-12-07T06:22:49+00:00",
+      "sha256": "7ebc87af8daa156304653293ac68dffc01f1144541ce629ae48dcad36985687d",
       "status": 200
     },
     "4cb37e651ea3ac0b0166631ee500d4696c8662ce2f27e4a468ee94100838d57a": {
@@ -183209,7 +183029,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270101&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:16+00:00",
+      "retrieved_at": "2026-12-07T06:23:28+00:00",
       "sha256": "d75dc0584899288c27f232a18c6845ae9ec2cab6f87273c61602a7c0972255fe",
       "status": 200
     },
@@ -187296,7 +187116,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:31+00:00",
+      "retrieved_at": "2026-12-07T06:04:25+00:00",
       "sha256": "2806dae4fae54ab93f63a670cc1c5c6761a73387a3d6dce0888b0511aec87f69",
       "status": 200
     },
@@ -190980,7 +190800,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:51+00:00",
+      "retrieved_at": "2026-12-07T06:17:27+00:00",
       "sha256": "693189610b19e2bbadc609b296333fefc55be403ecfb919ea61525c4726e7418",
       "status": 200
     },
@@ -200920,7 +200740,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236629&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:15+00:00",
+      "retrieved_at": "2026-12-07T06:16:52+00:00",
       "sha256": "1678426dd9f15ccc2c365896e6dec80424969ee739fc1daa1c9676edbf923ce3",
       "status": 200
     },
@@ -201690,7 +201510,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270106&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:17+00:00",
+      "retrieved_at": "2026-12-07T06:23:29+00:00",
       "sha256": "30edb3e16b159f42e54def9ea83e59da420618609ec6ef76f200f576f2203d19",
       "status": 200
     },
@@ -209230,7 +209050,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236618&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:46+00:00",
+      "retrieved_at": "2026-12-07T06:16:23+00:00",
       "sha256": "a698f61a08f6c68555d556ac84e2de1b9c10c95f1f88180d345f9ac59f7545dc",
       "status": 200
     },
@@ -213388,7 +213208,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:28+00:00",
+      "retrieved_at": "2026-12-07T06:04:22+00:00",
       "sha256": "f02c6df2c7d3f0fe2da48ee78b3dacfe5f85043c56c074957ca6fc7ad4e64483",
       "status": 200
     },
@@ -238347,7 +238167,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270121&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:26+00:00",
+      "retrieved_at": "2026-12-07T06:23:35+00:00",
       "sha256": "bccfe897edb60e45d56e9b6dadb92ad87208b631b907215b1230e82eca83b9df",
       "status": 200
     },
@@ -251143,7 +250963,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/877"
       },
-      "retrieved_at": "2026-12-02T14:47:36+00:00",
+      "retrieved_at": "2026-12-07T06:20:46+00:00",
       "sha256": "71bac99fae37acb0e72bc56c69059e7e49907199e58979a203d1e31cad0b3c6f",
       "status": 200
     },
@@ -253470,7 +253290,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:40:55+00:00",
+      "retrieved_at": "2026-12-07T06:16:31+00:00",
       "sha256": "dc222888e411951f8c80a950a14c2d9f63aafe4f9c149880feee05328c323f50",
       "status": 200
     },
@@ -257381,7 +257201,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/878"
       },
-      "retrieved_at": "2026-12-02T14:47:51+00:00",
+      "retrieved_at": "2026-12-07T06:21:03+00:00",
       "sha256": "6a0b2fa03a8d5c0668abbb7ae960e2357f9988aa21a4a1a5000c7f41a4a54ef5",
       "status": 200
     },
@@ -263123,7 +262943,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/869"
       },
-      "retrieved_at": "2026-12-02T14:45:50+00:00",
+      "retrieved_at": "2026-12-07T06:18:21+00:00",
       "sha256": "33b1db48113f6d91592a597cdbee7870a7277f488a72943b35b558d180397c7a",
       "status": 200
     },
@@ -266273,7 +266093,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:07+00:00",
+      "retrieved_at": "2026-12-07T06:16:44+00:00",
       "sha256": "0cc68c5e0ab2f49820ff42299443d64db2451871cfa1797750233da98ab567d4",
       "status": 200
     },
@@ -270890,7 +270710,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236636&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:30+00:00",
+      "retrieved_at": "2026-12-07T06:17:07+00:00",
       "sha256": "a81a46fb677b90dc08a945414569f35896f23c3f6b61040ac53fc432fee3c08e",
       "status": 200
     },
@@ -273189,7 +273009,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/882"
       },
-      "retrieved_at": "2026-12-02T14:48:46+00:00",
+      "retrieved_at": "2026-12-07T06:22:22+00:00",
       "sha256": "0ef78a99d36d98c0a5f1ee9b8efaf3eb76ae336acccdabb115cd3c63314db591",
       "status": 200
     },
@@ -279143,7 +278963,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=882&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:34+00:00",
+      "retrieved_at": "2026-12-07T06:17:11+00:00",
       "sha256": "8ac162cd93b21bf9d91a259b439f3feaf0d098aebc092ffd716e5399545efb2c",
       "status": 200
     },
@@ -279687,7 +279507,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269960&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:51+00:00",
+      "retrieved_at": "2026-12-07T06:22:43+00:00",
       "sha256": "4482a74be5cbfe36e7b3645a77f084939aca1774fabf70209f80a642d3e92c89",
       "status": 200
     },
@@ -283274,7 +283094,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/870"
       },
-      "retrieved_at": "2026-12-02T14:46:04+00:00",
+      "retrieved_at": "2026-12-07T06:18:38+00:00",
       "sha256": "25855efeb53ecfea65104238e6992b27649336077e795b70a5a389e5d3f229e0",
       "status": 200
     },
@@ -283362,7 +283182,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer_events.php?customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:20+00:00",
+      "retrieved_at": "2026-12-07T06:02:38+00:00",
       "sha256": "da3f6e38fa217088c18b86c90b3eee8ea99b36802dd1d212c4c5db870451613d",
       "status": 200
     },
@@ -285416,7 +285236,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:40:48+00:00",
+      "retrieved_at": "2026-12-07T06:16:25+00:00",
       "sha256": "5121003266823808eea698e92efc3a7aa97c9d38e13593a91bba457a31bbd3c4",
       "status": 200
     },
@@ -291223,7 +291043,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=880&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:28+00:00",
+      "retrieved_at": "2026-12-07T06:17:04+00:00",
       "sha256": "8f554c8ce692294f7c3a0439dd16c4035e7876e13c49b378c59e783f1b1cfbfc",
       "status": 200
     },
@@ -293652,7 +293472,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/871"
       },
-      "retrieved_at": "2026-12-02T14:46:18+00:00",
+      "retrieved_at": "2026-12-07T06:18:56+00:00",
       "sha256": "6c1698cf5ae04d1564689451bdf2757cc8ca813245c117320275ee66df70ae9f",
       "status": 200
     },
@@ -301435,7 +301255,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:11+00:00",
+      "retrieved_at": "2026-12-07T06:16:47+00:00",
       "sha256": "9e1d2b4c32c355dfce31d3c29eeffff3c6e05c130f0845965b56d8fec4c713f7",
       "status": 200
     },
@@ -307974,7 +307794,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=870&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:53+00:00",
+      "retrieved_at": "2026-12-07T06:16:30+00:00",
       "sha256": "4f99709dab08b4307c4ceac7190f3670f8b40391cd34e0c07032586abba40906",
       "status": 200
     },
@@ -309674,7 +309494,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:24+00:00",
+      "retrieved_at": "2026-12-07T06:02:43+00:00",
       "sha256": "2fe19c44fce79b984868909ac85e0533669d9a33c9c7405edca60460cfa884c3",
       "status": 200
     },
@@ -310153,7 +309973,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236654&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:55+00:00",
+      "retrieved_at": "2026-12-07T06:17:32+00:00",
       "sha256": "a0602de4f1c3b34caaa4c82b24b106d7a18eedcaaa58761015c2956ae825fc28",
       "status": 200
     },
@@ -319267,7 +319087,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=874&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:06+00:00",
+      "retrieved_at": "2026-12-07T06:16:43+00:00",
       "sha256": "3c05f9e836a04a6f35d5d24ac8b94a0576b2b163aa2e4c8cb78948508c3d6d6e",
       "status": 200
     },
@@ -319938,7 +319758,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270108&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:18+00:00",
+      "retrieved_at": "2026-12-07T06:23:31+00:00",
       "sha256": "e4c47a29905176a4d4d0abdd29b01494533c327b0bcd2c5419cc05fffc72ff05",
       "status": 200
     },
@@ -321504,7 +321324,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/874"
       },
-      "retrieved_at": "2026-12-02T14:46:56+00:00",
+      "retrieved_at": "2026-12-07T06:19:44+00:00",
       "sha256": "a4b4102fc04dc8f223966d7bf708ab7e0b5b204a7a79a3d723be22103c6c1359",
       "status": 200
     },
@@ -322559,7 +322379,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/875"
       },
-      "retrieved_at": "2026-12-02T14:47:10+00:00",
+      "retrieved_at": "2026-12-07T06:20:02+00:00",
       "sha256": "cbb4f742e4b4aae99f92c5b48c5028ed7174443b03f78fab15c07da17bb961b2",
       "status": 200
     },
@@ -325466,7 +325286,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=873&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:03+00:00",
+      "retrieved_at": "2026-12-07T06:16:40+00:00",
       "sha256": "69b1467e288e475b4dd937e06b72124c2ad269c4d0ef550d03a4149f9655c9fb",
       "status": 200
     },
@@ -327371,7 +327191,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236622&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:56+00:00",
+      "retrieved_at": "2026-12-07T06:16:32+00:00",
       "sha256": "36cac901e2319b181a4e7a8715592fb111f7ed1307dd693f4b27a1f559bf8030",
       "status": 200
     },
@@ -341047,6 +340867,17 @@
       "sha256": "e6406fcc84ac32d0e9ed46c819dea8ab2f3ab357625168d8576d7069fb1e6454",
       "status": 200
     },
+    "aceee1a96219c54b72176a026bc014f6e97bb03886426dee59e2c2816f3b6765": {
+      "bytes": 5675,
+      "request": {
+        "form": null,
+        "method": "GET",
+        "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269980&customer=24"
+      },
+      "retrieved_at": "2026-12-07T06:22:50+00:00",
+      "sha256": "470df3c69123e85557d73a124ce16331b5e449d8e88eafd497345ca01129b484",
+      "status": 200
+    },
     "acf0dd1d8c5ce118ced01b1c63aefcd2f216c9204249301c35851b0334f24ef7": {
       "bytes": 756,
       "request": {
@@ -343248,7 +343079,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/885"
       },
-      "retrieved_at": "2026-12-02T14:49:32+00:00",
+      "retrieved_at": "2026-12-07T06:23:26+00:00",
       "sha256": "45b120f629b7145c2caf55fc250fd25cf724aef2be1ec96e437c9501ee3a8e7a",
       "status": 200
     },
@@ -344513,7 +344344,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/881"
       },
-      "retrieved_at": "2026-12-02T14:48:33+00:00",
+      "retrieved_at": "2026-12-07T06:22:04+00:00",
       "sha256": "3104fb17808376fbf412c617f323d19919c47b6b834648df5df86c40e3554b88",
       "status": 200
     },
@@ -346702,7 +346533,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236621&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:52+00:00",
+      "retrieved_at": "2026-12-07T06:16:29+00:00",
       "sha256": "a18ff636f14d07a4d8a3e78e05e4035dedbe100f818d200edfe10bf212129d0f",
       "status": 200
     },
@@ -353134,7 +352965,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=881&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:31+00:00",
+      "retrieved_at": "2026-12-07T06:17:08+00:00",
       "sha256": "2ec216348d12970d03275b8c321b434e464b660ee814bcf6c93e965e0dafdfe6",
       "status": 200
     },
@@ -353414,7 +353245,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:46+00:00",
+      "retrieved_at": "2026-12-07T06:17:23+00:00",
       "sha256": "2c42837da2afc5607118304c7cd3734190635d5a8f2a3c05539bee028ba580f1",
       "status": 200
     },
@@ -355234,7 +355065,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24"
       },
-      "retrieved_at": "2026-12-02T14:40:19+00:00",
+      "retrieved_at": "2026-12-07T06:02:37+00:00",
       "sha256": "a50af31c87785f8ba7fa287cfb6482fbf68b4dfde37bafb04a0cd6825bc05192",
       "status": 200
     },
@@ -358212,7 +358043,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/872"
       },
-      "retrieved_at": "2026-12-02T14:46:30+00:00",
+      "retrieved_at": "2026-12-07T06:19:12+00:00",
       "sha256": "c4e1c9946f8109b18ff38b927fc154142c262af0e90b3c437f8f9a38faa8592d",
       "status": 200
     },
@@ -376016,7 +375847,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236638&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:33+00:00",
+      "retrieved_at": "2026-12-07T06:17:10+00:00",
       "sha256": "21e95246241751d0a2d729f057da6249c381b00e4b037feb1da8f0bdf10e0d75",
       "status": 200
     },
@@ -376622,7 +376453,7 @@
       "status": 200
     },
     "c21f6f9eba6d1392c69583faf7f71c294eb3fb15c9cf1780539572214021a990": {
-      "bytes": 193797,
+      "bytes": 193884,
       "request": {
         "form": {
           "customer": "24",
@@ -376632,8 +376463,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:21+00:00",
-      "sha256": "19f3738710b1c75d8640002bf06b7d2878b6041b337e64ba8bfadb08c2d3ecf5",
+      "retrieved_at": "2026-12-07T06:02:40+00:00",
+      "sha256": "a52563455101bde821cbd859747ec0a4c707f17082ec1c9a37fdbec3bafa90dd",
       "status": 200
     },
     "c222f420727cd33ea4f48a92215377de5065f6697f2b5072b3b2ee1fb299b43f": {
@@ -378765,7 +378596,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/robots.txt"
       },
-      "retrieved_at": "2026-12-02T14:40:18+00:00",
+      "retrieved_at": "2026-12-07T06:02:36+00:00",
       "sha256": "8fa3036c68bfcbd32365f6225d24333264093b7cd38d306e106b4dbdc934fd5b",
       "status": 200
     },
@@ -380415,7 +380246,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=878&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:19+00:00",
+      "retrieved_at": "2026-12-07T06:16:56+00:00",
       "sha256": "14a849b613d481df8e3ba86f75c2955c327d2d91ab50105e1121393bef6472ea",
       "status": 200
     },
@@ -386849,7 +386680,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236653&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:49+00:00",
+      "retrieved_at": "2026-12-07T06:17:26+00:00",
       "sha256": "3794434094de52308096ea7f9d73761c7141e083999c42effc743e66263d83a5",
       "status": 200
     },
@@ -389586,7 +389417,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236652&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:52+00:00",
+      "retrieved_at": "2026-12-07T06:17:28+00:00",
       "sha256": "96740a1979850494652e2d1dbf9e4c29208db12073117fd7f75c2e5dc1ffef53",
       "status": 200
     },
@@ -390940,7 +390771,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:30+00:00",
+      "retrieved_at": "2026-12-07T06:04:24+00:00",
       "sha256": "a4c3ba47c36e78f1c37fefcdfb38d4a90eaf5798ead6249f875587939601a9ee",
       "status": 200
     },
@@ -392439,7 +392270,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:41+00:00",
+      "retrieved_at": "2026-12-07T06:17:18+00:00",
       "sha256": "1c2498c27be03ab8e4d20c8d3634a23179205b29e81ced1bb8f097e89c720679",
       "status": 200
     },
@@ -392905,7 +392736,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=270115&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:18:20+00:00",
+      "retrieved_at": "2026-12-07T06:23:33+00:00",
       "sha256": "78f01dd58d3d8c9251c1227a6da8713c7eb4fbf90a53bf733b14a332e854f52e",
       "status": 200
     },
@@ -400140,7 +399971,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/867"
       },
-      "retrieved_at": "2026-12-02T14:45:26+00:00",
+      "retrieved_at": "2026-12-07T06:17:51+00:00",
       "sha256": "a21daa1453f378b732f7090284d60f14306e329d78853ce4e44c2c0fc6f515d2",
       "status": 200
     },
@@ -404368,7 +404199,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236640&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:40+00:00",
+      "retrieved_at": "2026-12-07T06:17:16+00:00",
       "sha256": "4666e675f1a5fdd7906cb78c70047a939ddb8f498cc846b660070c60f65d5cd0",
       "status": 200
     },
@@ -406283,7 +406114,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:25+00:00",
+      "retrieved_at": "2026-12-07T06:04:20+00:00",
       "sha256": "f2531e9cfaf5d0b2c913c7baa4c77ca85b006a2aa44d703cac627b7de59b300d",
       "status": 200
     },
@@ -416398,7 +416229,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:20+00:00",
+      "retrieved_at": "2026-12-07T06:16:57+00:00",
       "sha256": "3ab7b4e4bbb3e2c81c54298452918670c0b92f7a085629d5bdf6bd609fcf6bf3",
       "status": 200
     },
@@ -417211,7 +417042,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236624&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:02+00:00",
+      "retrieved_at": "2026-12-07T06:16:39+00:00",
       "sha256": "b504042bc6f64899a0cfe5d99351e123fd5f5e44f37fc36a1ff161b74e6bf003",
       "status": 200
     },
@@ -418518,7 +418349,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236657&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:21+00:00",
+      "retrieved_at": "2026-12-07T06:16:58+00:00",
       "sha256": "43095607d414adea6313562cdd87ebb3c04eceb2a4f12174f8626209bf1c433b",
       "status": 200
     },
@@ -418589,7 +418420,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236650&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:45+00:00",
+      "retrieved_at": "2026-12-07T06:17:22+00:00",
       "sha256": "2b5b8fef129f03260b0f2c8e4aca1e1e60d009dac45000c968c738bb3b8b9958",
       "status": 200
     },
@@ -419123,7 +418954,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:23+00:00",
+      "retrieved_at": "2026-12-07T06:16:59+00:00",
       "sha256": "0b60d2a81d7f7effa0c8e8fab4b01c4c4c63ccac656a0bab5dedd86b9311a311",
       "status": 200
     },
@@ -419513,7 +419344,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:40:45+00:00",
+      "retrieved_at": "2026-12-07T06:16:22+00:00",
       "sha256": "b225772d8dbbea73930e428f8e7e6801d148b38abbb42e82f9bf373cc04d348b",
       "status": 200
     },
@@ -421378,7 +421209,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:36+00:00",
+      "retrieved_at": "2026-12-07T06:17:12+00:00",
       "sha256": "08d5d27ea7e900f552feee457c91a2f48e618088f02fc1ac11ea9404316d776d",
       "status": 200
     },
@@ -425036,7 +424867,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:39+00:00",
+      "retrieved_at": "2026-12-07T06:17:16+00:00",
       "sha256": "c218fae8800b3b1c1f2fe47d03e833067d1ee1cd8ac7002eee149b1fed79449e",
       "status": 200
     },
@@ -430668,7 +430499,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/868"
       },
-      "retrieved_at": "2026-12-02T14:45:39+00:00",
+      "retrieved_at": "2026-12-07T06:18:07+00:00",
       "sha256": "2fa9bfcbce8d1b2706a6d63a8b3429be1f2d2980c14f42957a3823f9b2bd737b",
       "status": 200
     },
@@ -431296,7 +431127,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236658&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:24+00:00",
+      "retrieved_at": "2026-12-07T06:17:00+00:00",
       "sha256": "b8cda7a045bdd884d9035be6e10230fd9bf69abca4ea07f522ce3d0e8b32d886",
       "status": 200
     },
@@ -432357,7 +432188,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236623&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:40:59+00:00",
+      "retrieved_at": "2026-12-07T06:16:36+00:00",
       "sha256": "76dffa476743ca9d3c80a6c1760e469f2cbfb77bee122f48ff07d2720d0989ee",
       "status": 200
     },
@@ -443919,7 +443750,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236625&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:05+00:00",
+      "retrieved_at": "2026-12-07T06:16:42+00:00",
       "sha256": "3c493f269736aea49710dc228ed14b640bea106d036bf627c8da9bcbe7b7581e",
       "status": 200
     },
@@ -447103,7 +446934,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=885&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:53+00:00",
+      "retrieved_at": "2026-12-07T06:17:29+00:00",
       "sha256": "42c0fdd9e97aab9cb3d3a1e9dc9be529c0db082bf1f3699ab303e45bfad7a5db",
       "status": 200
     },
@@ -449929,7 +449760,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?event=883&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:38+00:00",
+      "retrieved_at": "2026-12-07T06:17:14+00:00",
       "sha256": "08dd8e8d47678c3b41627cbdf0c42d6a86fad75120aa402f97794b0d54d1c8e8",
       "status": 200
     },
@@ -450170,7 +450001,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:40:58+00:00",
+      "retrieved_at": "2026-12-07T06:16:35+00:00",
       "sha256": "29ec05e7ba4f850470b7961cf83b50873f28dd2b3e3a6e3c859c849f11e33170",
       "status": 200
     },
@@ -451413,7 +451244,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_events.php"
       },
-      "retrieved_at": "2026-12-02T14:40:23+00:00",
+      "retrieved_at": "2026-12-07T06:02:42+00:00",
       "sha256": "4a8e0ae5deebf77aa7aff145ff7ceb4783961f1109b4eca803b79a948c2c0930",
       "status": 200
     },
@@ -452699,7 +452530,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/880"
       },
-      "retrieved_at": "2026-12-02T14:48:20+00:00",
+      "retrieved_at": "2026-12-07T06:21:45+00:00",
       "sha256": "c66e67ef9b493dd4960dccda82c7cc1e5f13a706e256c77a1334590bbdc0d63e",
       "status": 200
     },
@@ -463559,7 +463390,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236651&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:47+00:00",
+      "retrieved_at": "2026-12-07T06:17:24+00:00",
       "sha256": "d436e15ed7fdb74d6f4276b277aa6503d085a0901fa2fcfb56c69593241a5f62",
       "status": 200
     },
@@ -466794,7 +466625,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236639&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:37+00:00",
+      "retrieved_at": "2026-12-07T06:17:13+00:00",
       "sha256": "18ca000274fbcd081bd91f1eb0d7110d340ec7e010a4916af6a7c0c89c708557",
       "status": 200
     },
@@ -471050,7 +470881,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/admin/ajax/team_games.php?game=269967&customer=24"
       },
-      "retrieved_at": "2026-11-30T15:17:53+00:00",
+      "retrieved_at": "2026-12-07T06:22:46+00:00",
       "sha256": "a3bc6558e89d07b6c205fc6398ff9b635468b6f2cc0ad3d4cbc1661f2262e127",
       "status": 200
     },
@@ -471170,7 +471001,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/tournament_groups_league.php?group=236641&customer=24"
       },
-      "retrieved_at": "2026-12-02T14:41:42+00:00",
+      "retrieved_at": "2026-12-07T06:17:19+00:00",
       "sha256": "485fda743efcf243dd9b45853876b6fe89dc98b447abacced2be04717fe30066",
       "status": 200
     },
@@ -474043,7 +473874,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:29+00:00",
+      "retrieved_at": "2026-12-07T06:17:06+00:00",
       "sha256": "1f6a26c2c1259aefd1c4e510c8e1ca0a8f1e854652bbd67188f3278b33a2136d",
       "status": 200
     },
@@ -474976,7 +474807,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer/24/event/884"
       },
-      "retrieved_at": "2026-12-02T14:49:16+00:00",
+      "retrieved_at": "2026-12-07T06:23:07+00:00",
       "sha256": "f7b427f74a984591e8c14a5d972fda5e81261e99adbfa633c2f67a262aadf1c6",
       "status": 200
     },
@@ -478230,7 +478061,7 @@
         "method": "POST",
         "url": "https://app.ttscore.io/tournament_groups_league.php"
       },
-      "retrieved_at": "2026-12-02T14:41:14+00:00",
+      "retrieved_at": "2026-12-07T06:16:51+00:00",
       "sha256": "950dde05662b4aa1ed331982834681f16932f10a432d91c5264b9e90fb4e1ea8",
       "status": 200
     },

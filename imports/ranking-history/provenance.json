@@ -5669,73 +5669,73 @@
       {
         "category": "Άνδρες",
         "date": "2026-10-30",
-        "rows": 1994,
+        "rows": 2017,
         "source_id": "a677cb7d7b4c2cc64edd79b45dd19730b3661c28bcb2c04b32aaab86b1ed227e"
       },
       {
         "category": "Έφηβοι",
         "date": "2026-10-30",
-        "rows": 1132,
+        "rows": 1150,
         "source_id": "ca10d24c695bcf4f88a9edace60e81e98f5eef71940136e18e53bebe788d0827"
       },
       {
         "category": "Γυναίκες",
         "date": "2026-10-30",
-        "rows": 492,
+        "rows": 495,
         "source_id": "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281"
       },
       {
         "category": "Κορασίδες",
         "date": "2026-10-30",
-        "rows": 169,
+        "rows": 172,
         "source_id": "bb1075c4505c67a1beba08d76709830a03a3868551990defad03459f51eca728"
       },
       {
         "category": "Μίνι Παγκορασίδων",
         "date": "2026-10-30",
-        "rows": 62,
+        "rows": 64,
         "source_id": "6a314ff5dec2008c0156eb83240a09f3e1bb647cbe81a05d3bff8dac0e853282"
       },
       {
         "category": "Μίνι Παμπαίδων",
         "date": "2026-10-30",
-        "rows": 166,
+        "rows": 175,
         "source_id": "c52724f5a755e2e523c7cebfabd859263dd8d9be9de66c5f62a2831aa959b82c"
       },
       {
         "category": "Νέες Γυναίκες",
         "date": "2026-10-30",
-        "rows": 312,
+        "rows": 315,
         "source_id": "82264975ae938c05b4c65349efcb8c48f216f8cdfa52929fa94a58e8f5adfad4"
       },
       {
         "category": "Νέοι Άνδρες",
         "date": "2026-10-30",
-        "rows": 1235,
+        "rows": 1254,
         "source_id": "07397844cf5252f8f416d2e810585c9dc9d74f0189d6174163c2127ed4cb837c"
       },
       {
         "category": "Νεανίδες",
         "date": "2026-10-30",
-        "rows": 270,
+        "rows": 273,
         "source_id": "27f8261ea358aaddf6446e4ff12ec5a8fcbbce798c6a9717c401534c1363785f"
       },
       {
         "category": "Παίδες",
         "date": "2026-10-30",
-        "rows": 677,
+        "rows": 694,
         "source_id": "b05a55c71d7ea90d3792d8c570ec0d647305d9270fefd28772195ce4350edc23"
       },
       {
         "category": "Παγκορασίδες",
         "date": "2026-10-30",
-        "rows": 118,
+        "rows": 121,
         "source_id": "a661f41b550ba989a4a8e4235c4ffb9c1d7540f23c10076e2e9fdcb84f65edc6"
       },
       {
         "category": "Παμπαίδες",
         "date": "2026-10-30",
-        "rows": 382,
+        "rows": 395,
         "source_id": "74df13bb2ae131fad0f3823eadf1c4c4a69ef8fd8b444da83dedf85f061d33f1"
       }
     ],
@@ -5799,59 +5799,49 @@
         "published_club_id": "club-name-e6977ed6e3277d25",
         "row": "httf-ranking-2026-10-01-6-28362",
         "source_club": "2010"
+      }
+    ],
+    "unknown_clubs": [
+      {
+        "category": "Άνδρες",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
+        "date": "2026-10-30",
+        "rows": 8
       },
       {
-        "category": "Γυναίκες",
+        "category": "Έφηβοι",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
         "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-10-28362",
-        "source_club": "2010"
+        "rows": 5
       },
       {
-        "category": "Κορασίδες",
+        "category": "Μίνι Παμπαίδων",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
         "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-7-28362",
-        "source_club": "2010"
+        "rows": 1
       },
       {
-        "category": "Μίνι Παγκορασίδων",
+        "category": "Νέοι Άνδρες",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
         "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-19-28362",
-        "source_club": "2010"
+        "rows": 6
       },
       {
-        "category": "Νέες Γυναίκες",
+        "category": "Παίδες",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
         "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-9-28362",
-        "source_club": "2010"
+        "rows": 4
       },
       {
-        "category": "Νεανίδες",
+        "category": "Παμπαίδες",
+        "club": "ΜΓΣ ΠΑΝΣΕΡΡΑΪΚΟΣ",
         "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-8-28362",
-        "source_club": "2010"
-      },
-      {
-        "category": "Παγκορασίδες",
-        "date": "2026-10-30",
-        "player_id": "httf-28362",
-        "published_club_id": "",
-        "row": "httf-ranking-2026-10-30-6-28362",
-        "source_club": "2010"
+        "rows": 2
       }
     ]
   },
   "csv_sha256": {
-    "players.csv": "4355f61c78e3cbc690150542b387592a74c20746cefa4005f896a30ed5d9f3cf",
+    "players.csv": "56aa2fd652666668b0368d316d7a2641f21dc8f05f6caedfed7ad03850a72d1c",
     "rankings-2018.csv": "12eb00b2d4f86f783a2897ee0d7cf16a690a741a6efce1b1bb3ddf5de6c8f7dd",
     "rankings-2019.csv": "a01d169430eab832fb5e25f1582e9beb6ccedc04af53e6e8d593ab73024428c8",
     "rankings-2020.csv": "ed1f8350c7120e86ca1b8f742e2283b9056e3497f9e4c3d79abe231a083df022",
@@ -5860,7 +5850,7 @@
     "rankings-2023.csv": "811900ef63aba857ed7ddd44d464c77b8f4bd4e8c5305adb800b8a9063085772",
     "rankings-2024.csv": "131fa94e2b34503421ed7a9ac21d1de57883443d08e787fab2872a04762af81e",
     "rankings-2025.csv": "b8cfc9c6529b068c5fba54d9d028b60fb97b22ea6df46e45ccdd8cdb900a8bec",
-    "rankings-2026.csv": "b2bfe2d4200e9a9e9581e819645fd81ed39397d3bc7ed7ec692790a7f43fdc49"
+    "rankings-2026.csv": "09164c285b67b96210e7f093b54e4a671ed19dfbacffa77332e3ce7bb3e3d67f"
   },
   "requests": {
     "002775dd6439120a8299d72d75ad6d2d0d864f0dd9608b301c7ea85a82fbb570": {
@@ -6296,7 +6286,7 @@
       "status": 200
     },
     "07397844cf5252f8f416d2e810585c9dc9d74f0189d6174163c2127ed4cb837c": {
-      "bytes": 218604,
+      "bytes": 221850,
       "request": {
         "form": {
           "agecategoryid": "14",
@@ -6307,8 +6297,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-24T13:19:27+00:00",
-      "sha256": "0fb5a5c25e1e6156ebb58e7389806e1bdf314fe22ec495fe7542ef3bdee729a2",
+      "retrieved_at": "2026-12-07T06:24:41+00:00",
+      "sha256": "477d202868931593ad746d5720debd313172ca93bdefaefe8e4f54659446ae65",
       "status": 200
     },
     "074c76065be47f68e3a9c28a2c30ffb4d665a5970d1d4a8bc92114ae454f1967": {
@@ -8344,7 +8334,7 @@
       "status": 200
     },
     "27f8261ea358aaddf6446e4ff12ec5a8fcbbce798c6a9717c401534c1363785f": {
-      "bytes": 46674,
+      "bytes": 47168,
       "request": {
         "form": {
           "agecategoryid": "8",
@@ -8355,8 +8345,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:06+00:00",
-      "sha256": "9c8baaa5ecb14a73ba60d2f669fb8ff9d2569dae8f2749c754762f2e2ea16e25",
+      "retrieved_at": "2026-12-07T06:24:22+00:00",
+      "sha256": "2847bbfe9cb9c9860d232f495871f3b35073fe1c0a245325e8f31c0736d3a9cc",
       "status": 200
     },
     "281fe9a5d3fddf03d8f961ea2af341ed2c0b2b70022b5311fe78a0526c2cb5a1": {
@@ -12424,7 +12414,7 @@
       "status": 200
     },
     "6a314ff5dec2008c0156eb83240a09f3e1bb647cbe81a05d3bff8dac0e853282": {
-      "bytes": 10968,
+      "bytes": 11308,
       "request": {
         "form": {
           "agecategoryid": "19",
@@ -12435,8 +12425,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:15+00:00",
-      "sha256": "2f1cd816c692ef62742ff188d7a0a7550c9395e92141bc313ab02a7a2a2f4baf",
+      "retrieved_at": "2026-12-07T06:24:50+00:00",
+      "sha256": "2f3c254d15670ef6a7adf7c0a012bda94f6df20ab1a4fb1deeed41c577ad446d",
       "status": 200
     },
     "6a8e9436590426bdc8f712ba0428fa0727b219eeaa2689c56c86b9f4c10d9c08": {
@@ -13048,7 +13038,7 @@
       "status": 200
     },
     "74df13bb2ae131fad0f3823eadf1c4c4a69ef8fd8b444da83dedf85f061d33f1": {
-      "bytes": 67630,
+      "bytes": 69825,
       "request": {
         "form": {
           "agecategoryid": "11",
@@ -13059,8 +13049,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-24T13:19:36+00:00",
-      "sha256": "979680e56a1a88d511eaa3bc1459ec450bef0a0e4c07626de96e626b0d96f47e",
+      "retrieved_at": "2026-12-07T06:24:31+00:00",
+      "sha256": "42c0a94fbe7aa4690de98e84bacd5270cadaa3b1a5f96ae5dc9ed23a00ac0b88",
       "status": 200
     },
     "74e58750b2e8181d04ca6de25505f84b5c08c7d7faf8163c231a43d5dbb9d480": {
@@ -13704,7 +13694,7 @@
       "status": 200
     },
     "82264975ae938c05b4c65349efcb8c48f216f8cdfa52929fa94a58e8f5adfad4": {
-      "bytes": 53914,
+      "bytes": 54408,
       "request": {
         "form": {
           "agecategoryid": "9",
@@ -13715,8 +13705,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:09+00:00",
-      "sha256": "231e36f072a444f3787305f73480bfdfee8209ccadb67e13424deb7f332f6786",
+      "retrieved_at": "2026-12-07T06:24:25+00:00",
+      "sha256": "b3783dfdc30eb1e9712b0cd3abea82d6e5874a7d75fd8ea6106b1faff6eeadc4",
       "status": 200
     },
     "82c9662700b239f29ebf0664d046497f7a20c5df5f530b82c7e5bb0ebe0f3b5c": {
@@ -15704,7 +15694,7 @@
       "status": 200
     },
     "a661f41b550ba989a4a8e4235c4ffb9c1d7540f23c10076e2e9fdcb84f65edc6": {
-      "bytes": 20642,
+      "bytes": 21136,
       "request": {
         "form": {
           "agecategoryid": "6",
@@ -15715,12 +15705,12 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:00+00:00",
-      "sha256": "dd868319370dbb4725464bbd2906f406abf967a721471e7ef237b4cd20143a55",
+      "retrieved_at": "2026-12-07T06:24:16+00:00",
+      "sha256": "b4286e47aeb2e98311313a9235dbf9aba01287a39293bbc74920a50eee211521",
       "status": 200
     },
     "a677cb7d7b4c2cc64edd79b45dd19730b3661c28bcb2c04b32aaab86b1ed227e": {
-      "bytes": 352087,
+      "bytes": 356002,
       "request": {
         "form": {
           "agecategoryid": "15",
@@ -15731,8 +15721,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:29:07+00:00",
-      "sha256": "de2868979897c3df4e06154777051d7544bd61a4ed00ba220cea43200847a30d",
+      "retrieved_at": "2026-12-07T06:24:45+00:00",
+      "sha256": "34a68885c23bd3ea23fbafc009fe3a80e6df5ec27d349aaa25cbf41c1e85b3c2",
       "status": 200
     },
     "a67edcda8446b2ecc4a5271f2baf93e7e8fdebf49642554d954229a58485d98b": {
@@ -16376,7 +16366,7 @@
       "status": 200
     },
     "b05a55c71d7ea90d3792d8c570ec0d647305d9270fefd28772195ce4350edc23": {
-      "bytes": 119972,
+      "bytes": 122855,
       "request": {
         "form": {
           "agecategoryid": "12",
@@ -16387,8 +16377,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-24T13:19:34+00:00",
-      "sha256": "cd3be44d21b0b4a6be4a5f9c79a7ecdfaa20f8a9620c9bf76e6ea259b4a4c651",
+      "retrieved_at": "2026-12-07T06:24:35+00:00",
+      "sha256": "7190557cd880ac2c1e7e245d4d659469b9d0b433deef18161d02632604384a37",
       "status": 200
     },
     "b0d8c55664a8349ca6cd57e715b560f9a80583ee5813caa15d48da9758115f59": {
@@ -17144,7 +17134,7 @@
       "status": 200
     },
     "bb1075c4505c67a1beba08d76709830a03a3868551990defad03459f51eca728": {
-      "bytes": 29445,
+      "bytes": 29936,
       "request": {
         "form": {
           "agecategoryid": "7",
@@ -17155,8 +17145,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:03+00:00",
-      "sha256": "1cdd7398dfc6650a586f9351e2d0ef1fd3ef88aec612f261685ce9d42326ce40",
+      "retrieved_at": "2026-12-07T06:24:19+00:00",
+      "sha256": "651d5b1e2f58440ef52de5be6d65eec8f6cf6bbe78135e5856148f5f60d1107d",
       "status": 200
     },
     "bb4ea675f82d2308d4d07097e36b6fc4a96bd99bc0ba4dbd29b2aaadd9fae7b8": {
@@ -17166,7 +17156,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer_ranking.php?customer=24"
       },
-      "retrieved_at": "2026-12-02T14:49:49+00:00",
+      "retrieved_at": "2026-12-07T06:24:08+00:00",
       "sha256": "749e857f208a32d12be920c1414ad2d6e0a71a173ca52e03e16df8d334ac0cbf",
       "status": 200
     },
@@ -17625,7 +17615,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/robots.txt"
       },
-      "retrieved_at": "2026-12-02T14:49:48+00:00",
+      "retrieved_at": "2026-12-07T06:24:04+00:00",
       "sha256": "8fa3036c68bfcbd32365f6225d24333264093b7cd38d306e106b4dbdc934fd5b",
       "status": 200
     },
@@ -17758,7 +17748,7 @@
       "status": 200
     },
     "c52724f5a755e2e523c7cebfabd859263dd8d9be9de66c5f62a2831aa959b82c": {
-      "bytes": 29308,
+      "bytes": 30837,
       "request": {
         "form": {
           "agecategoryid": "18",
@@ -17769,8 +17759,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-24T13:19:21+00:00",
-      "sha256": "239015a3edac09b49705acf6fab56ad9f09fc072fa4144b785389ec5fe4ab21f",
+      "retrieved_at": "2026-12-07T06:24:47+00:00",
+      "sha256": "a02dd31f0e3e5bdebb1bdfd45438cbad2dfaa47c93d0166630f27a4af795fdf0",
       "status": 200
     },
     "c55b37f615ba2bcf6e58bdce6c94151d03be7b700476ef832fdbcb125dca501f": {
@@ -18078,7 +18068,7 @@
       "status": 200
     },
     "ca10d24c695bcf4f88a9edace60e81e98f5eef71940136e18e53bebe788d0827": {
-      "bytes": 200249,
+      "bytes": 203329,
       "request": {
         "form": {
           "agecategoryid": "13",
@@ -18089,8 +18079,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-24T13:19:31+00:00",
-      "sha256": "5a007a6c93c8397df97a9185b3abcb471776ccaf6bcf941c175b827f56f35330",
+      "retrieved_at": "2026-12-07T06:24:38+00:00",
+      "sha256": "f5ec935ba659f04e3c7b2811a7ce6596c48672cdb55bff29b88cce24dc5efd2f",
       "status": 200
     },
     "ca92aeb8e2d2e9674371940f28b8b9236b2e127d35187cb68079c89a9be1cdb0": {
@@ -18798,7 +18788,7 @@
       "status": 200
     },
     "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281": {
-      "bytes": 84595,
+      "bytes": 85097,
       "request": {
         "form": {
           "agecategoryid": "10",
@@ -18809,8 +18799,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-11-26T20:42:12+00:00",
-      "sha256": "0fad2d837ad6f5c5acf1d9c093148ea820b7ef53298c26345c7d9a8555a80619",
+      "retrieved_at": "2026-12-07T06:24:28+00:00",
+      "sha256": "b41fd97d8b5e2c5121d4cf909ea15498e310575571d068d780400aa1861bc6da",
       "status": 200
     },
     "d7b9e4363e0958ff7f44503581ed5581b9c09aae83ea31332df0c857c565c89b": {
