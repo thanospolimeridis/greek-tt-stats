@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.8.2 — 2026-12-07
+
+- Refresh results through 2026-12-06: 89663 singles, 19 competitions checked
+
 ## 1.8.1 — 2026-12-05
 
 - Back up the source pages after each weekly run, as checked archives in a chosen folder
