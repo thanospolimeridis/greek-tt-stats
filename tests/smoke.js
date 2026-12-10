@@ -173,6 +173,28 @@ check(!aboutFixed.includes('identity-corrections.json')&&!render('about',sample,
 const rankings=render('rankings',sample,'en');
 check(rankings.html.includes('#15')&&!rankings.html.includes('#20'),'Latest snapshot default');
 rankings.change('ranking-date','2026-01-03');check(rankings.html.includes('#20')&&!rankings.html.includes('#15'),'Historical snapshot selection');
+// The Rankings page names the date of its lists once, in the date picker, and its rows carry neither a date nor a source link.
+const rankTable=html=>html.split('<table>')[1]?.split('</table>')[0]||'';
+const rankNewest=render('rankings',sample,'en');
+check(rankNewest.html.includes('<label for="ranking-date">Ranking date</label>')&&rankNewest.html.includes('<option value="latest">3 Feb 2026</option>')&&!rankNewest.html.includes('Latest per category'),'The ranking date picker names the date of the newest lists');
+check(!rankNewest.html.includes('value="2026-02-03"')&&rankNewest.html.includes('<option value="2026-01-03" >3 Jan 2026</option>'),'The newest ranking date is offered once, and every earlier date after it');
+check(rankTable(rankNewest.html).includes('#15')&&!rankTable(rankNewest.html).includes('<th scope="col">Date</th>')&&!rankTable(rankNewest.html).includes('3 Feb 2026'),'Ranking rows do not repeat the date of their list');
+check(!rankTable(rankNewest.html).includes('<th scope="col">Source</th>')&&!rankTable(rankNewest.html).includes('app.ttscore.io'),'Ranking rows carry no source link');
+rankNewest.change('ranking-date','2026-01-03');
+check(rankNewest.html.includes('<option value="latest">3 Feb 2026</option>')&&rankNewest.html.includes('<option value="2026-01-03" selected>3 Jan 2026</option>')&&rankTable(rankNewest.html).includes('#20')&&!rankTable(rankNewest.html).includes('3 Jan 2026')&&!rankTable(rankNewest.html).includes('app.ttscore.io'),'A past ranking list is named by the picker alone as well');
+check(render('rankings',sample).html.includes('<label for="ranking-date">Ημερομηνία κατάταξης</label>')&&render('rankings',sample).html.includes('<option value="latest">3 Φεβ 2026</option>')&&!render('rankings',sample).html.includes('Τελευταίο ανά κατηγορία'),'The Greek ranking date picker names the date as well');
+{
+ // Categories whose newest lists have different dates: no one date is true, so the old choice and the date of each row stay.
+ const uneven=structuredClone(sample);uneven.players=[...uneven.players,{id:'w1',name:'Woman One',aliases:[]}];
+ uneven.rankings=[...uneven.rankings,{id:'rw',player_id:'w1',category:'Women',date:'2026-01-03',rank:7,points:60,source_url:'https://app.ttscore.io/test'}];
+ const mixedRanks=render('rankings',uneven,'en'),mixedTable=rankTable(mixedRanks.html);
+ check(mixedRanks.html.includes('<option value="latest">Latest per category</option>')&&mixedRanks.html.includes('value="2026-02-03"')&&mixedRanks.html.includes('value="2026-01-03"'),'Where the newest lists differ in date the picker says latest per category and offers every date');
+ check(mixedTable.includes('<th scope="col">Date</th>')&&mixedTable.includes('#15')&&mixedTable.includes('<td>3 Feb 2026</td>')&&mixedTable.includes('#7')&&mixedTable.includes('<td>3 Jan 2026</td>')&&!mixedTable.includes('app.ttscore.io'),'Where the newest lists differ in date each row says which date its list has');
+ mixedRanks.change('ranking-date','2026-01-03');
+ check(rankTable(mixedRanks.html).includes('#20')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>'),'A chosen date needs no date in its rows even where the newest lists differ');
+ mixedRanks.change('ranking-category','Women');
+ check(mixedRanks.html.includes('<option value="latest">3 Jan 2026</option>')&&!mixedRanks.html.includes('value="2026-01-03"')&&!mixedRanks.html.includes('value="2026-02-03"')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>'),'One category alone is named by the date of its own newest list');
+}
 const search=render('players',sample);
 for(const query of ['γιωργος','giorgos','George']){search.search(query);check(search.html.includes('Γιώργος Παίκτης')&&!search.html.includes('Player Two'),'Greek/Latin/alias search: '+query)}
 const switcher=render('home');switcher.click('lang-switch');
@@ -1234,8 +1256,10 @@ async function hostedChecks(){
  }
  const hostedRanks=render('rankings',rankHosted,'en',fetchRankFile);
  check(hostedRanks.html.includes('#15')&&!hostedRanks.html.includes('#20')&&hostedRanks.html.includes('value="2026-01-03"'),'Hosted rankings list every date but inline only the latest snapshot');
+ check(hostedRanks.html.includes('<option value="latest">3 Feb 2026</option>')&&!hostedRanks.html.includes('value="2026-02-03"'),'Hosted rankings name the newest date in the picker and offer it once, so it never asks for a file');
  hostedRanks.change('ranking-date','2026-01-03');await flush();
  check(hostedRanks.html.includes('#20')&&!hostedRanks.html.includes('#15'),'A past ranking date loads its own snapshot file');
+ check(hostedRanks.html.includes('<option value="latest">3 Feb 2026</option>')&&hostedRanks.html.includes('<option value="2026-01-03" selected>3 Jan 2026</option>')&&!hostedRanks.html.includes('<th scope="col">Date</th>'),'With a past list loaded the hosted picker still names the newest date first');
  const pack=rows=>({format:'ranking-snapshots-v1',snapshots:[...new Map(rows.map(r=>[r.date+'|'+r.category,[r.date,r.category,'s',r.source_url]])).values()],clubs:[''],
   rows:rows.map(r=>[[...new Map(rows.map(x=>[x.date+'|'+x.category,0])).keys()].indexOf(r.date+'|'+r.category),r.player_id,r.rank,r.points,0])});
  const packedHosted=structuredClone(rankHosted);packedHosted.rankings=pack([sample.rankings[0]]);
