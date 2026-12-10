@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.11.1 — 2026-12-10
+
+- Keep the keyboard in the list of those you follow: stopping from a row moves focus to the next row instead of the top of the page
+
 ## 1.11.0 — 2026-12-10
 
 - Follow athletes and clubs: a star on their pages and a strip of their latest results on the home page, kept in your browser only
