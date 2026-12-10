@@ -333,6 +333,7 @@ a.form-day:hover,a.form-day:focus-visible{border-color:var(--accent-line)}
  .ranking-table td:nth-child(3){grid-column:2;grid-row:1/3;align-self:center;white-space:normal}
  .ranking-table td:nth-child(4){grid-column:3;grid-row:1;align-self:end}
  .ranking-table td:nth-child(5){grid-column:3;grid-row:2;align-self:start}
+ .ranking-table .wl .smalltext{display:block;max-width:84px;white-space:normal;line-height:1.25}
  .ranking-table tr.rank-cat{display:block;padding:0}
  .ranking-table .rank-cat th{display:block;padding:8px 14px}
 }
