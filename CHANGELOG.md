@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.9.0 — 2026-12-10
+
+- Open the home page with the latest week of play and each ranking list's biggest climbers
+
 ## 1.8.2 — 2026-12-07
 
 - Refresh results through 2026-12-06: 89663 singles, 19 competitions checked
