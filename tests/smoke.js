@@ -519,6 +519,36 @@ const builtStrip=followPart(openIn(browserStore('en',{tt_follow:JSON.stringify({
 const builtDay=day=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
 const builtRow=(kind,id,r)=>{const at=builtStrip.indexOf(`<a class="listname" href="#${kind}/${encodeURIComponent(id)}">`),row=at<0?'':builtStrip.slice(at,builtStrip.indexOf('</button>',at));return row.includes(builtDay(r[0]))&&row.includes(`<b>${r[1]}–${r[2]}</b>`)};
 check(pickedPlayers.length>0&&pickedPlayers.every(id=>builtRow('player',id,builtLatest.players[id]))&&pickedClubs.every(id=>builtRow('club',id,builtLatest.clubs[id])),'The strip renders the built page\'s own rows: the day and the wins–defeats the build counted');
+{
+ // Where the keyboard is after a star is pressed. The page stub gains what a browser offers: the
+ // stars now on the page, in order, and the first heading of the main content.
+ const watch=page=>{const log=[];
+  page.context.document.querySelectorAll=sel=>sel==='[data-follow]'?[...page.html.matchAll(/data-follow="([^"]*)"/g)].map(m=>({getAttribute:()=>m[1],focus(){log.push(m[1])}})):[];
+  page.context.document.querySelector=sel=>sel==='main h2,main h3'&&/<main[^>]*>[\s\S]*?<h3/.test(page.html)?{setAttribute(name,value){log.push(name+'='+value)},focus(){log.push('heading')}}:null;
+  return log};
+ const five='{"players":["p3","p2","p1"],"clubs":["c2","c1"]}';   // drawn as p1, p2, p3, c1, c2
+ const stop=(stored,value,data=followed)=>{const store=browserStore('en',{tt_follow:stored}),page=openIn(store,'home',data),log=watch(page);star(page,value);return {log,left:followLinks(followPart(page.html)),page}};
+ let pressed=stop(five,'player:p2');
+ check(pressed.left==='p1,p3,c1,c2'&&pressed.log.join()==='player:p3','Stopping from a row of the strip moves the keyboard to the row that took its place');
+ pressed=stop(five,'player:p3');
+ check(pressed.left==='p1,p2,c1,c2'&&pressed.log.join()==='club:c1','After the last athlete row the keyboard goes on to the first club');
+ pressed=stop(five,'club:c2');
+ check(pressed.left==='p1,p2,p3,c1'&&pressed.log.join()==='club:c1','After the last row of the strip the keyboard goes to the row before it');
+ pressed=stop('{"players":["p1"],"clubs":[]}','player:p1');
+ check(pressed.left===''&&pressed.log.join()==='tabindex=-1,heading','When the last one is stopped and the strip goes, the keyboard goes to the first heading of the page');
+ const eight=JSON.stringify({players:crowd.players.filter(p=>p.id[0]==='q').map(p=>p.id),clubs:[]});   // drawn as q8 … q3, with q2 and q1 held back
+ pressed=stop(eight,'player:q5',crowd);
+ check(pressed.left==='q8,q7,q6,q4,q3,q2'&&pressed.log.join()==='player:q4','In a list that holds rows back the keyboard still goes to the next row');
+ pressed=stop(eight,'player:q3',crowd);
+ check(pressed.left==='q8,q7,q6,q5,q4,q2'&&pressed.log.join()==='player:q2','And after its last shown row, to the row that comes into view');
+ const profileStore=browserStore(),profile=openIn(profileStore,'player/p1',followed),profileLog=watch(profile);
+ star(profile,'player:p1');star(profile,'player:p1');
+ check(profileLog.join()==='player:p1,player:p1'&&profileStore.held.tt_follow==='{"players":[],"clubs":[]}','On a profile the keyboard stays on the star, followed or not');
+ const noStar=openIn(browserStore('en',{tt_follow:five}),'home',followed),noStarLog=watch(noStar);
+ star(noStar,'player:nobody');
+ check(noStarLog.join()==='','A star for nobody on the page moves the keyboard nowhere');
+}
+
 
 const clubData=structuredClone(sample);
 clubData.events.push({id:'ttscore-9001',name:'Old League',season:'2024-25',start_date:'2024-10-01'},{id:'ttscore-9002',name:'Cup <b>',season:'2025-26',start_date:'2026-01-10'});
