@@ -389,6 +389,37 @@ class RankingMoveTests(unittest.TestCase):
         self.assertEqual(packed['rows'][4][5], 0)
 
 
+class RankingCurveInputTests(unittest.TestCase):
+    """The ranking-curves page (#curves) adds nothing to the build. It reads two things the hosted site
+    already carries, and these tests hold them in place: every athlete's own file has their whole ranking
+    history, and the page lists every published date of every category."""
+    def built(self,catalog):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            build_site(root)
+            hosted=json.loads(re.search(r'id="site-data">(.*?)</script>',(root/'dist'/'index.html').read_text(),re.S)[1])
+            files={ident:json.loads((root/'dist'/path).read_text()) for ident,path in hosted['meta']['partitions']['player'].items()}
+            return hosted,files
+    @staticmethod
+    def rows(packed):
+        return sorted((packed['snapshots'][s][0],packed['snapshots'][s][1],player,rank) for s,player,rank,*_ in packed['rows'])
+    def test_each_athletes_file_carries_their_whole_ranking_history_and_nobody_elses(self):
+        hosted,files=self.built(ranked_catalog())
+        self.assertEqual(self.rows(files['p1']['rankings']),[('2025-01-01','Boys','p1',1),('2025-01-01','Men','p1',5),('2025-03-01','Men','p1',4)])
+        # p3 left the Men list after January: the page itself no longer holds the row, the file does.
+        self.assertEqual(self.rows(files['p3']['rankings']),[('2025-01-01','Men','p3',7)])
+        self.assertNotIn('p3',{player for _,_,player,_ in self.rows(hosted['rankings'])})
+        # An athlete with matches and no ranking has a file with no ranking rows, not a missing key.
+        self.assertEqual(files['px']['rankings']['rows'],[])
+    def test_the_hosted_page_lists_every_published_date_of_every_category(self):
+        hosted,_=self.built(ranked_catalog())
+        self.assertEqual(hosted['meta']['ranking_dates'],{'Boys':['2025-01-01'],'Men':['2025-03-01','2025-01-01'],'Women':['2025-01-01']})
+        # Inline, the page holds each category's newest list only.
+        self.assertEqual({(date,category) for date,category,_,_ in self.rows(hosted['rankings'])},{('2025-03-01','Men'),('2025-01-01','Boys'),('2025-01-01','Women')})
+
+
 class MatchRankTests(unittest.TestCase):
     def test_positions_come_from_the_ranking_in_force_on_the_match_day(self):
         context=match_ranks(ranked_catalog())

@@ -20,6 +20,8 @@
  --kind-cup:#b5651d;--kind-cup-soft:#fff0de;--kind-cup-text:#9c5617;
  --kind-unchecked:#9aa9ad;--kind-unchecked-soft:#eef1f2;--kind-unchecked-text:#63747a;
  --chart:#1f3b5c;
+ /* Ranking curves: one colour per athlete compared; told apart on every pair, also with colour-blind vision */
+ --curve-1:#0072b2;--curve-2:#d55e00;--curve-3:#4a925c;--curve-4:#7e3179;--curve-5:#a46bf5;
  --r-sm:7px;--r-md:9px;--r-lg:13px;
  --shadow:0 12px 35px rgba(16,44,56,.06);--shadow-sm:0 6px 18px rgba(22,57,68,.024);
  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-synthesis:none
@@ -476,6 +478,58 @@ a.event-row:focus-visible,a.player-row:focus-visible{outline-offset:-3px}
 .rtable summary{font-weight:750;font-size:13px}
 .rtable .table-wrap{margin-top:10px}
 details.rtable{max-width:none}
+/* Ranking curves (#curves): one line per athlete. A line is told from the others by its dash
+   pattern and its marker as well as its colour. */
+.cv0{--cv:var(--curve-1)}.cv1{--cv:var(--curve-2)}.cv2{--cv:var(--curve-3)}.cv3{--cv:var(--curve-4)}.cv4{--cv:var(--curve-5)}
+.curve-pick{margin-bottom:24px}
+.curve-pick .source-note,.curve-invite{margin:12px 0 0}
+.white-panel .curve-chosen{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px;line-height:1.5;color:var(--text);font-size:inherit}
+.curve-chip{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:5px 6px 5px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.curve-chip .listname{overflow-wrap:anywhere}
+.curve-chip .listname:hover{color:var(--accent)}
+.curve-drop{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;color:var(--muted);font-size:19px;line-height:1}
+.curve-drop:hover{background:var(--surface-3);color:var(--text)}
+.curve-measure{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.curve-who{display:inline-flex;align-items:center;gap:9px}
+.curve-key{display:inline-block;flex-shrink:0;width:34px;height:12px;overflow:visible}
+.curve-key line{stroke:var(--cv);stroke-width:2}
+.curve-key circle,.curve-key rect,.curve-key path{fill:var(--cv)}
+.curve-key .hollow{fill:var(--surface);stroke:var(--cv);stroke-width:2}
+.rchart-plot .curve-line{stroke:var(--cv);stroke-width:2;stroke-linejoin:round}
+.rchart-plot .curve-line.cv1,.curve-key.cv1 line{stroke-dasharray:8 4}
+.rchart-plot .curve-line.cv2,.curve-key.cv2 line{stroke-dasharray:2 3}
+.rchart-plot .curve-line.cv3,.curve-key.cv3 line{stroke-dasharray:10 3 2 3}
+.rchart-plot .curve-line.cv4,.curve-key.cv4 line{stroke-dasharray:14 3 2 3 2 3}
+.curve-col{position:absolute;top:0;bottom:0;z-index:2}
+.curve-col:hover{z-index:3}
+.curve-guide{position:absolute;top:0;bottom:0;border-left:1px solid var(--line-strong);opacity:0;pointer-events:none}
+.curve-col:hover .curve-guide{opacity:1}
+.curve-mark{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--cv);pointer-events:none}
+.curve-mark.cv0{border-radius:50%;box-shadow:0 0 0 1.5px var(--surface)}
+.curve-mark.cv1{border-radius:1px;box-shadow:0 0 0 1.5px var(--surface)}
+.curve-mark.cv2{width:11px;height:10px;margin:-5.5px 0 0 -5.5px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.curve-mark.cv3{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.curve-mark.cv4{border-radius:50%;background:var(--surface);border:2px solid var(--cv)}
+.curve-mark.quiet{opacity:0}
+.curve-col:hover .curve-mark.quiet{opacity:1}
+.curve-tip{display:none;position:absolute;top:4px;left:var(--wide-left);right:var(--wide-right);z-index:4;width:max-content;max-width:min(320px,72vw);padding:8px 11px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);box-shadow:0 8px 22px rgba(16,44,56,.16);font-size:12px;line-height:1.45;color:var(--text-2);pointer-events:none}
+.curve-col:hover .curve-tip{display:block}
+.curve-tip>b{color:var(--text)}
+.curve-tiprow{display:flex;align-items:center;gap:8px;margin-top:3px}
+.curve-tip .curve-mark{position:static;flex-shrink:0;margin:0;opacity:1}
+.curve-panel>.table-wrap{margin-top:16px}
+/* Hidden text in a cell must stay inside the scrolling table, or it widens the page. */
+.curve-values{position:relative}
+.curve-values th{white-space:normal;min-width:104px;vertical-align:bottom}
+.curve-values th:first-child,.curve-values td:first-child{position:sticky;left:0;z-index:1;min-width:0;white-space:nowrap;background:var(--surface)}
+.curve-values th:first-child{background:var(--surface-2)}
+@media (max-width:700px){
+ .curve-chip{width:100%}
+ .curve-chip .listname{flex:1}
+ .curve-values th{min-width:92px}
+ /* A narrow plot has no room beside the date pointed at: the note takes the far side. */
+ .curve-tip{left:var(--narrow-left);right:var(--narrow-right);max-width:64vw}
+}
 
 @media (max-width:1100px){
  .digest-grid{flex-direction:column;align-items:stretch}

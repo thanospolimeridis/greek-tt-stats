@@ -623,6 +623,131 @@ async function hostedChecks(){
  check(requested[1]===hosted.meta.partitions.player.p1&&viaOldLink.html.includes('Reg. 12340'),'A hosted link to a merged registration number loads the kept athlete\'s file');
  check(render('about',hostedFixed,'en').html.includes('href="identity-corrections.json" download'),'The hosted About page offers the identity corrections file');
  check(compare.html.includes('Player Two · 0')&&compare.html.includes('✕ 1–3'),'Hosted H2H uses complete first-player history and excludes walkovers');
+ // Ranking curves: the official rankings of up to five athletes on one chart, at an address of its own.
+ {
+  const pos=(id,player,category,date,rank,points)=>({id,player_id:player,category,date,rank,points,source_url:'https://app.ttscore.io/test'});
+  const curves=structuredClone(sample);
+  curves.players.push({id:'p3',name:'Third <b>Woman',club_id:'c1'},{id:'p4',name:'Never Ranked',club_id:'c2'},{id:'p5',name:'Fifth'},{id:'p6',name:'Sixth'},{id:'p7',name:'Seventh'});
+  // Five Men lists. p1 is in all of them and was a Boy on two; p2 misses the fourth, a gap in a history; p3 is in the Women lists only.
+  curves.rankings=[
+   pos('a0','p1','Men','2024-06-30',40,60),pos('a1','p1','Men','2025-01-31',20,100),pos('a2','p1','Men','2025-02-28',18,120),pos('a3','p1','Men','2025-03-31',15,150),pos('a4','p1','Men','2025-04-30',15,150),
+   pos('b1','p1','Boys','2025-01-31',2,100),pos('b2','p1','Boys','2025-02-28',1,120),
+   pos('c1','p2','Men','2025-01-31',30,80),pos('c2','p2','Men','2025-02-28',31,80),pos('c4','p2','Men','2025-04-30',25,95.5),
+   pos('d2','p3','Women','2025-02-28',4,300),pos('d3','p3','Women','2025-03-31',3,310)];
+  const lines=html=>[...html.matchAll(/<polyline class="curve-line cv(\d)" points="([^"]*)"/g)].map(m=>m[1]+':'+m[2].split(' ').length).join(' ');
+  const marks=(html,slot,quiet='')=>html.split(`<i class="curve-mark cv${slot}${quiet}" style=`).length-1;
+  const chips=html=>(html.match(/<li class="curve-chip">/g)||[]).length;
+  const empty=render('curves',curves,'en');
+  check(empty.html.includes('id="h2h-search1"')&&empty.html.includes('Type a name or registration number')&&!empty.html.includes('curve-panel')&&empty.context.document.title==='Ranking curves · Greek TT Archive','With nobody chosen the page is a search and draws nothing');
+  check(empty.html.includes('<a href="#h2h" class="navlink active '),'The page belongs to head to head in the navigation');
+  const pair=render('curves/p1/p2',curves,'en');
+  check(pair.context.document.title==='Γιώργος Παίκτης – Player Two · Ranking curves · Greek TT Archive','A comparison names its athletes in the page title');
+  check(lines(pair.html)==='0:5 1:2'&&marks(pair.html,1)===3,'A line stops where its athlete is missing from a published list: the point after the gap stands alone');
+  check(pair.html.includes('<td>31 Mar 2025</td><td>150</td><td><span aria-hidden="true">—</span><span class="sr-only">not listed</span></td>')&&pair.html.includes('All values as a table · 5'),'The table gives every value and says where an athlete was not listed');
+  check(pair.html.includes('<td>#15 Men</td><td><strong>150</strong> · 30 Apr 2025</td><td><strong>150</strong> · 31 Mar 2025</td>')&&pair.html.includes('<td>#25 Men</td><td><strong>95.5</strong> · 30 Apr 2025</td><td><strong>95.5</strong> · 30 Apr 2025</td>'),'Each athlete has their lists, their latest points and their most points in the archive, on the day first reached');
+  check(pair.html.includes('class="curve-key cv0"')&&pair.html.includes('class="curve-key cv1"')&&pair.html.includes('<circle cx="17" cy="6" r="4"/>')&&pair.html.includes('<rect x="13"'),'Each line has a key of its own: a dash pattern and a marker, not colour alone');
+  // How far down the plot an athlete's newest marker sits.
+  const top=(html,slot)=>Number([...html.matchAll(new RegExp(`curve-mark cv${slot}" style="left:[\\d.]+%;top:([\\d.]+)%`,'g'))].pop()[1]);
+  check(top(pair.html,0)<top(pair.html,1),'More points sit higher');
+  check(pair.html.includes('href="#curves/p2" aria-label="Remove Γιώργος Παίκτης"')&&pair.html.includes('href="#curves/p1" aria-label="Remove Player Two"')&&pair.html.includes('href="#h2h/p1/p2"'),'Each athlete can be removed by a link, and a pair links to its head to head');
+  check(!pair.html.includes('tabindex')&&pair.html.includes('role="img" aria-label="Line chart. The same values are in the tables that follow. Γιώργος Παίκτης, Player Two"'),'The plot adds no tab stops: the tables are the way in by keyboard and screen reader');
+  check(!pair.html.includes('No list in the archive holds')&&pair.html.includes('A line joins consecutive published lists only'),'Two athletes of one list get no warning, and the chart says how lines are drawn');
+  typeInto(pair,'h2h-search1','third');
+  check(pair.html.includes('href="#curves/p1/p2/p3"')&&pair.html.includes('Third &lt;b&gt;Woman')&&!pair.html.includes('Third <b>Woman'),'The search adds an athlete by link and escapes names');
+  typeInto(pair,'h2h-search1','player');
+  check(!pair.html.includes('href="#curves/p1/p2/p2"')&&!pair.html.includes('href="#curves/p1/p2/p1"')&&pair.html.includes('There are no records'),'Athletes already compared are not offered again');
+  pair.click('range-3m');
+  check(lines(pair.html)==='0:4 1:2'&&pair.html.includes('4/5 snapshots in range')&&pair.html.includes('id="range-3m" class="active" aria-pressed="true"'),'The range buttons narrow the chart and its table');
+  const mixed=render('curves/p1/p3',curves,'en');
+  check(mixed.html.includes('No list in the archive holds all of these athletes; their points belong to different lists.')&&mixed.html.includes('<td>#3 Women</td>')&&mixed.html.includes('Third &lt;b&gt;Woman: <b>310</b> · #3 Women')&&!mixed.html.includes('<b>Woman'),'Athletes of different lists are drawn with their lists named and a note that no list holds them all');
+  const listed=render('curves/p1/p2/p3?list=Men',curves,'en');
+  check(listed.html.includes('<h3>Ranking position over time · Men</h3>')&&listed.html.includes(' aria-current="true">Men</a>')&&!listed.html.includes(' aria-current="true">Points</a>')&&lines(listed.html)==='0:5 1:2','A list in the address compares positions in that list');
+  check(top(listed.html,0)<top(listed.html,1)&&listed.html.includes('>#15</span>')&&listed.html.includes('>#40</span>')&&listed.html.indexOf('>#15</span>')<listed.html.indexOf('>#40</span>'),'A better position sits higher');
+  check(listed.html.includes('<td><strong>#15</strong> · 30 Apr 2025</td><td><strong>#15</strong> · 31 Mar 2025</td>')&&listed.html.includes('<td colspan="2">Not found in this list in the archive</td>')&&!listed.html.includes('No list in the archive holds'),'In a list, an athlete who was never in it is named as such and draws no line');
+  check(listed.html.includes('href="#curves/p2/p3?list=Men"')&&listed.html.includes('href="#curves/p1/p2/p3"')&&listed.html.includes('href="#curves/p1/p2/p3?list=Women"'),'Removing an athlete keeps the list; other lists and points are links');
+  check(listed.html.includes('Player Two: <b>#30</b> · 80 points'),'Pointing at a date names each athlete\'s position and points');
+  const elsewhere=render('curves/p1/p2?list=Nope',curves,'en');
+  check(elsewhere.html.includes(' aria-current="true">Points</a>')&&elsewhere.html.includes('<h3>Ranking points over time</h3>')&&elsewhere.html.includes('href="#curves/p2"'),'A list none of the athletes was in falls back to points');
+  const boys=render('curves/p1/p2?list=Boys',curves,'en');
+  check(lines(boys.html)==='0:2'&&boys.html.includes('All values as a table · 2')&&boys.html.includes('>#1</span>')&&!boys.html.includes('>#0</span>'),'A short list history is drawn on whole positions from the first');
+  const unranked=render('curves/p1/p4',curves,'en');
+  check(lines(unranked.html)==='0:5'&&unranked.html.includes('<td colspan="3">No official ranking in the archive</td>'),'An athlete with no ranking stays in the comparison and is said to have none');
+  const nobody=render('curves/p4',curves,'en');
+  check(!nobody.html.includes('rchart-body')&&nobody.html.includes('No official ranking in the archive')&&nobody.html.includes('Add another athlete to compare.'),'One athlete with no ranking draws no chart');
+  check(chips(render('curves/p1/p1/missing/p2',curves,'en').html)===2,'An athlete repeated in the address counts once, and an unknown one not at all');
+  const full=render('curves/p1/p2/p3/p4/p5/p6/p7',curves,'en');
+  check(chips(full.html)===5&&!full.html.includes('h2h-search1')&&full.html.includes('Up to five athletes; remove one to add another.')&&!full.html.includes('#player/p6'),'Five athletes at most are compared');
+  const merged=structuredClone(curves);merged.meta.identity_corrections={players:{'httf-12340':'p1'},clubs:{}};
+  check(render('curves/httf-12340/p2',merged,'en').html.includes('href="#curves/p2" aria-label="Remove Γιώργος Παίκτης"'),'A merged registration number in the address opens the kept athlete');
+  const greek=render('curves/p1/p2',curves,'el');
+  check(greek.html.includes('<h2>Σύγκριση κατάταξης</h2>')&&greek.html.includes('aria-label="Αφαίρεση: Player Two"')&&greek.html.includes('εκτός λίστας')&&greek.html.includes('Η γραμμή ενώνει μόνο διαδοχικές δημοσιευμένες λίστες')&&greek.html.includes('Περισσότεροι βαθμοί στο αρχείο')&&greek.context.document.title==='Γιώργος Παίκτης – Player Two · Σύγκριση κατάταξης · Greek TT Archive','Greek comparison labels');
+  // A long history: only the end of each line and a point with no line to either side keep a marker.
+  const long=structuredClone(curves),months=Array.from({length:30},(_,i)=>`${2023+Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}-28`);
+  long.rankings=months.flatMap((d,i)=>[pos('x'+i,'p1','Men',d,5,1000+i),...(i===10||i===12?[]:[pos('y'+i,'p2','Men',d,9,500+i)])]);
+  const dense=render('curves/p1/p2',long,'en');
+  check(lines(dense.html)==='0:30 1:10 1:17'&&marks(dense.html,0)===1&&marks(dense.html,0,' quiet')===29&&marks(dense.html,1)===2&&marks(dense.html,1,' quiet')===26,'A long line keeps a marker at its end and on a point that stands alone between two gaps');
+  check(render('player/p1',curves,'en').html.includes('href="#curves/p1">Compare rankings with other athletes →</a>')&&!render('player/p4',curves,'en').html.includes('#curves/'),'A profile with a ranking opens the comparison with its athlete');
+  check(render('h2h/p2/p1',curves,'en').html.includes('href="#curves/p2/p1">The ranking of both over time →</a>')&&!render('h2h/p2',curves,'en').html.includes('#curves/'),'Head to head links to the ranking curves of its pair');
+  // Hosted: the page holds the newest list of each category only; an athlete's history is in their own file.
+  const newest={Men:'2025-04-30',Boys:'2025-02-28',Women:'2025-03-31'};
+  const hostedCurves=structuredClone(curves);hostedCurves.matches=[];hostedCurves.doubles=[];hostedCurves.fixtures=[];
+  hostedCurves.rankings=curves.rankings.filter(r=>r.date===newest[r.category]);
+  hostedCurves.meta={...hostedCurves.meta,partitions:{player:{p1:'records/c-p1.json',p2:'records/c-p2.json',p3:'records/c-p3.json'},event:{},club:{}},
+   ranking_dates:{Boys:['2025-02-28','2025-01-31'],Men:['2025-04-30','2025-03-31','2025-02-28','2025-01-31','2024-06-30'],Women:['2025-03-31','2025-02-28']}};
+  const files=Object.fromEntries(['p1','p2','p3'].map(id=>['records/c-'+id+'.json',{matches:[],doubles:[],fixtures:[],rankings:curves.rankings.filter(r=>r.player_id===id)}]));
+  const asked=[],serve=async url=>{asked.push(url);return {ok:true,json:async()=>files[url]};};
+  const waitingFor=[];
+  const slow=render('curves/p1/p2',hostedCurves,'en',url=>new Promise(resolve=>waitingFor.push({url,resolve})));
+  check(slow.html.includes('Loading ranking history')&&!slow.html.includes('curve-panel')&&chips(slow.html)===2&&waitingFor.map(w=>w.url).join()==='records/c-p1.json,records/c-p2.json','The hosted comparison asks for one file per athlete, the one their profile loads, and says it is loading');
+  waitingFor[0].resolve({ok:true,json:async()=>files[waitingFor[0].url]});await flush();
+  check(slow.html.includes('Loading ranking history')&&!slow.html.includes('curve-panel'),'Nothing is drawn until every athlete\'s history is here');
+  waitingFor[1].resolve({ok:true,json:async()=>files[waitingFor[1].url]});await flush();
+  check(lines(slow.html)==='0:5 1:2'&&slow.html.includes('All values as a table · 5')&&!slow.html.includes('Loading ranking history'),'The hosted comparison draws each athlete\'s whole history from their file');
+  slow.context.location.hash='#curves/p2/p1';slow.handlers.hashchange();
+  check(waitingFor.length===2&&lines(slow.html)==='0:2 1:5','An athlete already loaded is not asked for again');
+  const alone=render('curves/p2',hostedCurves,'en',serve);await flush();
+  check(lines(alone.html)==='0:2'&&marks(alone.html,0)===3&&asked.join()==='records/c-p2.json','Alone, an athlete\'s gap is known from the dates the build lists for each category');
+  const away=[],leaving=render('curves/p1/p3',hostedCurves,'en',url=>new Promise(resolve=>away.push({url,resolve})));
+  leaving.context.location.hash='#about';leaving.handlers.hashchange();
+  const about=leaving.html;
+  for(const w of away)w.resolve({ok:true,json:async()=>files[w.url]});await flush();
+  check(away.length===2&&leaving.html===about&&!about.includes('curve-'),'A file that arrives after the visitor has left redraws nothing');
+  leaving.context.location.hash='#curves/p1/p3';leaving.handlers.hashchange();
+  check(away.length===2&&lines(leaving.html)==='0:5 1:2','and is there when they come back');
+  const broken=render('curves/p1/p2',hostedCurves,'en',async url=>url.endsWith('p2.json')?{ok:false}:{ok:true,json:async()=>files[url]});await flush();
+  check(broken.html.includes('Ranking history could not be loaded. Reload the page to try again.')&&broken.html.includes('id="archive-reload"')&&broken.html.includes('role="alert"')&&!broken.html.includes('curve-panel')&&chips(broken.html)===2,'A file that fails is said to have failed and is never drawn as an empty history');
+  const invalid=render('curves/p1',hostedCurves,'en',async()=>({ok:true,json:async()=>({matches:[],doubles:[],fixtures:[],rankings:{format:'unknown'}})}));await flush();
+  check(invalid.html.includes('Ranking history could not be loaded'),'Nor is a file whose rankings cannot be read');
+  asked.length=0;
+  const viaProfile=render('player/p1',hostedCurves,'en',serve);await flush();
+  viaProfile.context.location.hash='#curves/p1/p2/p4';viaProfile.handlers.hashchange();await flush();
+  check(asked.join()==='records/c-p1.json,records/c-p2.json'&&lines(viaProfile.html)==='0:5 1:2'&&viaProfile.html.includes('<td colspan="3">No official ranking in the archive</td>'),'Coming from a profile, its file is used as it is; an athlete with no file has no ranking and no request');
+  // The page as built, whatever this week's data are: athletes are taken from its own newest lists and
+  // their histories from its own files. This runs in the unattended weekly refresh, so it asks no more
+  // of the data than the page does: a row the page passes over is passed over here.
+  const builtRows=built.rankings&&built.rankings.format==='ranking-snapshots-v1'?built.rankings.rows:[];
+  const builtKnown=new Set(built.players.map(p=>p.id)),builtFiles=(built.meta.partitions||{}).player||{};
+  const builtPick=[...new Set(builtRows.map(r=>r[1]))].filter(id=>builtKnown.has(id)&&builtFiles[id]&&fs.existsSync(path.join(root,'dist',builtFiles[id]))).slice(0,3);
+  const builtAsked=[],fromDisk=async url=>{builtAsked.push(url);return {ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'dist',url),'utf8'))};};
+  const builtCurves=render('curves'+builtPick.map(id=>'/'+id).join(''),built,'en',fromDisk);await flush();
+  check(builtAsked.join()===builtPick.map(id=>builtFiles[id]).join()&&chips(builtCurves.html)===builtPick.length&&!/undefined|NaN/.test(builtCurves.html)&&!builtCurves.html.includes('could not be loaded'),'The built page compares athletes of its own lists from their own files');
+  const builtDates=new Set(),builtMost=[];
+  for(const id of builtPick){
+   const held=JSON.parse(fs.readFileSync(path.join(root,'dist',builtFiles[id]),'utf8')).rankings,onDate=new Map();
+   const heldRows=Array.isArray(held)?held:held&&held.format==='ranking-snapshots-v1'?held.rows.map(r=>({date:held.snapshots[r[0]][0],player_id:r[1],points:r[3]})):[];
+   for(const {date,player_id,points} of heldRows){
+    if(player_id!==id||points===null||points===undefined||points===''||!Number.isFinite(Number(points))||!Number.isFinite(Date.parse(date+'T00:00:00Z')))continue;
+    builtDates.add(date);
+    if(!onDate.has(date))onDate.set(date,new Set());
+    onDate.get(date).add(Number(points));
+   }
+   // Were two lists of one date ever to give an athlete different points, the page would show the
+   // most senior list's: which one that is, is not this check's to decide, so it leaves that athlete out.
+   if(onDate.size&&[...onDate.values()].every(values=>values.size===1))builtMost.push(Math.max(...[...onDate.values()].map(values=>[...values][0])));
+  }
+  const builtNumber=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+  check(builtDates.size?builtCurves.html.includes(`All values as a table · ${builtDates.size}<`)&&builtMost.every(v=>builtCurves.html.includes(`<strong>${builtNumber.format(v)}</strong>`)):!builtCurves.html.includes('rchart-body'),'The built comparison lists every date its files hold and each athlete\'s most points');
+ }
  const hostedLeague=render('event/ttscore-777',hosted,'en',async()=>({ok:true,json:async()=>({...payload,standings:league.standings})}));await flush();
  check(hostedLeague.html.includes('Slot One')&&hostedLeague.html.includes('id="tab-standings"'),'Hosted league pages read standings from the event file');
  hostedLeague.context.location.hash='#player/p1';hostedLeague.handlers.hashchange();await flush();

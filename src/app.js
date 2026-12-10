@@ -90,6 +90,8 @@ Object.assign(dictionary.el,{journeyTitle:"Διαδρομή στο αρχείο"
 Object.assign(dictionary.en,{journeyTitle:"Journey in the archive",journeyFirst:"Earliest records in the archive",journeyFirstList:"First ranking list",journeyFirstSingle:"First singles match",journeyFirstDouble:"First doubles match",journeyArchiveStart:"the archive's earliest list",journeyCategories:"Categories on the ranking lists",journeyList:"list",journeyLists:"lists",journeyClubs:"Listed with",journeySheets:"match sheets",journeyMatchDay:"match day",journeyMatchDays:"match days",journeyRankClub:"newest ranking list",journeyMilestones:"Milestones in the archive",journeyNthMatch:"{n}th singles match",journeyNthWin:"{n}th singles win",journeyNote:"The archive is incomplete: \"first\" means the earliest record held here, not the athlete's first appearance. The whole archive is counted, whatever is selected below.",journeyClubNote:"Clubs are as written on each season's match sheets: observations, not a membership record. Past ranking lists were collected later, with the club the source showed then, so only match sheets date a club.",journeyMarkNote:"A milestone is dated by its match day: the source gives dates, not times."});
 Object.assign(dictionary.el,{follow:"Ακολούθηση",following:"Ακολουθείτε",followHint:"Όσους ακολουθείτε εμφανίζονται στην αρχική σελίδα. Η λίστα φυλάσσεται μόνο σε αυτόν τον browser.",followStop:"Διακοπή παρακολούθησης:",followNoResults:"Χωρίς αποτελέσματα στο αρχείο",followPlayersNote:"Νίκες–ήττες σε αγώνες απλού την πιο πρόσφατη αγωνιστική ημέρα του αθλητή, και η θέση του στην τελευταία επίσημη κατάταξη.",followClubsNote:"Νίκες–ήττες σε ομαδικές συναντήσεις την πιο πρόσφατη ημέρα που αγωνίστηκε το σωματείο.",followKept:"Η λίστα φυλάσσεται μόνο σε αυτόν τον browser και δεν αποστέλλεται πουθενά. Αλλάζει με το αστέρι στη σελίδα κάθε αθλητή ή σωματείου.",followAll:"Εμφάνιση όλων",followFewer:"Εμφάνιση λιγότερων",followDraws:"ισοπαλίες"});
 Object.assign(dictionary.en,{follow:"Follow",following:"Following",followHint:"Those you follow appear on the home page. The list is kept in this browser only.",followStop:"Stop following",followNoResults:"No results in the archive",followPlayersNote:"Wins–defeats in singles on the athlete's most recent match day, and the position in the latest official ranking.",followClubsNote:"Wins–defeats in team fixtures on the most recent day the club played.",followKept:"The list is kept in this browser only and is sent nowhere. Change it with the star on any athlete's or club's page.",followAll:"Show all",followFewer:"Show fewer",followDraws:"drawn"});
+Object.assign(dictionary.el,{curveTitle:"Σύγκριση κατάταξης",curveIntro:"Η επίσημη κατάταξη έως πέντε αθλητών σε ένα διάγραμμα. Η διεύθυνση της σελίδας κρατά τη σύγκριση, ώστε να μπορείτε να τη μοιραστείτε.",curveAdd:"Προσθήκη αθλητή",curveRemove:"Αφαίρεση:",curveOne:"Προσθέστε έναν ακόμη αθλητή για σύγκριση.",curveFull:"Έως πέντε αθλητές· αφαιρέστε έναν για να προσθέσετε άλλον.",curveOpen:"Σύγκριση κατάταξης με άλλους αθλητές",curveOpenBoth:"Η κατάταξη των δύο στον χρόνο",curveToH2h:"Οι μεταξύ τους αγώνες",curveMeasure:"Τι δείχνει το διάγραμμα",curvePositionIn:"Θέση στη λίστα:",curveLists:"Λίστες και θέση",curveLatest:"Πιο πρόσφατα",curveBest:"Περισσότεροι βαθμοί στο αρχείο",curveBestRank:"Καλύτερη θέση στο αρχείο",curveNoRank:"Χωρίς επίσημη κατάταξη στο αρχείο",curveNotInList:"Δεν βρέθηκε σε αυτή τη λίστα στο αρχείο",curveLoading:"Φόρτωση ιστορικού κατάταξης…",curveFailed:"Δεν ήταν δυνατή η φόρτωση του ιστορικού κατάταξης. Ανανεώστε τη σελίδα για νέα προσπάθεια.",curveReload:"Ανανέωση σελίδας",curveGapNote:"Η γραμμή ενώνει μόνο διαδοχικές δημοσιευμένες λίστες· όπου ο αθλητής λείπει από μια λίστα, η γραμμή διακόπτεται.",curvePointsNote:"Κάθε αθλητής έχει μία τιμή βαθμών ανά ημερομηνία, κοινή για όλες τις λίστες του.",curveNoCommon:"Καμία λίστα του αρχείου δεν περιλαμβάνει όλους αυτούς τους αθλητές· οι βαθμοί τους ανήκουν σε διαφορετικές λίστες.",curveValues:"Όλες οι τιμές σε πίνακα",curveNotListed:"εκτός λίστας",curveAlt:"Γραμμικό διάγραμμα. Οι ίδιες τιμές δίνονται στους πίνακες που ακολουθούν."});
+Object.assign(dictionary.en,{curveTitle:"Ranking curves",curveIntro:"The official ranking of up to five athletes on one chart. The page address keeps the comparison, so you can share it.",curveAdd:"Add an athlete",curveRemove:"Remove",curveOne:"Add another athlete to compare.",curveFull:"Up to five athletes; remove one to add another.",curveOpen:"Compare rankings with other athletes",curveOpenBoth:"The ranking of both over time",curveToH2h:"Their head to head",curveMeasure:"What the chart shows",curvePositionIn:"Position in the list:",curveLists:"Lists and position",curveLatest:"Latest",curveBest:"Most points in the archive",curveBestRank:"Best position in the archive",curveNoRank:"No official ranking in the archive",curveNotInList:"Not found in this list in the archive",curveLoading:"Loading ranking history…",curveFailed:"Ranking history could not be loaded. Reload the page to try again.",curveReload:"Reload page",curveGapNote:"A line joins consecutive published lists only; where an athlete is missing from a list, the line stops.",curvePointsNote:"Each athlete has one points value per date, shared by all their lists.",curveNoCommon:"No list in the archive holds all of these athletes; their points belong to different lists.",curveValues:"All values as a table",curveNotListed:"not listed",curveAlt:"Line chart. The same values are in the tables that follow."});
 const state={phaseFilter:'all',lang:(()=>{try{return localStorage.getItem('tt_lang')==='en'?'en':'el'}catch{return 'el'}})(), query:'', season:'all',type:'all',rankCategory:'all',rankDate:'latest',page:0,h2hQuery1:'',h2hQuery2:'',detailTab:'matches',withResults:true,eventTab:'',eventPlayer:'',eventCategory:'all',profileKind:'all',clubSeason:'',rosterCat:'',rosterSort:'',rosterDate:'',rosterShown:0,rosterKey:'',chartRange:'all',chartCat:''};
 const t=k=>(dictionary[state.lang][k]||k);
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -203,7 +205,7 @@ function hashRoute(){let hash;try{hash=decodeURIComponent(location.hash.replace(
 // A dash stands for a side that is not chosen yet.
 function h2hIds(route=hashRoute()){if(route.view!=='h2h')return ['',''];const [a='',b='']=route.id.split('/');return [a,b].map(id=>id&&id!=='-'&&playerById.has(keptId('players',id))?keptId('players',id):'');}
 const h2hHref=(a,b)=>'#h2h'+(a||b?'/'+(a?encodeURIComponent(a):'-')+(b?'/'+encodeURIComponent(b):''):'');
-function navActive(name){const r=hashRoute();return r.view===name||(name==='events'&&r.view==='event')||(name==='players'&&r.view==='player')||(name==='clubs'&&r.view==='club')?'active':'';}
+function navActive(name){const r=hashRoute();return r.view===name||(name==='events'&&r.view==='event')||(name==='players'&&r.view==='player')||(name==='clubs'&&r.view==='club')||(name==='h2h'&&r.view==='curves')?'active':'';}
 // Brand mark: a bat and ball, coloured from the stylesheet tokens.
 const LOGO=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="logo-handle" x="14.9" y="12.2" width="3.4" height="8.4" rx="1.6" transform="rotate(-45 16.6 16.4)"/><circle class="logo-blade" cx="10.4" cy="10.2" r="6.6"/><circle class="logo-ball" cx="19.4" cy="5.4" r="2.2"/></svg>`;
 function header(){const items=['home','events','players','clubs','rankings','h2h'];return `<header class="topbar"><div class="container top-inner"><a href="#home" class="brand" aria-label="Greek TT Archive"><span class="brandmark">${LOGO}</span><span><span class="brandtitle">GREEK TT <span>ARCHIVE</span></span><span class="brandunder">ΕΠΙΤΡΑΠΕΖΙΑ ΑΝΤΙΣΦΑΙΡΙΣΗ</span></span></a><nav class="nav" aria-label="Main navigation">${items.map((k,i)=>`<a href="#${k}" class="navlink ${navActive(k)} ${i===1?'navmobile':''}">${esc(t(k))}</a>`).join('')}<button id="lang-switch" class="lang" aria-label="Switch language">${state.lang==='el'?'EN':'ΕΛ'}</button></nav></div></header>`;}
@@ -768,7 +770,7 @@ function h2hPage(){
   :id1&&id2?empty('selectTwo')
   :id1||id2?`${h2hSuggestions(id1||id2,!!id1)}<p class="source-note">${esc(t('h2hPickOther'))}</p>`
   :db.players.length<2?empty('missingPlayers'):`<p class="source-note">${esc(t('h2hHint'))}</p>`;
- return `<main class="container main">${crumb([['home',t('home')],['h2h',t('h2h')]])}<div class="paneltop"><div><span class="kicker">${esc(t('players'))}</span><h2>${esc(t('compare'))}</h2><p>${esc(t('statsNotComplete'))}</p></div></div><div class="white-panel"><div class="compare-selects">${h2hSide(1,id1,id2)}<div class="versus">VS</div>${h2hSide(2,id2,id1)}</div>${body}</div></main>`;
+ return `<main class="container main">${crumb([['home',t('home')],['h2h',t('h2h')]])}<div class="paneltop"><div><span class="kicker">${esc(t('players'))}</span><h2>${esc(t('compare'))}</h2><p>${esc(t('statsNotComplete'))}</p></div></div><div class="white-panel"><div class="compare-selects">${h2hSide(1,id1,id2)}<div class="versus">VS</div>${h2hSide(2,id2,id1)}</div>${both?curveInvite([id1,id2],'curveOpenBoth'):''}${body}</div></main>`;
 }
 function coverageRecord(event){
  const c=db.meta.provenance?.coverage||{},id=event.id.replace(/^ttscore-/,'');
@@ -1153,7 +1155,146 @@ function rankingChart(ranks){
 }
 function rankingSection(ranks){
  if(!ranks.length)return `<div class="section-header"><h3>${esc(t('rankHistory'))}</h3></div>${empty('noRankData')}`;
- return `<section class="white-panel rchart-panel">${rankingChart(ranks)}<details class="rtable"><summary>${esc(t('snapshots'))} · ${ranks.length}</summary>${dataTable(['date','category','rank','points','source'],ranks.map(r=>`<tr><td>${datefmt(r.date)}</td><td>${esc(r.category)}</td><td>#${r.rank}</td><td>${r.points==null?'—':esc(fmtPoints(r.points))}</td><td>${external(r.source_url,t('source'))}</td></tr>`))}</details></section>`;
+ return `<section class="white-panel rchart-panel">${rankingChart(ranks)}${curveInvite([ranks[0].player_id],'curveOpen')}<details class="rtable"><summary>${esc(t('snapshots'))} · ${ranks.length}</summary>${dataTable(['date','category','rank','points','source'],ranks.map(r=>`<tr><td>${datefmt(r.date)}</td><td>${esc(r.category)}</td><td>#${r.rank}</td><td>${r.points==null?'—':esc(fmtPoints(r.points))}</td><td>${external(r.source_url,t('source'))}</td></tr>`))}</details></section>`;
+}
+// Ranking curves: the official rankings of up to five athletes on one chart. The athletes are in
+// the address, as in head to head, so a comparison is a link: #curves/<id>/<id>/… . "?list=<category>"
+// at the end compares positions in that one list; without it the chart shows points, the one value
+// an athlete has on a date in every list that holds them. Nothing is kept in the browser.
+const CURVE_MAX=5;
+// More points than this on one line and only its end and its lone points keep a marker.
+const CURVE_DENSE=26;
+function curveRoute(route=hashRoute()){
+ if(route.view!=='curves')return {ids:[],list:''};
+ const cut=route.id.indexOf('?list='),ids=[];
+ for(const part of (cut<0?route.id:route.id.slice(0,cut)).split('/')){const id=keptId('players',part);if(part&&playerById.has(id)&&!ids.includes(id)&&ids.length<CURVE_MAX)ids.push(id);}
+ return {ids,list:cut<0?'':route.id.slice(cut+6)};
+}
+const curveHref=(ids,list='')=>'#curves'+ids.map(id=>'/'+encodeURIComponent(id)).join('')+(list&&ids.length?'?list='+encodeURIComponent(list):'');
+// The way in from a profile's ranking chart and from head to head.
+const curveInvite=(ids,label)=>`<p class="curve-invite"><a class="text-link" href="${esc(curveHref(ids))}">${esc(t(label))} →</a></p>`;
+// An athlete's ranking rows. The portable page holds every list. The hosted page holds only the
+// newest lists: the rest is in the athlete's own file, the one their profile loads, so a comparison
+// asks for one such file per athlete and for nothing else. While a file is on its way the answer is
+// 'pending', and 'failed' when it could not be read.
+const curveStore=new Map();
+function curveRows(id){
+ if(curveStore.has(id)){const held=curveStore.get(id);curveStore.delete(id);curveStore.set(id,held);return held;}
+ const keep=rows=>{if(curveStore.size>=24)curveStore.delete(curveStore.keys().next().value);curveStore.set(id,rows);return rows;};
+ const parts=db.meta.partitions;
+ if(!parts)return keep(db.rankings.filter(r=>r.player_id===id));
+ const part=parts.player?.[id];
+ if(!part)return keep([]);
+ const read=payload=>{const rows=payload.rankings===undefined?[]:unpackRankings(payload.rankings);if(!rows)throw new Error('Invalid ranking file');return rows.filter(r=>r.player_id===id);};
+ // A profile opened just before has the file already.
+ if(resultCache.has(part)){try{return keep(read(resultCache.get(part)));}catch{return keep('failed');}}
+ keep('pending');
+ fetch(part).then(response=>{if(!response.ok)throw new Error('Ranking request failed');return response.json();})
+  .then(payload=>{curveStore.set(id,read(payload));}).catch(()=>{curveStore.set(id,'failed');}).then(()=>{
+   // A file that arrives after the visitor has moved on is kept and redraws nothing.
+   if(!curveRoute().ids.includes(id))return;
+   const active=document.activeElement;
+   if(active&&active.id)focusRerender(active.id);else render();
+  });
+ return 'pending';
+}
+// The dates a list was published on, as the page knows them without any athlete's file.
+const curveDatesCache=new Map();
+function curveDates(cat){if(!curveDatesCache.has(cat))curveDatesCache.set(cat,snapshotDates(cat));return curveDatesCache.get(cat);}
+// One athlete's line, oldest first. Points: one value per date (were two lists of a date ever to
+// differ, the most senior one is shown). A list: the position in it. A date joins the one before
+// it only when no list the athlete was in at either end came out in between: where the athlete is
+// missing from a published list the line stops, and nothing is drawn across the gap.
+function curveSeries(rows,list,published){
+ const byDate=new Map();
+ for(const r of rows){
+  if(list?r.category!==list:r.points===null||r.points===undefined||r.points==='')continue;
+  if(!byDate.has(r.date))byDate.set(r.date,[]);
+  byDate.get(r.date).push(r);
+ }
+ const points=[...byDate.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).map(([date,held])=>{const lists=seniorFirst(held);return {date,rows:lists,value:Number(list?lists[0].rank:lists[0].points)};})
+  .filter(p=>Number.isFinite(p.value)&&Number.isFinite(Date.parse(p.date+'T00:00:00Z')));
+ points.forEach((p,i)=>{const prev=points[i-1];p.joined=!!prev&&![...new Set([...prev.rows,...p.rows].map(r=>r.category))].some(c=>published(c).some(d=>d>prev.date&&d<p.date));});
+ return points;
+}
+// What tells one athlete's line from another's without colour: its dash pattern and its marker.
+const CURVE_SHAPES=['<circle cx="17" cy="6" r="4"/>','<rect x="13" y="2" width="8" height="8"/>','<path d="M17 1l5.4 9.6H11.6z"/>','<path d="M17 .6l5.4 5.4-5.4 5.4-5.4-5.4z"/>','<circle class="hollow" cx="17" cy="6" r="3.3"/>'];
+const curveKey=slot=>`<svg class="curve-key cv${slot}" viewBox="0 0 34 12" aria-hidden="true"><line x1="1" y1="6" x2="33" y2="6"/>${CURVE_SHAPES[slot]}</svg>`;
+// The field takes the id and the typed text of head to head's first search, so this page needs no
+// listeners of its own: typing redraws the results and Enter picks the first athlete listed.
+// Athletes in the latest ranking come first, then those with more matches.
+function curveSearch(ids,list){
+ const q=state.h2hQuery1.trim(),label=t('curveAdd'),ranked=rankingIndex().byPlayer;
+ const byReg=/^\d+$/.test(q)?playerById.get(keptId('players','httf-'+q)):null;
+ const hits=q?[...(byReg?[byReg]:[]),...db.players.filter(p=>p!==byReg&&searchHit(p,q)).sort((a,b)=>(ranked.has(a.id)?0:1)-(ranked.has(b.id)?0:1)||playerTotals(b.id).played-playerTotals(a.id).played||a.name.localeCompare(b.name,'el'))].filter(p=>!ids.includes(p.id)).slice(0,8):[];
+ const where=p=>{const r=(ranked.get(p.id)||[])[0];return [clubLine(p.club_id,p.id),r?`#${r.rank} ${r.category}`:''].filter(Boolean).join(' · ');};
+ const results=q?`<div class="h2h-results" role="region" aria-label="${esc(t('results'))}">${hits.length?hits.map(p=>`<a class="search-hit" href="${esc(curveHref([...ids,p.id],list))}"><span class="listname">${esc(p.name)}</span><span class="listmeta">${esc(where(p))}</span></a>`).join(''):`<p class="search-none">${esc(t('tableEmpty'))}</p>`}</div>`:'';
+ return `<div class="h2h-side curve-add"><label class="sr-only" for="h2h-search1">${esc(label)}</label><input class="control" type="search" id="h2h-search1" autocomplete="off" placeholder="${esc(label)}: ${esc(t('nameOrReg'))}" value="${esc(state.h2hQuery1)}">${results}</div>`;
+}
+// The chart and its tables, once every athlete's rows are here.
+function curvePanel(athletes,list,cats){
+ const ids=athletes.map(a=>a.id),lists=new Map();
+ // A list's dates: the ones the page knows, and any on which an athlete shown here was in it.
+ const published=cat=>{if(!lists.has(cat)){const dates=new Set(curveDates(cat));for(const a of athletes)for(const r of a.rows)if(r.category===cat)dates.add(r.date);lists.set(cat,[...dates]);}return lists.get(cat);};
+ for(const a of athletes)a.series=curveSeries(a.rows,list,published);
+ const drawn=athletes.filter(a=>a.series.length),num=new Intl.NumberFormat(state.lang==='el'?'el-GR':'en-US',{maximumFractionDigits:1});
+ const say=v=>list?'#'+num.format(v):num.format(v);
+ const who=a=>`<span class="curve-who">${curveKey(a.slot)}${link('#player/'+encodeURIComponent(a.id),a.name)}</span>`;
+ // Best and most only: the latest value and the highest one, never a lowest or a fall.
+ const summary=dataTable(list?['name','curveLatest','curveBestRank']:['name','curveLists','curveLatest','curveBest'],athletes.map(a=>{
+  if(!a.series.length)return `<tr><td>${who(a)}</td><td colspan="${list?2:3}">${esc(t(a.rows.length&&list?'curveNotInList':'curveNoRank'))}</td></tr>`;
+  const last=a.series[a.series.length-1];let best=a.series[0];
+  for(const p of a.series)if(list?p.value<best.value:p.value>best.value)best=p;
+  const cell=p=>`<td><strong>${esc(say(p.value))}</strong> · ${datefmt(p.date)}</td>`;
+  return `<tr><td>${who(a)}</td>${list?'':`<td>${last.rows.map(r=>`#${esc(r.rank)} ${esc(r.category)}`).join(' · ')}</td>`}${cell(last)}${cell(best)}</tr>`;}));
+ const measure=cats.length?`<div class="curve-measure" role="group" aria-label="${esc(t('curveMeasure'))}"><a class="chip ${list?'':'active'}" href="${esc(curveHref(ids))}"${list?'':' aria-current="true"'}>${esc(t('axisPoints'))}</a><span class="smalltext">${esc(t('curvePositionIn'))}</span>${cats.map(c=>`<a class="chip ${c===list?'active':''}" href="${esc(curveHref(ids,c))}"${c===list?' aria-current="true"':''}>${esc(c)}</a>`).join('')}</div>`:'';
+ if(!drawn.length)return `<section class="white-panel rchart-panel curve-panel">${measure}${summary}</section>`;
+ const range=state.chartRange in CHART_RANGES?state.chartRange:'all',day=86400000,toMs=d=>Date.parse(d+'T00:00:00Z');
+ const lastMs=Math.max(...drawn.map(a=>toMs(a.series[a.series.length-1].date)));
+ let start=null;if(CHART_RANGES[range]){const d=new Date(lastMs);d.setUTCMonth(d.getUTCMonth()-CHART_RANGES[range]);start=d.getTime();}
+ for(const a of drawn){
+  a.shown=a.series.filter(p=>start===null||toMs(p.date)>=start);a.at=new Map(a.shown.map(p=>[p.date,p]));a.runs=[];
+  a.shown.forEach((p,i)=>{if(i&&p.joined)a.runs[a.runs.length-1].push(p);else a.runs.push([p]);});
+  // A point with no line to either side must be seen, and so must the end of each line.
+  a.loud=new Set(a.runs.filter(run=>run.length===1).map(run=>run[0].date));
+  if(a.shown.length)a.loud.add(a.shown[a.shown.length-1].date);
+ }
+ const dates=[...new Set(drawn.flatMap(a=>a.shown.map(p=>p.date)))].sort(),total=new Set(drawn.flatMap(a=>a.series.map(p=>p.date))).size;
+ const values=drawn.flatMap(a=>a.shown.map(p=>p.value));
+ let t0=start??toMs(dates[0]),t1=lastMs;if(t0===t1){t0-=15*day;t1+=15*day;}
+ const y=niceTicks(Math.min(...values),Math.max(...values));
+ // Positions are whole numbers from 1; the first place sits at the top.
+ const ticks=list?[...new Set([...(y.lo<1?[1]:[]),...y.ticks.filter(v=>v>=1&&Number.isInteger(v))])]:y.ticks;
+ const xPct=ms=>3+94*(ms-t0)/(t1-t0),yPct=v=>6+88*(list?v-y.lo:y.hi-v)/(y.hi-y.lo);
+ const xt=monthTicks(t0,t1),dense=drawn.some(a=>a.shown.length>CURVE_DENSE);
+ const lines=drawn.map(a=>a.runs.filter(run=>run.length>1).map(run=>`<polyline class="curve-line cv${a.slot}" points="${run.map(p=>`${xPct(toMs(p.date)).toFixed(2)},${yPct(p.value).toFixed(2)}`).join(' ')}" vector-effect="non-scaling-stroke"/>`).join('')).join('');
+ // One strip per published date: pointing at it names every athlete's value on that date.
+ const xs=dates.map(d=>xPct(toMs(d)));
+ const strips=dates.map((d,i)=>{
+  const x=xs[i],left=Math.max(i?(xs[i-1]+x)/2:0,x-4),right=Math.min(i<dates.length-1?(x+xs[i+1])/2:100,x+4),at=(x-left)/(right-left)*100,here=drawn.filter(a=>a.at.has(d));
+  const marks=here.map(a=>`<i class="curve-mark cv${a.slot}${dense&&!a.loud.has(d)?' quiet':''}" style="left:${at.toFixed(1)}%;top:${yPct(a.at.get(d).value).toFixed(2)}%"></i>`).join('');
+  const tip=here.map(a=>{const p=a.at.get(d),rest=list?(p.rows[0].points==null?'':`${num.format(Number(p.rows[0].points))} ${lower(t('points'))}`):p.rows.map(r=>`#${r.rank} ${r.category}`).join(', ');
+   return `<span class="curve-tiprow"><i class="curve-mark cv${a.slot}"></i><span>${esc(a.name)}: <b>${esc(say(p.value))}</b>${rest?' · '+esc(rest):''}</span></span>`;}).join('');
+  return `<span class="curve-col" style="left:${left.toFixed(2)}%;width:${(right-left).toFixed(2)}%"><i class="curve-guide" style="left:${at.toFixed(1)}%"></i>${marks}<span class="curve-tip" style="${x>55?`--wide-left:auto;--wide-right:calc(${(100-at).toFixed(1)}% + 12px);--narrow-left:${(-left/(right-left)*100).toFixed(1)}%;--narrow-right:auto`:`--wide-left:calc(${at.toFixed(1)}% + 12px);--wide-right:auto;--narrow-left:auto;--narrow-right:${((right-100)/(right-left)*100).toFixed(1)}%`}"><b>${datefmt(d)}</b>${tip}</span></span>`;}).join('');
+ const ranges=Object.keys(CHART_RANGES).map(k=>`<button type="button" id="range-${k}" class="${k===range?'active':''}" aria-pressed="${k===range}">${esc(t('range_'+k))}</button>`).join('');
+ const ranked=athletes.filter(a=>a.rows.length),apart=!list&&ranked.length>1&&!cats.some(c=>ranked.every(a=>a.rows.some(r=>r.category===c)));
+ const absent=`<span aria-hidden="true">—</span><span class="sr-only">${esc(t('curveNotListed'))}</span>`;
+ const table=`<details class="rtable" open><summary>${esc(t('curveValues'))} · ${dates.length}</summary><div class="table-wrap curve-values"><table><thead><tr><th scope="col">${esc(t('date'))}</th>${drawn.map(a=>`<th scope="col"><span class="curve-who">${curveKey(a.slot)}${esc(a.name)}</span></th>`).join('')}</tr></thead><tbody>${[...dates].reverse().map(d=>`<tr><td>${datefmt(d)}</td>${drawn.map(a=>`<td>${a.at.has(d)?esc(say(a.at.get(d).value)):absent}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+ return `<section class="white-panel rchart-panel curve-panel"><div class="rchart curve-chart"><div class="rchart-head"><h3>${esc(list?`${t('chartTitleRank')} · ${list}`:t('chartTitle'))}</h3><div class="rchart-ranges" role="group">${ranges}</div></div>${measure}<div class="rchart-body" role="img" aria-label="${esc(`${t('curveAlt')} ${drawn.map(a=>a.name).join(', ')}`)}"><div class="rchart-ylabel">${esc(t(list?'axisRank':'axisPoints'))}</div><div class="rchart-yaxis">${ticks.map(v=>`<span style="top:${yPct(v).toFixed(2)}%">${esc(say(v))}</span>`).join('')}</div><div class="rchart-plot">${xt.map(ms=>`<i class="vgrid" style="left:${xPct(ms).toFixed(2)}%"></i>`).join('')}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${strips}</div><div class="rchart-xaxis">${xt.map(ms=>`<span style="left:${xPct(ms).toFixed(2)}%">${esc(monthLabel(ms))}</span>`).join('')}</div></div><p class="source-note">${dates.length}/${total} ${esc(t('snapshotsShown'))} · ${esc(t('chartNote'))} ${esc(t('curveGapNote'))}${list?'':' '+esc(t('curvePointsNote'))}</p>${apart?`<p class="source-note">${esc(t('curveNoCommon'))}</p>`:''}</div>${summary}${table}</section>`;
+}
+function curvePage(){
+ const {ids,list:asked}=curveRoute();
+ const athletes=ids.map((id,slot)=>({id,slot,name:getPlayer(id).name,rows:curveRows(id)}));
+ const waiting=athletes.some(a=>a.rows==='pending'),failed=athletes.some(a=>a.rows==='failed'),loaded=!waiting&&!failed;
+ const cats=loaded?sortCategories(new Set(athletes.flatMap(a=>a.rows.map(r=>r.category)))):[];
+ // A list none of these athletes was ever in is not compared: the chart shows points instead.
+ const list=loaded&&!cats.includes(asked)?'':asked;
+ const chips=athletes.map(a=>`<li class="curve-chip">${curveKey(a.slot)}${link('#player/'+encodeURIComponent(a.id),a.name,'listname')}<a class="curve-drop" href="${esc(curveHref(ids.filter(id=>id!==a.id),list))}" aria-label="${esc(t('curveRemove'))} ${esc(a.name)}" title="${esc(t('curveRemove'))} ${esc(a.name)}"><span aria-hidden="true">×</span></a></li>`).join('');
+ const hint=!ids.length?t('h2hHint'):ids.length===1?t('curveOne'):ids.length>=CURVE_MAX?t('curveFull'):'';
+ const pick=`<div class="white-panel curve-pick">${chips?`<ul class="curve-chosen" aria-label="${esc(t('players'))}">${chips}</ul>`:''}${ids.length<CURVE_MAX?curveSearch(ids,list):''}${hint?`<p class="source-note">${esc(hint)}</p>`:''}${ids.length===2?`<p class="curve-invite">${link(h2hHref(ids[0],ids[1]),t('curveToH2h')+' →')}</p>`:''}</div>`;
+ const body=!ids.length?'':failed?`<div class="white-panel" role="alert"><p>${esc(t('curveFailed'))}</p><button class="ghost-btn" id="archive-reload">${esc(t('curveReload'))}</button></div>`
+  :waiting?`<div class="white-panel" role="status"><p>${esc(t('curveLoading'))}</p></div>`:curvePanel(athletes,list,cats);
+ return `<main class="container main">${crumb([['home',t('home')],['h2h',t('h2h')],['curves',t('curveTitle')]])}<div class="paneltop"><div><span class="kicker">${esc(t('fromSource'))}</span><h2>${esc(t('curveTitle'))}</h2><p>${esc(t('curveIntro'))}</p></div></div>${pick}${body}</main>`;
 }
 // Each page names itself in the tab, the history and bookmarks.
 function pageTitle(route){
@@ -1161,11 +1302,12 @@ function pageTitle(route){
  let name='404';
  if(named)name=(named.get(route.id)||{}).name||'404';
  else if(route.view==='h2h'){const pair=h2hIds(route).filter(Boolean).map(id=>getPlayer(id).name).join(' – ');name=pair?`${pair} · ${t('h2h')}`:t('h2h');}
+ else if(route.view==='curves'){const names=curveRoute(route).ids.map(id=>getPlayer(id).name).join(' – ');name=names?`${names} · ${t('curveTitle')}`:t('curveTitle');}
  else if(['events','players','clubs','rankings','about'].includes(route.view)||(route.view==='feedback'&&feedbackOn()))name=t(route.view);
  else if(route.view==='home')return `${SITE_TITLE} — ${t('homeTitle')}`;
  return `${name} · ${SITE_TITLE}`;
 }
-function render(){document.documentElement.lang=state.lang;const route=hashRoute();document.title=pageTitle(route);if(route.view!=='feedback')fb.from=location.hash||'#home';if(prepareResults(route))return;const views={home:landing,events:eventsPage,players:playersPage,clubs:()=>rosterPage('clubs'),rankings:rankingsPage,h2h:h2hPage,about:aboutPage,...(feedbackOn()?{feedback:feedbackPage}:{})};const content=views[route.view]?views[route.view]():route.view==='event'?eventPage(route.id):route.view==='player'?playerPage(route.id):route.view==='club'?clubPage(route.id):notFound();app.innerHTML=header()+updateNotice()+content+footer();if(rosterScroll!==null&&route.view==='players'){const y=rosterScroll;rosterScroll=null;window.scrollTo({top:y,behavior:'instant'});}}
+function render(){document.documentElement.lang=state.lang;const route=hashRoute();document.title=pageTitle(route);if(route.view!=='feedback')fb.from=location.hash||'#home';if(prepareResults(route))return;const views={home:landing,events:eventsPage,players:playersPage,clubs:()=>rosterPage('clubs'),rankings:rankingsPage,h2h:h2hPage,curves:curvePage,about:aboutPage,...(feedbackOn()?{feedback:feedbackPage}:{})};const content=views[route.view]?views[route.view]():route.view==='event'?eventPage(route.id):route.view==='player'?playerPage(route.id):route.view==='club'?clubPage(route.id):notFound();app.innerHTML=header()+updateNotice()+content+footer();if(rosterScroll!==null&&route.view==='players'){const y=rosterScroll;rosterScroll=null;window.scrollTo({top:y,behavior:'instant'});}}
 window.addEventListener('hashchange',()=>{state.page=0;state.phaseFilter='all';state.query='';state.season='all';state.type='all';state.withResults=true;state.eventTab='';state.eventPlayer='';state.eventCategory='all';state.profileKind='all';state.clubSeason='';state.rosterCat='';state.rosterSort='';state.rosterDate='';state.rosterShown=0;state.rosterKey='';rosterScroll=null;state.chartRange='all';state.chartCat='';state.h2hQuery1='';state.h2hQuery2='';if(fb.status==='sent')fb.status='idle';fb.error='';const back=typeof history!=='undefined'&&history.state&&history.state.roster;if(back&&hashRoute().view==='players'){Object.assign(state,{rosterCat:back.cat||'',rosterDate:back.date||'',rosterSort:back.sort||'',query:back.query||'',rosterShown:Number(back.shown)||0,rosterKey:null});rosterScroll=Number(back.y)||0;}else window.scrollTo({top:0,behavior:'auto'});render();});
 function focusRerender(id){const el=document.getElementById(id);const start=el&&typeof el.selectionStart==='number'?el.selectionStart:undefined;render();const next=document.getElementById(id);if(next){next.focus();if(start!==undefined)next.setSelectionRange(start,start)}}
 document.addEventListener('input',e=>{if(e.target.matches('#search-events,#search-roster,#search-rankings,#search-home')){state.page=0;state.query=e.target.value;focusRerender(e.target.id)}else if(e.target.matches('#h2h-search1,#h2h-search2')){state[e.target.id==='h2h-search1'?'h2hQuery1':'h2hQuery2']=e.target.value;focusRerender(e.target.id)}else if(e.target.matches('#fb-message,#fb-email,#fb-website')){fb[{'fb-message':'message','fb-email':'email','fb-website':'trap'}[e.target.id]]=e.target.value}});
