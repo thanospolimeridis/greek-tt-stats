@@ -173,7 +173,7 @@ check(!aboutFixed.includes('identity-corrections.json')&&!render('about',sample,
 const rankTable=html=>html.split('<table>')[1]?.split('</table>')[0]||'';
 const rankings=render('rankings',sample,'en');
 check(rankings.html.includes('#15')&&!rankings.html.includes('#20'),'Latest snapshot default');
-check(!rankTable(rankings.html).includes('<th scope="col">Category</th>')&&rankTable(rankings.html).includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Men</th></tr>')&&!rankTable(rankings.html).includes('<td>Men</td>'),'All categories together are headed once per category, not named on every row');
+check(!rankTable(rankings.html).includes('<th scope="col">Category</th>')&&!rankTable(rankings.html).includes('<td>Men</td>')&&rankings.html.includes('<select id="ranking-category" class="control"><option value="Men" selected>Men</option></select>')&&!rankings.html.includes('All categories'),'The Rankings page shows one category at a time, named only by its picker');
 check(rankTable(rankings.html).includes('Γιώργος Παίκτης</a><div class="listmeta">Test Club</div>')&&rankTable(rankings.html).includes('<th scope="col">Won–lost</th>')&&/<b class="won">1<\/b><i>–<\/i><b class="lost">0<\/b>/.test(rankTable(rankings.html)),'A ranking row shows the club under the name and the archive wins and losses');
 rankings.change('ranking-date','2026-01-03');check(rankings.html.includes('#20')&&!rankings.html.includes('#15'),'Historical snapshot selection');
 // The Rankings page names the date of its lists once, in the date picker, and its rows carry neither a date nor a source link.
@@ -186,16 +186,15 @@ rankNewest.change('ranking-date','2026-01-03');
 check(rankNewest.html.includes('<option value="latest">3 Feb 2026</option>')&&rankNewest.html.includes('<option value="2026-01-03" selected>3 Jan 2026</option>')&&rankTable(rankNewest.html).includes('#20')&&!rankTable(rankNewest.html).includes('3 Jan 2026')&&!rankTable(rankNewest.html).includes('app.ttscore.io'),'A past ranking list is named by the picker alone as well');
 check(render('rankings',sample).html.includes('<label for="ranking-date">Ημερομηνία κατάταξης</label>')&&render('rankings',sample).html.includes('<option value="latest">3 Φεβ 2026</option>')&&!render('rankings',sample).html.includes('Τελευταίο ανά κατηγορία'),'The Greek ranking date picker names the date as well');
 {
- // Categories whose newest lists have different dates: no one date is true, so the old choice and the date of each row stay.
+ // Each category's list is shown alone, so its picker names the date of that category's newest list.
  const uneven=structuredClone(sample);uneven.players=[...uneven.players,{id:'w1',name:'Woman One',aliases:[]}];
  uneven.rankings=[...uneven.rankings,{id:'rw',player_id:'w1',category:'Women',date:'2026-01-03',rank:7,points:60,source_url:'https://app.ttscore.io/test'}];
- const mixedRanks=render('rankings',uneven,'en'),mixedTable=rankTable(mixedRanks.html);
- check(mixedRanks.html.includes('<option value="latest">Latest per category</option>')&&mixedRanks.html.includes('value="2026-02-03"')&&mixedRanks.html.includes('value="2026-01-03"'),'Where the newest lists differ in date the picker says latest per category and offers every date');
- check(!mixedTable.includes('<th scope="col">Date</th>')&&mixedTable.includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Men · 3 Feb 2026</th></tr>')&&mixedTable.includes('#15')&&mixedTable.includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Women · 3 Jan 2026</th></tr>')&&mixedTable.includes('#7')&&!mixedTable.includes('app.ttscore.io'),'Where the newest lists differ in date each category heading says which date its list has');
- mixedRanks.change('ranking-date','2026-01-03');
- check(rankTable(mixedRanks.html).includes('#20')&&rankTable(mixedRanks.html).includes('#7')&&rankTable(mixedRanks.html).includes('colspan="5">Men</th>')&&!rankTable(mixedRanks.html).includes('Men · '),'A chosen date needs no date in its headings even where the newest lists differ');
- mixedRanks.change('ranking-category','Women');
- check(mixedRanks.html.includes('<option value="latest">3 Jan 2026</option>')&&!mixedRanks.html.includes('value="2026-01-03"')&&!mixedRanks.html.includes('value="2026-02-03"')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>')&&!rankTable(mixedRanks.html).includes('rank-cat'),'One category alone is named by the date of its own newest list, with no heading over its rows');
+ const twoCats=render('rankings',uneven,'en');
+ check(twoCats.html.includes('<option value="Men" selected>Men</option><option value="Women" >Women</option></select>')&&twoCats.html.includes('<option value="latest">3 Feb 2026</option>')&&rankTable(twoCats.html).includes('#15')&&!rankTable(twoCats.html).includes('#7')&&!rankTable(twoCats.html).includes('<th scope="col">Date</th>'),'The Rankings page opens on the first category, with its own newest date');
+ twoCats.change('ranking-category','Women');
+ check(twoCats.html.includes('<option value="latest">3 Jan 2026</option>')&&!twoCats.html.includes('value="2026-02-03"')&&rankTable(twoCats.html).includes('#7')&&!rankTable(twoCats.html).includes('#15'),'Another category is named by the date of its own newest list');
+ twoCats.change('ranking-category','all');
+ check(rankTable(twoCats.html).includes('#15')&&!rankTable(twoCats.html).includes('#7'),'A category that no longer exists falls back to the first one');
 }
 const search=render('players',sample);
 for(const query of ['γιωργος','giorgos','George']){search.search(query);check(search.html.includes('Γιώργος Παίκτης')&&!search.html.includes('Player Two'),'Greek/Latin/alias search: '+query)}
@@ -308,6 +307,13 @@ check(order(months,'Woman First')&&absent(months,'Man First')&&months.html.inclu
 months.click('roster-tab-1');months.change('roster-month','2026-10-01');months.context.location.hash='#home';months.handlers.hashchange();months.context.location.hash='#players';months.handlers.hashchange();
 check(months.html.includes('Άνδρες · 30 Oct 2026'),'Coming back to Athletes opens the latest snapshot again');
 check(render('players',history,'el').html.includes('>Οκτώβριος · 30</option>'),'Greek month names stand alone');
+// A chosen tab names the category and the list title its date, so the rows repeat neither; all athletes together still say which list each position is from.
+{
+const tabbed=render('players',history,'en');
+check(tabbed.html.includes('<span class="list-title">Άνδρες · 30 Oct 2026</span>')&&!/<div class="points">[^]*?<span class="smalltext">Άνδρες/.test(tabbed.html),'A category tab does not repeat its category and date on every row');
+tabbed.click('roster-tab-0');
+check(/<div class="points"><b>[^<]*<\/b><span class="smalltext">Άνδρες · 30 Oct 2026<\/span>/.test(tabbed.html),'All athletes together still name the list of each position');
+}
 // A past list's clubs are what the source showed when the list was collected, so the list says so.
 {
 const pastClubs=render('players',history,'en');

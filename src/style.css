@@ -317,8 +317,6 @@ a.form-day:hover,a.form-day:focus-visible{border-color:var(--accent-line)}
 .ranking-table td:nth-child(n+4),.ranking-table th:nth-child(n+4){text-align:right;width:1%;white-space:nowrap}
 .ranking-table td:first-child,.ranking-table td:nth-child(2){width:1%;white-space:nowrap}
 .ranking-table .listmeta{font-size:12.5px}
-.ranking-table .rank-cat th{text-align:left;font-size:13px;color:var(--text);background:var(--surface-2);border-top:1px solid var(--line);padding:8px 16px}
-.ranking-table thead+tbody .rank-cat:first-child th{border-top:1px solid var(--line-soft)}
 .rank-note{margin:0 0 10px}
 /* On a phone each row stacks like the Athletes list: position over movement, name and club, points over wins and losses. */
 @media (max-width:700px){
@@ -334,8 +332,6 @@ a.form-day:hover,a.form-day:focus-visible{border-color:var(--accent-line)}
  .ranking-table td:nth-child(4){grid-column:3;grid-row:1;align-self:end}
  .ranking-table td:nth-child(5){grid-column:3;grid-row:2;align-self:start}
  .ranking-table .wl .smalltext{display:block;max-width:84px;white-space:normal;line-height:1.25}
- .ranking-table tr.rank-cat{display:block;padding:0}
- .ranking-table .rank-cat th{display:block;padding:8px 14px}
 }
 table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
 thead{background:var(--surface-2)}
