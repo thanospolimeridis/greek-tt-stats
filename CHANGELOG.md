@@ -4,6 +4,15 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.12.0 — 2026-12-10
+
+- Show the athletes list as one long list: 200 at first, then "Load more" or "Show all", and Back from a profile returns to the same place
+- Show a results grid on league pages: each club's home and away scores in one table, with its form on its latest fixture days
+- Show an athlete's doubles partners on the profile: each pair's matches together and its wins–defeats, from the doubles whose four athletes are all identified
+- Show an athlete's journey on the profile: the earliest records in the archive, the ranking categories and the clubs the athlete is listed with, and milestones such as the 100th singles match
+- Compare ranking curves: the official rankings of up to five athletes on one chart, opened from a profile or from head to head and shared as a link
+- Show the archive's records on a page of their own: most singles wins in a season, longest runs of match days without a defeat, most wins in matches that went to the final game and most wins from 0–2 down
+
 ## 1.11.1 — 2026-12-10
 
 - Keep the keyboard in the list of those you follow: stopping from a row moves focus to the next row instead of the top of the page
