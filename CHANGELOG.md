@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.13.0 — 2026-12-10
+
+- Add the official ranking lists of 30 November 2026 and take over those of 30 October as final
+
 ## 1.12.2 — 2026-12-10
 
 - Show an athlete's club as the newest ranking list names it: the profile, the club pages and every other place the club appears now agree with each other and follow new lists
