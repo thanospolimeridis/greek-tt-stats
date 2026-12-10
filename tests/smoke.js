@@ -205,6 +205,42 @@ const quietClub=render('club/c3',labelled,'en').html;
 check(!quietClub.includes('id="club-season"')&&quietClub.includes('Not a membership record.</p>')&&!quietClub.includes('season chosen above'),'A club with no season to choose is not told about one');
 check(!render('club/c2',{...labelled,players:labelled.players.filter(p=>p.club_id!=='c2')},'en').html.includes('listed-note'),'A club no athlete is listed with carries no note');
 }
+// The label follows the newest ranking lists. The club kept with an athlete was read from a list once;
+// where the athlete's rows on each category's newest list name one club the archive knows, every place
+// that shows the athlete's club takes that club, and the profile dates it with that list.
+{
+const listRow=(player_id,category,date,club_id)=>({id:`r-${player_id}-${category}-${date}`,player_id,category,date,rank:5,points:50,club_id,source_url:'https://app.ttscore.io/test'});
+const moved=structuredClone(sample);
+moved.clubs.push({id:'c3',name:'Third Club'});moved.players[0].club_as_of='2026-10-01';
+moved.rankings=[listRow('p1','Άνδρες','2026-10-01','c1'),listRow('p1','Άνδρες','2026-10-30','c2')];
+const movedEn=render('player/p1',moved,'en').html,movedEl=render('player/p1',moved,'el').html;
+check(movedEn.includes('<span>♧ Other Club · ranking list of 30 Oct 2026</span>')&&!movedEn.includes('♧ Test Club'),'The profile takes the club from the athlete\'s newest ranking list, with that list\'s date');
+check(movedEl.includes('<span>♧ Other Club · λίστα κατάταξης 30 Οκτ 2026</span>'),'The Greek profile takes the same club and list');
+const journeyLine=html=>(html.match(/<div class="stat-row"><span><a class="text-link" href="#club\/([^"]*)">[^<]*<\/a><span class="smallmuted journey-under">newest ranking list<\/span><\/span><span>([^<]*)<\/span><\/div>/)||[]).slice(1).join();
+check(journeyLine(movedEn)==='c2,30 Oct 2026','The header and the journey\'s newest ranking list line name the same club and list');
+const leftClub=render('club/c1',moved,'en').html,joinedClub=render('club/c2',moved,'en').html;
+check(leftClub.includes('<h3>Athletes listed with this club on ranking lists · 0</h3>')&&!leftClub.includes('#player/p1')&&joinedClub.includes('<h3>Athletes listed with this club on ranking lists · 2</h3>')&&joinedClub.includes('#player/p1'),'The athlete is listed on the page of the club the newest list names, not of the kept one');
+const movedList=render('players',moved,'en').html,movedDuel=render('h2h/p1',moved,'en').html;
+check(movedList.includes('<div class="listmeta">Other Club</div>')&&!movedList.includes('<div class="listmeta">Test Club'),'The latest list on the Athletes page shows the club that list names');
+check(movedDuel.includes('<div class="listmeta">Other Club</div>')&&!movedDuel.includes('Test Club'),'Head to head shows the same club');
+const movedHome=render('home',moved,'en');movedHome.handlers.input({target:{id:'search-home',value:'giorgos',matches(){return true}}});
+check(/class="search-hit" href="#player\/p1"[^>]*>(?:(?!<\/a>).)*Other Club/.test(movedHome.html)&&!/class="search-hit" href="#player\/p1"[^>]*>(?:(?!<\/a>).)*Test Club/.test(movedHome.html),'The home search shows the same club');
+const followedMoved=render('home',moved,'en',undefined,{localStorage:{getItem:key=>key==='tt_lang'?'en':key==='tt_follow'?'{"players":["p1"],"clubs":[]}':null,setItem(){}}}).html;
+const strip=followedMoved.slice(followedMoved.indexOf('<section class="digest following"')).split('<section class="digest" aria-labelledby="digest-title">')[0];
+check(strip.includes('#player/p1')&&strip.includes('Other Club')&&!strip.includes('Test Club'),'The strip of followed athletes shows the same club');
+// Where the newest lists do not settle on one known club, the kept label stands with its own list.
+const header=html=>(html.match(/<span>♧ ([^<]*)<\/span>/)||[])[1];
+const withLists=(...rows)=>{const data=structuredClone(moved);data.rankings=rows;return data;};
+check(header(render('player/p1',withLists(listRow('p1','Άνδρες','2026-10-30','c2'),listRow('p1','Έφηβοι','2026-10-30','c3')),'en').html)==='Test Club · ranking list of 1 Oct 2026','Newest lists that name two clubs leave the kept club, with its own list');
+check(header(render('player/p1',withLists(listRow('p1','Άνδρες','2026-10-30','')),'en').html)==='Test Club · ranking list of 1 Oct 2026'&&header(render('player/p1',withLists(listRow('p1','Άνδρες','2026-10-30','club-nobody-knows')),'en').html)==='Test Club · ranking list of 1 Oct 2026','A newest list without a club the archive knows leaves the kept club');
+check(header(render('player/p1',withLists(),'en').html)==='Test Club · ranking list of 1 Oct 2026','An athlete on no list keeps the club');
+check(header(render('player/p1',withLists(listRow('p1','Άνδρες','2026-10-30','c2'),listRow('p1','Έφηβοι','2026-11-05','')),'en').html)==='Other Club · ranking list of 30 Oct 2026','The date is that of the list that names the club, never of another list');
+check(header(render('player/p1',withLists(listRow('p1','Άνδρες','2026-08-01','c3'),listRow('p1','Άνδρες','2026-10-30','c2'),listRow('p1','Έφηβοι','2026-08-01','c3'),listRow('p1','Έφηβοι','2026-10-30','c2')),'en').html)==='Other Club · ranking list of 30 Oct 2026','Only each category\'s newest list counts, and several that agree give one club');
+// An athlete the archive holds without a club is not given one by a list.
+const unlabelled=withLists(listRow('p3','Άνδρες','2026-10-30','c2'));unlabelled.players.push({id:'p3',name:'New Entry'});
+const newEntry=render('player/p3',unlabelled,'en').html;
+check(newEntry.includes('<span>♧ —</span>')&&!newEntry.includes('chip-note')&&!render('club/c2',unlabelled,'en').html.includes('#player/p3'),'An athlete held without a club gains none from a ranking list, on the profile or on a club page');
+}
 const unsafe=structuredClone(sample);unsafe.players[0].name='<img src=x onerror=alert(1)>';
 check(!render('player/p1',unsafe).html.includes('<img src=x'),'Names are HTML escaped');
 // Players opens on the men's list; "All players" follows official positions, then imported matches.
@@ -811,6 +847,13 @@ async function hostedChecks(){
   check(pair.html.includes('href="#curves/p1/p2/p3"')&&pair.html.includes('Third &lt;b&gt;Woman')&&!pair.html.includes('Third <b>Woman'),'The search adds an athlete by link and escapes names');
   typeInto(pair,'h2h-search1','player');
   check(!pair.html.includes('href="#curves/p1/p2/p2"')&&!pair.html.includes('href="#curves/p1/p2/p1"')&&pair.html.includes('There are no records'),'Athletes already compared are not offered again');
+  {
+   // The picker names an athlete's club by the rule of every other label: the newest list's club.
+   const movedCurves=structuredClone(curves);movedCurves.rankings.find(r=>r.player_id==='p3'&&r.date==='2025-03-31').club_id='c2';
+   const picker=render('curves/p1',movedCurves,'en');typeInto(picker,'h2h-search1','third');
+   const offered=(picker.html.match(/<a class="search-hit" href="#curves\/p1\/p3">.*?<\/a>/)||[''])[0];
+   check(offered.includes('Other Club')&&!offered.includes('Test Club'),'The picker of ranking curves shows the club the newest list names');
+  }
   pair.click('range-3m');
   check(lines(pair.html)==='0:4 1:2'&&pair.html.includes('4/5 snapshots in range')&&pair.html.includes('id="range-3m" class="active" aria-pressed="true"'),'The range buttons narrow the chart and its table');
   const mixed=render('curves/p1/p3',curves,'en');
@@ -1181,6 +1224,14 @@ async function hostedChecks(){
  const fetchRankFile=async url=>({ok:true,json:async()=>rankFiles[url]});
  const hostedProfile=render('player/p1',rankHosted,'en',fetchRankFile);await flush();
  check((hostedProfile.html.match(/class="pt"/g)||[]).length===2,'Hosted profile charts the full history from the player file');
+ {
+  const movedHosted=structuredClone(rankHosted);movedHosted.players[0].club_as_of='2026-01-03';movedHosted.rankings=[{...sample.rankings[0],club_id:'c2'}];
+  const asked=[],keep=async url=>{asked.push(url);return fetchRankFile(url)};
+  const movedProfile=render('player/p1',movedHosted,'en',keep);await flush();
+  check(movedProfile.html.includes('<span>♧ Other Club · ranking list of 3 Feb 2026</span>')&&asked.join()==='records/p1r.json','A hosted profile takes the club from the newest list the page already holds, and asks only for the athlete\'s own file');
+  const stripAsked=[],stripHome=render('home',movedHosted,'en',async url=>{stripAsked.push(url);return {ok:false}},{localStorage:{getItem:key=>key==='tt_lang'?'en':key==='tt_follow'?'{"players":["p1"],"clubs":[]}':null,setItem(){}}});await flush();
+  check(followPart(stripHome.html).includes('Other Club')&&!stripAsked.some(url=>String(url).startsWith('records/')),'The followed strip shows the same club and asks for no file');
+ }
  const hostedRanks=render('rankings',rankHosted,'en',fetchRankFile);
  check(hostedRanks.html.includes('#15')&&!hostedRanks.html.includes('#20')&&hostedRanks.html.includes('value="2026-01-03"'),'Hosted rankings list every date but inline only the latest snapshot');
  hostedRanks.change('ranking-date','2026-01-03');await flush();

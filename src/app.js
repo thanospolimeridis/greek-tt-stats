@@ -227,7 +227,7 @@ function homeSearch(){
  const players=[...(byReg?[byReg]:[]),...hits(db.players,6).filter(p=>p!==byReg)].slice(0,6);
  const hit=(href,name,meta)=>`<a class="search-hit" href="${esc(href)}"><span class="listname">${esc(name)}</span><span class="listmeta">${esc(meta)}</span></a>`;
  const group=(key,rows)=>rows.length?`<div class="search-group">${esc(t(key))}</div>${rows.join('')}`:'';
- const body=group('players',players.map(p=>hit('#player/'+encodeURIComponent(p.id),p.name,clubLine(p.club_id,p.id))))
+ const body=group('players',players.map(p=>hit('#player/'+encodeURIComponent(p.id),p.name,clubLine(listedClub(p).id,p.id))))
   +group('events',hits(db.events,5).map(e=>hit('#event/'+encodeURIComponent(e.id),e.name,[t('kind_'+eventKind(e)),e.season].filter(Boolean).join(' · '))))
   +group('clubs',hits(db.clubs,4).map(c=>hit('#club/'+encodeURIComponent(c.id),c.name,c.region||'')));
  return `<div class="searchresults" role="region" aria-label="${esc(t('results'))}">${body||`<p class="search-none">${esc(t('tableEmpty'))}</p>`}</div>`;
@@ -329,7 +329,8 @@ function followRow(kind,id,name,meta,day){
 const followDay=(day,event)=>day?datefmt(day[0])+digestWhere({event}):esc(t('followNoResults'));
 function followedPlayer({id,day}){
  const p=getPlayer(id),rank=(rankingIndex().byPlayer.get(id)||[])[0];
- return followRow('player',id,p.name,[clubById.has(p.club_id)?esc(getClub(p.club_id).name):'',rank?`<b>#${esc(rank.rank)}</b> ${esc(rank.category)} ${rankMove(rank)}`:'',followDay(day,day&&day[3])],day);
+ const club=listedClub(p).id;
+ return followRow('player',id,p.name,[clubById.has(club)?esc(getClub(club).name):'',rank?`<b>#${esc(rank.rank)}</b> ${esc(rank.category)} ${rankMove(rank)}`:'',followDay(day,day&&day[3])],day);
 }
 function followedClub({id,day}){
  return followRow('club',id,getClub(id).name,[followDay(day,day&&day[4]),day&&day[3]?`${esc(day[3])} ${esc(t('followDraws'))}`:''],day);
@@ -700,11 +701,11 @@ function playerPage(id){
  const seasonRows=[...bySeason.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([s,r])=>`<tr><td>${esc(s)}</td><td>${r.events.size}</td><td>${r.played}</td><td>${r.won}</td><td>${r.played-r.won}</td><td>${Math.round(r.won/r.played*100)}%</td></tr>`);
  const eventRows=[...byEvent.values()].sort((a,b)=>b.last.localeCompare(a.last)).map(r=>`<tr><td>${datefmt(r.last)}</td><td>${link('#event/'+encodeURIComponent(r.ev.id),r.ev.name)}<div class="smalltext">${esc(r.ev.season||'')}</div></td><td>${kindTag(r.ev)}</td><td>${r.played}</td><td><span class="score">${r.won}–${r.played-r.won}</span></td></tr>`);
  const page=paginate(ms);
- // The header's club is the label read from a ranking list. Its date is that list's, so the chip
- // names the list and a line under it says what the label is; an athlete without a club gets neither.
- const clubDated=!!(p.club_id&&p.club_as_of);
+ // The header's club is read from a ranking list (see listedClub). The date is that list's, so the
+ // chip names the list and a line under it says what the label is; an athlete without a club gets neither.
+ const label=listedClub(p),clubDated=!!(label.id&&label.date);
  const scopes=['all','individual','team'].map(k=>`<button type="button" id="scope-${k}" class="seg-btn ${state.profileKind===k?'active':''}" aria-pressed="${state.profileKind===k}">${esc(t('scope_'+k))} · ${scopeCount(k)}</button>`).join('');
- return `<main class="container main">${crumb([['home',t('home')],['players',t('players')],['player/'+id,p.name]])}<div class="detailhead"><div class="detailhead-top"><div class="profile-head"><div class="avatar big">${esc(initials(p.name))}</div><div class="detail-title-area"><span class="kicker">${esc(regNo(id)||t('players'))}</span><h1 class="title-detail">${esc(p.name)}</h1><div class="detail-chips"><span>♧ ${esc(getClub(p.club_id).name)}${clubDated?' · '+esc(t('clubFromList')).replace('{date}',datefmt(p.club_as_of)):''}</span>${latest?`<span>${esc(t('rank'))}: ${seniorFirst(ranks.filter(r=>r.date===latest.date)).map(r=>`#${esc(r.rank)} ${esc(r.category)}`).join(' · ')}${latest.points!=null?' · '+esc(fmtPoints(latest.points))+' '+esc(t('points')):''} · ${datefmt(latest.date)}</span>`:''}</div>${clubDated?`<p class="chip-note">${esc(t('clubLabelNote'))}</p>`:''}${mergedNote(id)}</div></div><div class="head-actions">${followButton('player',id)}<a class="ghost-btn small" href="${esc(h2hHref(id,''))}">${esc(t('compare'))} →</a></div></div></div>${rankingSection(ranks)}${journeyPanel(id,allMs,ranks)}${statusBox(done.length?'statsNotComplete':'noPlayerMatches')}<div class="seg seg-wide" role="group" aria-label="${esc(t('type'))}">${scopes}</div><div class="results-grid"><div class="metric"><span>${esc(t('wins'))}</span><strong>${done.length?wins:'—'}</strong></div><div class="metric"><span>${esc(t('losses'))}</span><strong>${done.length?losses:'—'}</strong></div><div class="metric"><span>${esc(t('winRate'))}</span><strong>${rate===null?'—':rate+'%'}</strong></div></div>${done.length?playerInsights(done,id):''}${done.length?`<div class="profile-grid"><section><div class="section-header"><h3>${esc(t('bySeason'))}</h3></div>${dataTable(['season','events','played','wins','losses','winRate'],seasonRows)}</section><section><div class="section-header"><h3>${esc(t('eventsPlayed'))} · ${byEvent.size}</h3></div>${dataTable(['date','events','type','played','record'],eventRows)}</section></div>`:''}<div class="section-header"><h3>${esc(t('playerHistory'))}</h3></div>${dataTable(['date','opponent','score','events','source'],page.rows.map(m=>matchRow(m,id)),'noPlayerMatches')}${page.controls}<div class="section-header"><h3>${esc(t('doubles'))}</h3></div>${doublesTable((db.doubles||[]).filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id)))}<p class="source-note" style="margin-top:22px">${esc(t('statsNotComplete'))}</p></main>`;
+ return `<main class="container main">${crumb([['home',t('home')],['players',t('players')],['player/'+id,p.name]])}<div class="detailhead"><div class="detailhead-top"><div class="profile-head"><div class="avatar big">${esc(initials(p.name))}</div><div class="detail-title-area"><span class="kicker">${esc(regNo(id)||t('players'))}</span><h1 class="title-detail">${esc(p.name)}</h1><div class="detail-chips"><span>♧ ${esc(getClub(label.id).name)}${clubDated?' · '+esc(t('clubFromList')).replace('{date}',datefmt(label.date)):''}</span>${latest?`<span>${esc(t('rank'))}: ${seniorFirst(ranks.filter(r=>r.date===latest.date)).map(r=>`#${esc(r.rank)} ${esc(r.category)}`).join(' · ')}${latest.points!=null?' · '+esc(fmtPoints(latest.points))+' '+esc(t('points')):''} · ${datefmt(latest.date)}</span>`:''}</div>${clubDated?`<p class="chip-note">${esc(t('clubLabelNote'))}</p>`:''}${mergedNote(id)}</div></div><div class="head-actions">${followButton('player',id)}<a class="ghost-btn small" href="${esc(h2hHref(id,''))}">${esc(t('compare'))} →</a></div></div></div>${rankingSection(ranks)}${journeyPanel(id,allMs,ranks)}${statusBox(done.length?'statsNotComplete':'noPlayerMatches')}<div class="seg seg-wide" role="group" aria-label="${esc(t('type'))}">${scopes}</div><div class="results-grid"><div class="metric"><span>${esc(t('wins'))}</span><strong>${done.length?wins:'—'}</strong></div><div class="metric"><span>${esc(t('losses'))}</span><strong>${done.length?losses:'—'}</strong></div><div class="metric"><span>${esc(t('winRate'))}</span><strong>${rate===null?'—':rate+'%'}</strong></div></div>${done.length?playerInsights(done,id):''}${done.length?`<div class="profile-grid"><section><div class="section-header"><h3>${esc(t('bySeason'))}</h3></div>${dataTable(['season','events','played','wins','losses','winRate'],seasonRows)}</section><section><div class="section-header"><h3>${esc(t('eventsPlayed'))} · ${byEvent.size}</h3></div>${dataTable(['date','events','type','played','record'],eventRows)}</section></div>`:''}<div class="section-header"><h3>${esc(t('playerHistory'))}</h3></div>${dataTable(['date','opponent','score','events','source'],page.rows.map(m=>matchRow(m,id)),'noPlayerMatches')}${page.controls}<div class="section-header"><h3>${esc(t('doubles'))}</h3></div>${doublesTable((db.doubles||[]).filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id)))}<p class="source-note" style="margin-top:22px">${esc(t('statsNotComplete'))}</p></main>`;
 }
 // Club overview for one season (or all): the source's league positions, who played
 // team matches for the club, and its fixtures seen from the club's side.
@@ -736,12 +737,12 @@ function clubPage(id){
  const page=paginate(fs);
  const fixtureRows=page.rows.map(f=>{const home=f.home_club_id===id,mine=home?f.home_score:f.away_score,theirs=home?f.away_score:f.home_score,other=home?f.away_club_id:f.home_club_id,played=f.status==='completed';
   return `<tr><td>${datefmt(f.date)}</td><td>${link('#club/'+encodeURIComponent(other),getClub(other).name)}</td><td><span class="score ${played&&mine!==theirs?(beat(f)?'win':'loss'):''}">${played?(beat(f)?'✓ ':mine===theirs?'':'✕ '):''}${mine??'—'}–${theirs??'—'}</span>${played?'':`<div class="smalltext">${esc(t(f.status))}</div>`}</td><td>${link('#event/'+encodeURIComponent(f.event_id),getEvent(f.event_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`;});
- // Listed athletes: everyone whose club label is this club, in the order of the latest official
- // ranking. The label is read from a ranking list and is the same whatever season is chosen above,
+ // Listed athletes: everyone whose club label (see listedClub) is this club, in the order of the latest
+ // official ranking. The label is read from a ranking list and is the same whatever season is chosen above,
  // so the heading and its note say it is neither a roster of that season nor a membership record.
  // The note names the team-players section only when the page draws it for the season chosen.
  const index=rankingIndex(),latestRow=p=>(index.byPlayer.get(p.id)||[])[0];
- const roster=db.players.filter(p=>p.club_id===id).sort((a,b)=>{const x=latestRow(a),y=latestRow(b);return (x?0:1)-(y?0:1)||(x&&y?byCategory(x.category,y.category)||x.rank-y.rank:0)||a.name.localeCompare(b.name,'el');});
+ const roster=db.players.filter(p=>listedClub(p).id===id).sort((a,b)=>{const x=latestRow(a),y=latestRow(b);return (x?0:1)-(y?0:1)||(x&&y?byCategory(x.category,y.category)||x.rank-y.rank:0)||a.name.localeCompare(b.name,'el');});
  const seasonFilter=clubSeasons.length?`<div class="filters"><label for="club-season">${esc(t('season'))}</label><select id="club-season" class="control"><option value="all" ${season==='all'?'selected':''}>${esc(t('allSeasons'))}</option>${clubSeasons.map(v=>`<option value="${esc(v)}" ${v===season?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`:'';
  return `<main class="container main">${crumb([['home',t('home')],['clubs',t('clubs')],['club/'+id,c.name]])}<div class="detailhead"><div class="detailhead-top"><div><span class="kicker">${esc(t('clubs'))}</span><h1 class="title-detail">${esc(c.name)}</h1><p>${esc(c.region||'')}</p>${c.aliases?`<div class="proof">${esc(t('alsoWritten'))}: ${esc(c.aliases.split('|').join(' · '))}</div>`:''}</div><div class="head-actions">${followButton('club',id)}</div></div></div>${statusBox()}${seasonFilter}<h3>${esc(t('fixtureStats'))}</h3><div class="results-grid"><div class="metric"><span>${esc(t('wins'))}</span><strong>${wins}</strong></div><div class="metric"><span>${esc(t('losses'))}</span><strong>${done.length-wins-draws}</strong></div><div class="metric"><span>${esc(t('draws'))}</span><strong>${draws}</strong></div></div>${competitionRows.length?`<div class="section-header"><h3>${esc(t('scope_team'))} · ${competitionRows.length}</h3></div>${clubTable(['events','rank',['wins',1],['losses',1],['disq',1],'points','inArchive'],competitionRows)}<p class="source-note">${esc(t('clubNote'))}</p>`:''}${playerRows.length?`<div class="section-header"><h3>${esc(t('teamPlayers'))} · ${playerRows.length}</h3></div>${clubTable(['name',['events',1],'played','record',['winRate',1]],playerRows)}<p class="source-note">${esc(t('teamPlayersNote'))}</p>`:''}<div class="section-header"><h3>${esc(t('clubFixtures'))} · ${fs.length}</h3></div>${dataTable(['date','opponent','score','events','source'],fixtureRows,'noFixtures')}${page.controls}<div class="section-header"><h3>${esc(t('listedAthletes'))} · ${roster.length}</h3></div>${roster.length?`<p class="source-note listed-note">${esc(t('listedAthletesNote'))}${clubSeasons.length?' '+esc(playerRows.length?t('listedAthletesSeason').replace('{section}',t('teamPlayers')):t('listedAthletesSeasonOnly')):''}</p><div class="white-panel">${roster.map(p=>{const r=latestRow(p);return `<div class="listrow"><div class="listmain"><div class="round-icon">${esc(p.name.charAt(0))}</div><div><div class="listname">${esc(p.name)}</div>${r?`<div class="listmeta">#${esc(r.rank)} ${esc(r.category)}${r.points!=null?' · '+esc(fmtPoints(r.points))+' '+esc(t('points')):''}</div>`:''}</div></div>${link('#player/'+encodeURIComponent(p.id),t('view')+' →')}</div>`;}).join('')}</div>`:empty('noPlayers')}</main>`;
 }
@@ -761,12 +762,12 @@ function rankingHit(r){const q=state.query.trim();if(!q)return true;return searc
 // One side of the comparison: the chosen athlete, or a search whose results are links.
 function h2hSide(slot,id,other){
  const href=pick=>slot===1?h2hHref(pick,other):h2hHref(other,pick);
- if(id){const p=getPlayer(id);return `<div class="h2h-side"><div class="h2h-picked"><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div><div class="player-row-main">${link('#player/'+encodeURIComponent(id),p.name,'listname')}<div class="listmeta">${esc(clubLine(p.club_id,id))}</div></div><a class="ghost-btn small" href="${esc(href(''))}">${esc(t('change'))}</a></div></div>`;}
+ if(id){const p=getPlayer(id);return `<div class="h2h-side"><div class="h2h-picked"><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div><div class="player-row-main">${link('#player/'+encodeURIComponent(id),p.name,'listname')}<div class="listmeta">${esc(clubLine(listedClub(p).id,id))}</div></div><a class="ghost-btn small" href="${esc(href(''))}">${esc(t('change'))}</a></div></div>`;}
  const key='h2hQuery'+slot,q=state[key].trim(),label=t(slot===1?'playerOne':'playerTwo');
  // A number alone is also tried as a registration number. Athletes with more matches come first.
  const byReg=/^\d+$/.test(q)?playerById.get(keptId('players','httf-'+q)):null;
  const hits=q?[...(byReg?[byReg]:[]),...db.players.filter(p=>p!==byReg&&searchHit(p,q)).sort((a,b)=>playerTotals(b.id).played-playerTotals(a.id).played||a.name.localeCompare(b.name,'el'))].filter(p=>p.id!==other).slice(0,8):[];
- const results=q?`<div class="h2h-results" role="region" aria-label="${esc(t('results'))}">${hits.length?hits.map(p=>`<a class="search-hit" href="${esc(href(p.id))}"><span class="listname">${esc(p.name)}</span><span class="listmeta">${esc(clubLine(p.club_id,p.id))}</span></a>`).join(''):`<p class="search-none">${esc(t('tableEmpty'))}</p>`}</div>`:'';
+ const results=q?`<div class="h2h-results" role="region" aria-label="${esc(t('results'))}">${hits.length?hits.map(p=>`<a class="search-hit" href="${esc(href(p.id))}"><span class="listname">${esc(p.name)}</span><span class="listmeta">${esc(clubLine(listedClub(p).id,p.id))}</span></a>`).join(''):`<p class="search-none">${esc(t('tableEmpty'))}</p>`}</div>`:'';
  return `<div class="h2h-side"><label class="sr-only" for="h2h-search${slot}">${esc(label)}</label><input class="control" type="search" id="h2h-search${slot}" autocomplete="off" placeholder="${esc(label)}: ${esc(t('nameOrReg'))}" value="${esc(state[key])}">${results}</div>`;
 }
 // With one athlete chosen, their most-played opponents are one click away.
@@ -1036,6 +1037,19 @@ function rankingIndex(){
  for(const [id,list] of byPlayer)byPlayer.set(id,seniorFirst(list));
  return rankIndexCache={latestDate,byPlayer,cats:sortCategories(latestDate.keys())};
 }
+// The club an athlete is shown with, and the date of the ranking list that names it. The label kept
+// with the athlete (club_id, club_as_of) was read from a list once and does not follow later lists,
+// so it gives way to the athlete's rows on each category's newest list when those name one club the
+// archive knows: the rule of the journey panel's "newest ranking list" line. Club and date always
+// come from the same place. Where the newest lists name no known club, or more than one, the kept
+// label stands with its own date. An athlete the archive holds without a club is given none here.
+// It reads only the lists the page already holds, so it never causes a request.
+function listedClub(p){
+ const kept={id:p.club_id||'',date:p.club_as_of||''};
+ if(!kept.id)return kept;
+ const rows=(rankingIndex().byPlayer.get(p.id)||[]).filter(r=>clubById.has(r.club_id));
+ return new Set(rows.map(r=>r.club_id)).size===1?{id:rows[0].club_id,date:rows.reduce((d,r)=>r.date>d?r.date:d,'')}:kept;
+}
 function sectionSwitch(active){return `<div class="seg" role="navigation">${['events','players'].map(k=>`<a class="seg-btn ${active===k?'active':''}" href="#${k}" ${active===k?'aria-current="page"':''}>${esc(t(k))}</a>`).join('')}</div>`;}
 function eventRow(e){
  const n=completedByEvent.get(e.id)||0,k=eventKind(e);
@@ -1141,7 +1155,7 @@ function playersPage(){
  const sorts=['rank','played','name'].map(s=>`<option value="${s}" ${s===sort?'selected':''}>${esc(t('sort_'+s))}</option>`).join('');
  // A past list shows the club its own rows carry: what the source showed when the list was
  // collected, which is not the club of the list's date. The note above the rows says so.
- const row=p=>{const tot=totals.get(p.id),held=idx.byPlayer.get(p.id)||[],r=rankIn(p),club=past&&r&&r.club_id?r.club_id:p.club_id;
+ const row=p=>{const tot=totals.get(p.id),held=idx.byPlayer.get(p.id)||[],r=rankIn(p),club=past&&r&&r.club_id?r.club_id:listedClub(p).id;
   return `<a class="player-row" href="#player/${encodeURIComponent(p.id)}"><div class="rank-num">${r?r.rank+rankMove(r):'<span class="smalltext">—</span>'}</div><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div><div class="player-row-main"><div class="listname">${esc(p.name)}</div><div class="listmeta">${esc(clubLine(club,p.id))}</div></div><div class="points">${r?`<b>${r.points==null?'—':esc(fmtPoints(r.points))}</b><span class="smalltext">${esc(r.category)}${cat==='all'&&held.length>1?` +${held.length-1}`:''} · ${datefmt(r.date)}</span>`:`<span class="smalltext">${esc(t('unranked'))}</span>`}</div>${winLoss(tot.played,tot.won)}</a>`;};
  rosterView={rows,row};
  const list=rows.slice(0,count).map(row).join('');
@@ -1281,7 +1295,7 @@ function curveSearch(ids,list){
  const q=state.h2hQuery1.trim(),label=t('curveAdd'),ranked=rankingIndex().byPlayer;
  const byReg=/^\d+$/.test(q)?playerById.get(keptId('players','httf-'+q)):null;
  const hits=q?[...(byReg?[byReg]:[]),...db.players.filter(p=>p!==byReg&&searchHit(p,q)).sort((a,b)=>(ranked.has(a.id)?0:1)-(ranked.has(b.id)?0:1)||playerTotals(b.id).played-playerTotals(a.id).played||a.name.localeCompare(b.name,'el'))].filter(p=>!ids.includes(p.id)).slice(0,8):[];
- const where=p=>{const r=(ranked.get(p.id)||[])[0];return [clubLine(p.club_id,p.id),r?`#${r.rank} ${r.category}`:''].filter(Boolean).join(' · ');};
+ const where=p=>{const r=(ranked.get(p.id)||[])[0];return [clubLine(listedClub(p).id,p.id),r?`#${r.rank} ${r.category}`:''].filter(Boolean).join(' · ');};
  const results=q?`<div class="h2h-results" role="region" aria-label="${esc(t('results'))}">${hits.length?hits.map(p=>`<a class="search-hit" href="${esc(curveHref([...ids,p.id],list))}"><span class="listname">${esc(p.name)}</span><span class="listmeta">${esc(where(p))}</span></a>`).join(''):`<p class="search-none">${esc(t('tableEmpty'))}</p>`}</div>`:'';
  return `<div class="h2h-side curve-add"><label class="sr-only" for="h2h-search1">${esc(label)}</label><input class="control" type="search" id="h2h-search1" autocomplete="off" placeholder="${esc(label)}: ${esc(t('nameOrReg'))}" value="${esc(state.h2hQuery1)}">${results}</div>`;
 }
