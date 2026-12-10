@@ -314,6 +314,28 @@ a.form-day:hover,a.form-day:focus-visible{border-color:var(--accent-line)}
 
 /* Tables */
 .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.ranking-table td:nth-child(n+4),.ranking-table th:nth-child(n+4){text-align:right;width:1%;white-space:nowrap}
+.ranking-table td:first-child,.ranking-table td:nth-child(2){width:1%;white-space:nowrap}
+.ranking-table .listmeta{font-size:12.5px}
+.ranking-table .rank-cat th{text-align:left;font-size:13px;color:var(--text);background:var(--surface-2);border-top:1px solid var(--line);padding:8px 16px}
+.ranking-table thead+tbody .rank-cat:first-child th{border-top:1px solid var(--line-soft)}
+.rank-note{margin:0 0 10px}
+/* On a phone each row stacks like the Athletes list: position over movement, name and club, points over wins and losses. */
+@media (max-width:700px){
+ .ranking-table .table-wrap{overflow-x:hidden}
+ .ranking-table thead{display:none}
+ .ranking-table table,.ranking-table tbody{display:block}
+ .ranking-table tr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:10px;row-gap:3px;padding:10px 14px;border-top:1px solid var(--line-soft)}
+ .ranking-table tbody tr:first-child{border-top:0}
+ .ranking-table td{display:block;padding:0;border:0;width:auto!important;background:none!important}
+ .ranking-table td:nth-child(1){grid-column:1;grid-row:1;align-self:end}
+ .ranking-table td:nth-child(2){grid-column:1;grid-row:2;align-self:start;font-size:12px}
+ .ranking-table td:nth-child(3){grid-column:2;grid-row:1/3;align-self:center;white-space:normal}
+ .ranking-table td:nth-child(4){grid-column:3;grid-row:1;align-self:end}
+ .ranking-table td:nth-child(5){grid-column:3;grid-row:2;align-self:start}
+ .ranking-table tr.rank-cat{display:block;padding:0}
+ .ranking-table .rank-cat th{display:block;padding:8px 14px}
+}
 table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
 thead{background:var(--surface-2)}
 th{font-size:12px;font-weight:700;text-align:left;color:var(--muted);padding:10px 16px;white-space:nowrap}

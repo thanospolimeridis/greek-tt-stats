@@ -170,11 +170,13 @@ check(render('home',sample,'en').html.includes(report)&&render('player/p1',sampl
 const aboutFixed=render('about',fixed,'en').html;
 check(aboutFixed.includes('Corrections and removal')&&aboutFixed.includes('3 reviewed identity corrections')&&aboutFixed.includes('Reports are public on GitHub'),'About explains corrections and counts the reviewed identity corrections');
 check(!aboutFixed.includes('identity-corrections.json')&&!render('about',sample,'en').html.includes('reviewed identity corrections'),'The corrections download is offered only where the file is published, and no count is shown without corrections');
+const rankTable=html=>html.split('<table>')[1]?.split('</table>')[0]||'';
 const rankings=render('rankings',sample,'en');
 check(rankings.html.includes('#15')&&!rankings.html.includes('#20'),'Latest snapshot default');
+check(!rankTable(rankings.html).includes('<th scope="col">Category</th>')&&rankTable(rankings.html).includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Men</th></tr>')&&!rankTable(rankings.html).includes('<td>Men</td>'),'All categories together are headed once per category, not named on every row');
+check(rankTable(rankings.html).includes('Γιώργος Παίκτης</a><div class="listmeta">Test Club</div>')&&rankTable(rankings.html).includes('<th scope="col">Won–lost</th>')&&/<b class="won">1<\/b><i>–<\/i><b class="lost">0<\/b>/.test(rankTable(rankings.html)),'A ranking row shows the club under the name and the archive wins and losses');
 rankings.change('ranking-date','2026-01-03');check(rankings.html.includes('#20')&&!rankings.html.includes('#15'),'Historical snapshot selection');
 // The Rankings page names the date of its lists once, in the date picker, and its rows carry neither a date nor a source link.
-const rankTable=html=>html.split('<table>')[1]?.split('</table>')[0]||'';
 const rankNewest=render('rankings',sample,'en');
 check(rankNewest.html.includes('<label for="ranking-date">Ranking date</label>')&&rankNewest.html.includes('<option value="latest">3 Feb 2026</option>')&&!rankNewest.html.includes('Latest per category'),'The ranking date picker names the date of the newest lists');
 check(!rankNewest.html.includes('value="2026-02-03"')&&rankNewest.html.includes('<option value="2026-01-03" >3 Jan 2026</option>'),'The newest ranking date is offered once, and every earlier date after it');
@@ -189,11 +191,11 @@ check(render('rankings',sample).html.includes('<label for="ranking-date">Ημε�
  uneven.rankings=[...uneven.rankings,{id:'rw',player_id:'w1',category:'Women',date:'2026-01-03',rank:7,points:60,source_url:'https://app.ttscore.io/test'}];
  const mixedRanks=render('rankings',uneven,'en'),mixedTable=rankTable(mixedRanks.html);
  check(mixedRanks.html.includes('<option value="latest">Latest per category</option>')&&mixedRanks.html.includes('value="2026-02-03"')&&mixedRanks.html.includes('value="2026-01-03"'),'Where the newest lists differ in date the picker says latest per category and offers every date');
- check(mixedTable.includes('<th scope="col">Date</th>')&&mixedTable.includes('#15')&&mixedTable.includes('<td>3 Feb 2026</td>')&&mixedTable.includes('#7')&&mixedTable.includes('<td>3 Jan 2026</td>')&&!mixedTable.includes('app.ttscore.io'),'Where the newest lists differ in date each row says which date its list has');
+ check(!mixedTable.includes('<th scope="col">Date</th>')&&mixedTable.includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Men · 3 Feb 2026</th></tr>')&&mixedTable.includes('#15')&&mixedTable.includes('<tr class="rank-cat"><th scope="colgroup" colspan="5">Women · 3 Jan 2026</th></tr>')&&mixedTable.includes('#7')&&!mixedTable.includes('app.ttscore.io'),'Where the newest lists differ in date each category heading says which date its list has');
  mixedRanks.change('ranking-date','2026-01-03');
- check(rankTable(mixedRanks.html).includes('#20')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>'),'A chosen date needs no date in its rows even where the newest lists differ');
+ check(rankTable(mixedRanks.html).includes('#20')&&rankTable(mixedRanks.html).includes('#7')&&rankTable(mixedRanks.html).includes('colspan="5">Men</th>')&&!rankTable(mixedRanks.html).includes('Men · '),'A chosen date needs no date in its headings even where the newest lists differ');
  mixedRanks.change('ranking-category','Women');
- check(mixedRanks.html.includes('<option value="latest">3 Jan 2026</option>')&&!mixedRanks.html.includes('value="2026-01-03"')&&!mixedRanks.html.includes('value="2026-02-03"')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>'),'One category alone is named by the date of its own newest list');
+ check(mixedRanks.html.includes('<option value="latest">3 Jan 2026</option>')&&!mixedRanks.html.includes('value="2026-01-03"')&&!mixedRanks.html.includes('value="2026-02-03"')&&rankTable(mixedRanks.html).includes('#7')&&!rankTable(mixedRanks.html).includes('<th scope="col">Date</th>')&&!rankTable(mixedRanks.html).includes('rank-cat'),'One category alone is named by the date of its own newest list, with no heading over its rows');
 }
 const search=render('players',sample);
 for(const query of ['γιωργος','giorgos','George']){search.search(query);check(search.html.includes('Γιώργος Παίκτης')&&!search.html.includes('Player Two'),'Greek/Latin/alias search: '+query)}
@@ -317,7 +319,11 @@ pastClubs.click('roster-latest');check(!pastClubs.html.includes('roster-note'),'
 pastClubs.click('roster-tab-0');check(!pastClubs.html.includes('roster-note'),'All athletes together are no past list');
 const pastClubsEl=render('players',history,'el');pastClubsEl.change('roster-year','2025');
 check(pastClubsEl.html.includes('<p class="source-note roster-note">Τα σωματεία σε παλαιότερη λίστα είναι αυτά που έδειχνε η πηγή όταν συλλέχθηκε η λίστα, μετά την ημερομηνία της: δεν λένε σε ποιο σωματείο ήταν ο αθλητής εκείνη την ημερομηνία. Σωματεία ανά περίοδο, από τα φύλλα αγώνα, δίνει το προφίλ κάθε αθλητή.</p>'),'The Greek past list says the same');
-check(!render('rankings',history,'en').html.includes('Old Club'),'The Rankings page shows no club beside a position');
+// The Rankings page follows the same club rule as Athletes: the newest list's label, or on a past list its own rows, with the note.
+const rankClubs=render('rankings',history,'en');
+check(!rankClubs.html.includes('Old Club')&&!rankClubs.html.includes('rank-note'),'The latest ranking list shows no past club and no note');
+rankClubs.change('ranking-date','2025-12-01');
+check(rankTable(rankClubs.html).includes('<div class="listmeta">Old Club</div>')&&rankClubs.html.includes('<p class="source-note rank-note">Clubs on a past list are the ones the source showed'),'A past ranking list shows the clubs its rows carry and says they are not those of its date');
 }
 // Movement since the category's previous list, on the Rankings table and the Athletes list.
 const moves=structuredClone(listed);
