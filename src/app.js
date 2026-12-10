@@ -78,6 +78,8 @@ Object.assign(dictionary.el,{feedback:"Σχόλια",fbTitle:"Πώς να γίν
 Object.assign(dictionary.en,{feedback:"Feedback",fbTitle:"How can the archive be better?",fbIntro:"Say what is missing, what does not work or what was hard to find. Every message is read.",fbTopic:"Topic",fbTopic_idea:"Idea or suggestion",fbTopic_broken:"Something does not work",fbTopic_unclear:"Something is unclear or hard to find",fbTopic_other:"Something else",fbMessage:"Your message",fbEmail:"Email for a reply",fbOptional:"optional",fbEmailNote:"Used only to reply to your message.",fbSend:"Send feedback",fbSending:"Sending…",fbCorrections:"For a wrong result or a removal request:",fbEmpty:"Write a message before sending.",fbBadEmail:"The email address does not look right. Correct it or leave the field empty.",fbFailed:"The message was not sent. Check your connection and try again; your text is still here.",fbThanks:"Thank you, your message was sent.",fbThanksText:"If you left an email address, the reply will come there.",fbAgain:"Send another",fbAbout:"Have an idea for the archive, or found something that does not work?",fbOpen:"Send feedback"});
 Object.assign(dictionary.el,{digestTitle:"Η τελευταία αγωνιστική εβδομάδα",digestMatch:"αγώνας απλού",digestMatches:"αγώνες απλού",digestEvent:"διοργάνωση",digestEvents:"διοργανώσεις",digestPlayers:"αθλητές",digestNote:"Οι επτά ημέρες έως τον νεότερο αγώνα απλού του αρχείου.",digestBest:"Νίκες απέναντι σε υψηλότερη θέση",digestBeat:"νίκησε το",digestBestNote:"Θέσεις στην επίσημη κατάταξη που ίσχυε την ημέρα του αγώνα. Οι δύο καλύτερες νίκες κάθε λίστας, με σειρά τη θέση του αντιπάλου· κανένας αθλητής και κανένας αντίπαλος δύο φορές.",digestClose:"Οι πιο αμφίρροπες αναμετρήσεις",digestCloseNote:"Αγώνες που κρίθηκαν στο τελευταίο σετ, με σειρά τους πόντους του σετ αυτού.",digestMost:"Περισσότερες νίκες",digestGames:"σετ",digestMostNote:"Με σειρά νίκες, ήττες, διαφορά σετ και διαφορά πόντων.",rankClimbers:"Μεγαλύτερη άνοδος στις 100 πρώτες θέσεις"});
 Object.assign(dictionary.en,{digestTitle:"Latest week of play",digestMatch:"singles match",digestMatches:"singles matches",digestEvent:"competition",digestEvents:"competitions",digestPlayers:"athletes",digestNote:"The seven days up to the newest singles match in the archive.",digestBest:"Wins over a higher-ranked opponent",digestBeat:"beat",digestBestNote:"Positions in the official ranking in force on the match day. The two best wins of each list, ordered by the opponent's position; no athlete and no opponent twice.",digestClose:"Closest matches",digestCloseNote:"Matches that went to the final game, ordered by the points that game ran to.",digestMost:"Most wins",digestGames:"games",digestMostNote:"Ordered by wins, losses, games difference and points difference.",rankClimbers:"Biggest climbers in the top 100"});
+Object.assign(dictionary.el,{formTitle:"Φόρμα",formLatest:"Πιο πρόσφατες αγωνιστικές ημέρες · νίκες–ήττες της καθεμιάς",formRecord:"Σύνολο σε αυτές τις ημέρες",formRunLatest:"Ημέρες στη σειρά χωρίς ήττα, έως τον τελευταίο αγώνα",formRunBest:"Περισσότερες ημέρες στη σειρά χωρίς ήττα στο αρχείο",formRunBestLatest:"Περισσότερες ημέρες στη σειρά χωρίς ήττα στο αρχείο, έως τον τελευταίο αγώνα",formDay:"ημέρα",formDays:"ημέρες",formWins:"νίκες",formNote:"Η πηγή δίνει την ημερομηνία κάθε αγώνα αλλά όχι την ώρα, γι' αυτό η φόρμα μετρά ολόκληρες αγωνιστικές ημέρες: μια ημέρα με ήττα διακόπτει τη σειρά, ό,τι κι αν κερδήθηκε εκείνη την ημέρα."});
+Object.assign(dictionary.en,{formTitle:"Form",formLatest:"Most recent match days · wins–losses on each",formRecord:"Record over these days",formRunLatest:"Match days in a row without a defeat, up to the latest match",formRunBest:"Most match days in a row without a defeat in the archive",formRunBestLatest:"Most match days in a row without a defeat in the archive, up to the latest match",formDay:"day",formDays:"days",formWins:"wins",formNote:"The source gives each match's date but not its time, so form is counted in whole match days: a day with a defeat ends a run, whatever else was won that day."});
 const state={phaseFilter:'all',lang:(()=>{try{return localStorage.getItem('tt_lang')==='en'?'en':'el'}catch{return 'el'}})(), query:'', season:'all',type:'all',rankCategory:'all',rankDate:'latest',page:0,h2hQuery1:'',h2hQuery2:'',detailTab:'matches',withResults:true,eventTab:'',eventPlayer:'',eventCategory:'all',profileKind:'all',clubSeason:'',rosterCat:'',rosterSort:'',rosterDate:'',chartRange:'all',chartCat:''};
 const t=k=>(dictionary[state.lang][k]||k);
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -328,6 +330,50 @@ function standingsTables(rows){
 function rosterPage(kind){const isPlayer=kind==='players';const data=isPlayer?db.players:db.clubs;const title=isPlayer?t('allPlayers'):t('allClubs');const page=paginate(data.filter(v=>searchHit(v,state.query)).sort((a,b)=>a.name.localeCompare(b.name,'el')));const list=page.rows;return `<main class="container main">${crumb([['home',t('home')],[kind,t(kind)]])}<div class="paneltop"><div><span class="kicker">${esc(t('archive'))}</span><h2>${esc(title)}</h2></div></div>${statusBox()}<div class="filters"><label class="sr-only" for="search-roster">${esc(t('search'))}</label><input class="control" type="search" id="search-roster" placeholder="${esc(t('search'))}" value="${esc(state.query)}"></div>${list.length?`<div class="cards">${list.map(v=>`<a href="#${isPlayer?'player':'club'}/${encodeURIComponent(v.id)}" class="${isPlayer?'person-card':'club-card'}"><div class="listmain"><div class="round-icon">${esc((v.name||'?').charAt(0))}</div><div><div class="listname">${esc(v.name)}</div><div class="listmeta">${isPlayer?esc(getClub(v.club_id).name):esc(v.region||'')}</div></div></div></a>`).join('')}</div>`:empty(isPlayer?'noPlayers':'noClubs')}${page.controls}</main>`;}
 // Profile breakdown of completed singles in the selected scope. Everything is a count of
 // imported matches; ranking positions come from the build's join with official snapshots.
+// Form on a profile is counted in whole match days. The source gives a match's date but not
+// its time, and neither its numbering nor the knockout draws (which play out every placing)
+// tell the order of one day's matches. So nothing here may depend on that order: a day is
+// its wins and its defeats, and a run is days in a row without a defeat.
+const FORM_DAYS=10,ISO_DAY=/^\d{4}-\d{2}-\d{2}$/;
+function matchDays(done,id){
+ const days=new Map();
+ for(const m of done){
+  if(!ISO_DAY.test(m.date||''))continue;
+  const day=days.get(m.date)||{date:m.date,won:0,lost:0,events:new Set()};
+  day[m.winner_id===id?'won':'lost']++;day.events.add(m.event_id);days.set(m.date,day);
+ }
+ return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+// The runs of days without a defeat, oldest first, and the one still standing at the newest day.
+function unbeatenRuns(days){
+ const runs=[];let run=null;
+ for(const day of days){
+  if(day.lost){run=null;continue;}
+  if(!run)runs.push(run={from:day.date,days:0,won:0});
+  run.days++;run.won+=day.won;run.to=day.date;
+ }
+ return {runs,latest:run};
+}
+function formPanel(done,id){
+ const days=matchDays(done,id);if(!days.length)return '';
+ const shown=days.slice(-FORM_DAYS).reverse(),{runs,latest}=unbeatenRuns(days);
+ const longer=(a,b)=>b.days-a.days||b.won-a.won||b.from.localeCompare(a.from),best=[...runs].sort(longer)[0];
+ const chip=day=>{
+  const css=`form-day${day.lost?'':' unbeaten'}`,body=`<span class="smallmuted">${datefmt(day.date)}</span><b>${day.won}–${day.lost}</b>`,only=day.events.size===1?[...day.events][0]:'';
+  return only?`<a class="${css}" href="#event/${encodeURIComponent(only)}" title="${esc(getEvent(only).name)}">${body}</a>`:`<span class="${css}">${body}</span>`;
+ };
+ const count=(n,one,many)=>`<b>${n}</b> ${esc(t(n===1?one:many))}`;
+ const row=(label,dates,value)=>`<div class="stat-row"><span>${esc(t(label))}${dates?`<span class="smallmuted form-span">${dates}</span>`:''}</span><span>${value}</span></div>`;
+ const run=(label,r)=>row(label,r.from===r.to?datefmt(r.from):`${datefmt(r.from)} – ${datefmt(r.to)}`,`${count(r.days,'formDay','formDays')} · <b>${r.won}</b> ${esc(t('formWins'))}`);
+ const won=shown.reduce((n,day)=>n+day.won,0),lost=shown.reduce((n,day)=>n+day.lost,0);
+ const rows=[row('formRecord','',`<b>${won}–${lost}</b> <span class="smallmuted">${Math.round(won/(won+lost)*100)}%</span>`)];
+ // A run is listed once it holds two wins: one win alone is no run. No run is a row left out,
+ // never a zero, and the panel keeps no count of defeats in a row.
+ const listed=r=>r&&r.won>1;
+ if(listed(latest))rows.push(run(latest===best?'formRunBestLatest':'formRunLatest',latest));
+ if(listed(best)&&best!==latest)rows.push(run('formRunBest',best));
+ return `<section class="white-panel form-panel"><h3>${esc(t('formTitle'))}</h3><div class="smallmuted">${esc(t('formLatest'))}</div><div class="form-days">${shown.map(chip).join('')}</div>${rows.join('')}<p class="source-note">${esc(t('formNote'))}</p></section>`;
+}
 function playerInsights(done,id){
  const lines=new Map(),opponents=new Map(),vs={oppHigher:[0,0],oppLower:[0,0],oppLevel:[0,0],oppNone:[0,0]},beaten=[];
  let deciders=[0,0],games=[0,0],ranked=false;
@@ -356,7 +402,7 @@ function playerInsights(done,id){
  }
  const top=[...opponents.values()].sort((a,b)=>b.played-a.played||b.won-a.won||getPlayer(a.id).name.localeCompare(getPlayer(b.id).name,'el')).slice(0,6);
  panels.push(`<section class="white-panel"><h3>${esc(t('topOpponents'))}</h3>${top.map(o=>row(link('#player/'+encodeURIComponent(o.id),getPlayer(o.id).name),record([o.won,o.played-o.won]))).join('')}<p class="source-note">${opponents.size} ${esc(t('opponentsShort'))}</p></section>`);
- return `<div class="section-header"><h3>${esc(t('insights'))}</h3></div><div class="insight-grid">${panels.join('')}</div>`;
+ return `<div class="section-header"><h3>${esc(t('insights'))}</h3></div><div class="insight-grid">${formPanel(done,id)}${panels.join('')}</div>`;
 }
 // Says which other source identities a corrected profile includes (see identity_corrections.py).
 function mergedNote(id){const ids=mergedInto('players',id);return ids.length?`<div class="proof">${esc(t('includesRecorded'))} ${esc(ids.map(v=>regNo(v)||t('noRegNo')).join(', '))}</div>`:'';}
