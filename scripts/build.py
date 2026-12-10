@@ -288,6 +288,174 @@ def weekly_digest(data, context=None, days=DIGEST_DAYS, limit=DIGEST_ROWS, per_l
             'most_wins': [{'player': player, 'won': row[0], 'lost': row[1], 'games': [row[2], row[3]]} for player, row in most[:limit]]}
 
 
+RECORDS_FORMAT = 'records-v1'
+RECORD_ROWS = 10  # a list of records aims at this many places
+RECORD_CAP = 20   # and never holds more rows: a tie that would pass it is left out whole
+RECORD_DAY = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')  # ISO_DAY of src/app.js, which knows ASCII digits only
+
+
+def match_days(done, ident):
+    """An athlete's match days, oldest first: matchDays of src/app.js, in Python.
+
+    `done` holds the athlete's completed singles. The source gives a match's date
+    but not its time, so a day is its wins and its defeats and nothing here depends
+    on the order within it. A result without a usable date cannot be placed on a
+    day and is left out. The two must stay alike: tests/form-days.json is read by
+    the tests of both.
+    """
+    days = {}
+    for m in done:
+        day = m.get('date')
+        if not isinstance(day, str) or not RECORD_DAY.fullmatch(day):
+            continue
+        row = days.setdefault(day, {'date': day, 'won': 0, 'lost': 0})
+        row['won' if m.get('winner_id') == ident else 'lost'] += 1
+    return [days[day] for day in sorted(days)]
+
+
+def unbeaten_runs(days):
+    """The runs of days without a defeat, oldest first: unbeatenRuns of src/app.js, in Python."""
+    runs, run = [], None
+    for day in days:
+        if day['lost']:
+            run = None
+            continue
+        if run is None:
+            run = {'from': day['date'], 'days': 0, 'won': 0}
+            runs.append(run)
+        run['days'] += 1
+        run['won'] += day['won']
+        run['to'] = day['date']
+    return runs
+
+
+def best_run(runs):
+    """The run a profile calls the longest in the archive (formPanel in src/app.js):
+    the most days, then the most wins, then the more recent. None until it holds two
+    wins: one win alone is no run."""
+    best = max(runs, key=lambda run: (run['days'], run['won'], run['from']), default=None)
+    return best if best and best['won'] > 1 else None
+
+
+def top_places(scored, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """Give places to the rows of one list of records: [(value, row)] -> [[place, *row]].
+
+    The larger value is the better, and rows of equal value share a place. A list
+    holds whole ties only: it takes the places up to `rows` and ends before a tie
+    that would carry it past `cap` rows, so nobody is left out by an order that
+    means nothing. Within a tie the rows keep the order they came in.
+    """
+    from itertools import groupby
+    listed, place = [], 1
+    for _, tied in groupby(sorted(scored, key=lambda item: item[0], reverse=True), key=lambda item: item[0]):
+        tied = [row for _, row in tied]
+        if place > rows or len(listed)+len(tied) > cap:
+            break
+        listed += [[place, *row] for row in tied]
+        place += len(tied)
+    return listed
+
+
+def record_tables(data, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """The lists of the records page: the best and the most among completed singles.
+
+    Every list is of athletes and of what they won. No opponent is carried and
+    nothing counts defeats: a list of wins must not double as a list of defeats.
+
+    wins       most singles wins in one season, the season being the competition's:
+               [place, player, season, wins]
+    runs       each athlete's longest run of match days without a defeat, exactly as
+               the profile's form panel gives it (match_days, unbeaten_runs and
+               best_run above): [place, player, days, wins, from, to]. A run can
+               span seasons, so it is listed for the whole archive only.
+    deciders   most wins in matches that went to the final game, by the profile's
+               rule (the two scores add up to best_of): [place, player, wins]
+    comebacks  most best-of-five matches won 3-2 after losing the first two games:
+               [place, player, wins]
+
+    `tables['']` covers the whole archive and `tables[season]` one season of it.
+    `seasons` names the seasons that have a list, newest first. Places and ties are
+    as top_places gives them; within a tie the order is by player id, then the newer
+    season, so the same data always gives the same lists. A row that does not fit
+    (not completed, no winner among its two players, a score or a game list that
+    does not tell the result) is left out of what it cannot tell, never guessed.
+    Returns None when no list has a row.
+    """
+    from collections import Counter, defaultdict
+    named = lambda ident: isinstance(ident, str) and bool(ident)
+    season_of = {e.get('id'): e.get('season') for e in data.get('events', []) if named(e.get('id')) and named(e.get('season'))}
+    played = defaultdict(list)
+    counts = {kind: defaultdict(Counter) for kind in ('wins', 'deciders', 'comebacks')}  # kind -> season or '' -> player
+    for m in data.get('matches', []):
+        first, second, winner = m.get('player1_id'), m.get('player2_id'), m.get('winner_id')
+        if m.get('status') != 'completed' or not named(first) or not named(second) or first == second or winner not in (first, second):
+            continue
+        played[first].append(m)
+        played[second].append(m)
+        event = m.get('event_id')
+        season = season_of.get(event) if named(event) else None
+        scopes = ('', season) if season else ('',)
+        if season:
+            counts['wins'][season][winner] += 1
+        # Scores and games are turned to the winner's side.
+        flip = winner == second
+        mine, theirs = (m.get('score2'), m.get('score1')) if flip else (m.get('score1'), m.get('score2'))
+        length = m.get('best_of') or 5
+        if type(mine) is not int or type(theirs) is not int or type(length) is not int or not mine > theirs >= 0 or mine+theirs != length:
+            continue
+        for scope in scopes:
+            counts['deciders'][scope][winner] += 1
+        games = m.get('games')
+        if length != 5 or not isinstance(games, list) or len(games) != 5:
+            continue
+        if not all(isinstance(g, (list, tuple)) and len(g) == 2 and all(type(v) is int for v in g) and g[0] != g[1] for g in games):
+            continue
+        won = [(g[1] > g[0]) if flip else (g[0] > g[1]) for g in games]
+        # A game list that does not tell the same result as the score is not used.
+        if [sum(won), 5-sum(won)] == [mine, theirs] and not won[0] and not won[1]:
+            for scope in scopes:
+                counts['comebacks'][scope][winner] += 1
+
+    def most(kind, scope):
+        return top_places([((n,), [player, n]) for player, n in sorted(counts[kind][scope].items())], rows, cap)
+
+    runs = []
+    for player in sorted(played):
+        run = best_run(unbeaten_runs(match_days(played[player], player)))
+        if run:
+            runs.append(((run['days'], run['won']), [player, run['days'], run['won'], run['from'], run['to']]))
+    by_season = {season: [((n,), [player, season, n]) for player, n in sorted(counts['wins'][season].items())]
+                 for season in sorted(counts['wins'], reverse=True)}
+    # One athlete's seasons stay newest first within a tie: the stable sort keeps the order built here.
+    everywhere = sorted((item for scored in by_season.values() for item in scored), key=lambda item: item[1][0])
+    whole = {'wins': top_places(everywhere, rows, cap), 'runs': top_places(runs, rows, cap),
+             'deciders': most('deciders', ''), 'comebacks': most('comebacks', '')}
+    tables = {'': {kind: listed for kind, listed in whole.items() if listed}}
+    for season, scored in by_season.items():
+        one = {'wins': top_places(scored, rows, cap), 'deciders': most('deciders', season), 'comebacks': most('comebacks', season)}
+        if any(one.values()):
+            tables[season] = {kind: listed for kind, listed in one.items() if listed}
+    seasons = [season for season in tables if season]
+    if not tables[''] and not seasons:
+        return None
+    return {'format': RECORDS_FORMAT, 'seasons': seasons, 'tables': tables}
+
+
+def write_records(records, dist):
+    """Write the records page's lists as one file for the hosted page: {route id: path}.
+
+    `#records` and each `#records/<season>` load the same file, so every route id is
+    given the one path. The file is shaped like a result file with no results, which
+    is what the page's loader takes, and named by its content like the others.
+    """
+    body = json.dumps({'matches': [], 'doubles': [], 'fixtures': [], 'records': records}, ensure_ascii=False, separators=(',', ':'))+'\n'
+    name = 'records-'+hashlib.sha256(body.encode()).hexdigest()[:24]+'.json'
+    folder = dist/'records'
+    folder.mkdir(exist_ok=True)
+    (folder/name).write_text(body, encoding='utf-8')
+    return {scope: 'records/'+name for scope in records['tables']}
+
+
 def partition_results(data, dist, context=None, squads=None):
     """Build static route files; shared rows are copied, never inferred or aggregated."""
     from collections import defaultdict
@@ -449,6 +617,10 @@ def build_site(root=ROOT):
     if digest:data['meta']['digest']=digest
     latest=latest_days(data)
     if latest['players'] or latest['clubs']:data['meta']['latest']=latest
+    # The records page's lists: inline in the portable page; the hosted page, which holds no matches,
+    # loads them on that route as one file, the same for every visitor (see write_records).
+    records=record_tables(data)
+    if records:data['records']=records
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),
                  **({'club_players':squads} if squads else {})})
@@ -464,6 +636,8 @@ def build_site(root=ROOT):
     if table:hosted['standings']=[]  # each league's file carries its own rows
     slim(hosted)
     hosted['meta']['partitions']=partition_results(data,dist,context,squads)
+    hosted.pop('records',None)
+    if records:hosted['meta']['partitions']['records']=write_records(records,dist)
     dates_by_category={}
     for row in data.get('rankings',[]):
         dates_by_category.setdefault(row['category'],set()).add(row['date'])

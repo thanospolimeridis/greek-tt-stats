@@ -1,0 +1,72 @@
+{
+  "about": "One set of singles for the day rules that exist twice: matchDays, unbeatenRuns and the longest run of formPanel in src/app.js, and match_days, unbeaten_runs and best_run in scripts/build.py. tests/test_build.py checks the Python against `expected`; tests/smoke.js renders each profile and checks its form panel against the same `expected`. Change the rules in both places or in neither.",
+  "event": "ttscore-777",
+  "season": "2025-26",
+  "columns": ["id", "date", "player1_id", "player2_id", "winner_id", "status"],
+  "matches": [
+    ["a1", "2026-01-10", "p1", "p2", "p1", "completed"],
+    ["a2", "2026-01-10", "p2", "p1", "p1", "completed"],
+    ["a3", "2026-01-17", "p1", "p2", "p1", "completed"],
+    ["a4", "2026-01-17", "p3", "p1", "p1", "completed"],
+    ["a5", "2026-01-24", "p1", "p3", "p3", "completed"],
+    ["a6", "2026-01-24", "p1", "p2", "p1", "completed"],
+    ["a7", "2026-01-31", "p2", "p1", "p1", "completed"],
+    ["a8", "2026-02-07", "p1", "p3", "p1", "completed"],
+    ["a9", "2026-02-14", "p1", "p2", "p2", "completed"],
+    ["a10", "2026-02-21", "p1", "p2", "p1", "completed"],
+    ["a11", "2026-02-21", "p1", "p2", "p1", "completed"],
+    ["a12", "2026-02-21", "p2", "p1", "p1", "completed"],
+    ["a13", "2026-02-28", "p1", "p3", "p1", "completed"],
+    ["undated", "", "p1", "p2", "p2", "completed"],
+    ["no day", "soon", "p1", "p2", "p2", "completed"],
+    ["walkover", "2026-03-01", "p1", "p2", "p2", "walkover"],
+    ["b1", "2026-03-01", "p4", "p5", "p4", "completed"],
+    ["b2", "2026-03-02", "p5", "p4", "p4", "completed"],
+    ["b3", "2026-03-03", "p4", "p5", "p4", "completed"],
+    ["b4", "2026-03-04", "p4", "p5", "p5", "completed"],
+    ["b5", "2026-03-05", "p4", "p5", "p4", "completed"],
+    ["b6", "2026-03-05", "p4", "p5", "p4", "completed"],
+    ["b7", "2026-03-06", "p5", "p4", "p4", "completed"],
+    ["b8", "2026-03-07", "p4", "p5", "p4", "completed"],
+    ["b9", "2026-03-08", "p5", "p4", "p5", "completed"],
+    ["b10", "2026-03-09", "p4", "p5", "p4", "completed"],
+    ["b11", "2026-03-09", "p4", "p5", "p4", "completed"],
+    ["b12", "2026-03-09", "p4", "p5", "p4", "completed"],
+    ["b13", "2026-03-09", "p5", "p4", "p4", "completed"],
+    ["b14", "2026-03-09", "p4", "p5", "p4", "completed"]
+  ],
+  "expected_columns": {"days": ["date", "won", "lost"], "runs": ["from", "to", "days", "won"], "best": ["from", "to", "days", "won"]},
+  "expected": {
+    "p1": {
+      "why": "A day with a win and a defeat ends a run. Of two runs of as many days and wins, the more recent is the longest.",
+      "days": [["2026-01-10", 2, 0], ["2026-01-17", 2, 0], ["2026-01-24", 1, 1], ["2026-01-31", 1, 0], ["2026-02-07", 1, 0], ["2026-02-14", 0, 1], ["2026-02-21", 3, 0], ["2026-02-28", 1, 0]],
+      "runs": [["2026-01-10", "2026-01-17", 2, 4], ["2026-01-31", "2026-02-07", 2, 2], ["2026-02-21", "2026-02-28", 2, 4]],
+      "best": ["2026-02-21", "2026-02-28", 2, 4]
+    },
+    "p2": {
+      "why": "One win alone is a match day but no run. Results without a usable date are on no day.",
+      "days": [["2026-01-10", 0, 2], ["2026-01-17", 0, 1], ["2026-01-24", 0, 1], ["2026-01-31", 0, 1], ["2026-02-14", 1, 0], ["2026-02-21", 0, 3]],
+      "runs": [["2026-02-14", "2026-02-14", 1, 1]],
+      "best": null
+    },
+    "p3": {
+      "why": "One win alone, between defeats.",
+      "days": [["2026-01-17", 0, 1], ["2026-01-24", 1, 0], ["2026-02-07", 0, 1], ["2026-02-28", 0, 1]],
+      "runs": [["2026-01-24", "2026-01-24", 1, 1]],
+      "best": null
+    },
+    "p4": {
+      "why": "The longest run is the one of most days, then of most wins: not the single day of five wins that still stands.",
+      "days": [["2026-03-01", 1, 0], ["2026-03-02", 1, 0], ["2026-03-03", 1, 0], ["2026-03-04", 0, 1], ["2026-03-05", 2, 0], ["2026-03-06", 1, 0], ["2026-03-07", 1, 0], ["2026-03-08", 0, 1], ["2026-03-09", 5, 0]],
+      "runs": [["2026-03-01", "2026-03-03", 3, 3], ["2026-03-05", "2026-03-07", 3, 4], ["2026-03-09", "2026-03-09", 1, 5]],
+      "best": ["2026-03-05", "2026-03-07", 3, 4]
+    },
+    "p5": {
+      "why": "Two single wins on separate days with a defeat between them are two runs of one win, and no run to list.",
+      "days": [["2026-03-01", 0, 1], ["2026-03-02", 0, 1], ["2026-03-03", 0, 1], ["2026-03-04", 1, 0], ["2026-03-05", 0, 2], ["2026-03-06", 0, 1], ["2026-03-07", 0, 1], ["2026-03-08", 1, 0], ["2026-03-09", 0, 5]],
+      "runs": [["2026-03-04", "2026-03-04", 1, 1], ["2026-03-08", "2026-03-08", 1, 1]],
+      "best": null
+    }
+  },
+  "expected_runs_list": [[1, "p4", 3, 4, "2026-03-05", "2026-03-07"], [2, "p1", 2, 4, "2026-02-21", "2026-02-28"]]
+}

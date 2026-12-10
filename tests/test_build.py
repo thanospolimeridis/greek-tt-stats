@@ -319,6 +319,179 @@ class DigestTests(unittest.TestCase):
                 'closest':[{'winner':'p2','loser':'p1','event':'e1','score':[3,2],'games':[[11,9],[9,11],[11,9],[9,11],[12,10]]}],
                 'most_wins':[{'player':'p2','won':3,'lost':1,'games':[6,2]}]})
 
+# The records page. Its day rules exist twice (src/app.js draws a profile's form with them), so the
+# fixture below is also rendered by tests/smoke.js: both must give what it expects.
+from build import best_run, match_days, record_tables, top_places, unbeaten_runs, write_records
+
+FORM_DAYS=json.loads((Path(__file__).resolve().parent/'form-days.json').read_text(encoding='utf-8'))
+
+def form_matches():
+    return [{**dict(zip(FORM_DAYS['columns'],row)),'event_id':FORM_DAYS['event']} for row in FORM_DAYS['matches']]
+
+FIVE=[[9,11],[9,11],[11,9],[11,9],[11,9]]  # won from 0-2 down by the first player
+SEASONS=[{'id':'e1','season':'2024-25'},{'id':'e2','season':'2025-26'},{'id':'loose'}]
+
+class RecordTests(unittest.TestCase):
+    def test_match_days_and_runs_are_those_of_the_fixture_the_page_is_tested_with(self):
+        matches=form_matches()
+        for player,expected in FORM_DAYS['expected'].items():
+            # A profile counts the athlete's completed singles (playerPage in src/app.js).
+            done=[m for m in matches if m['status']=='completed' and player in (m['player1_id'],m['player2_id'])]
+            days=match_days(done,player)
+            self.assertEqual([[d['date'],d['won'],d['lost']] for d in days],expected['days'],player)
+            runs=unbeaten_runs(days)
+            self.assertEqual([[r['from'],r['to'],r['days'],r['won']] for r in runs],expected['runs'],player)
+            best=best_run(runs)
+            self.assertEqual(best and [best['from'],best['to'],best['days'],best['won']],expected['best'],player)
+            self.assertEqual(match_days(done[::-1],player),days,player)
+        tables=record_tables({'matches':matches,'events':[{'id':FORM_DAYS['event'],'season':FORM_DAYS['season']}]})
+        self.assertEqual(tables['tables']['']['runs'],FORM_DAYS['expected_runs_list'])
+        # A run can span seasons, so no season lists runs of its own.
+        self.assertNotIn('runs',tables['tables'][FORM_DAYS['season']])
+
+    def test_a_day_is_read_as_the_page_reads_it(self):
+        # Digits other than 0-9 are no date to the page's ISO_DAY, so they are none here.
+        odd=[played('arabic','٢٠٢٦-٠١-١٠','p1','p2'),played('long','2026-01-10T10:00','p1','p2'),played('newline','2026-01-10\n','p1','p2'),played('number',20260110,'p1','p2')]
+        self.assertEqual(match_days(odd,'p1'),[])
+        self.assertEqual(match_days(odd+[played('ok','2026-01-10','p1','p2')],'p1'),[{'date':'2026-01-10','won':1,'lost':0}])
+        self.assertEqual(unbeaten_runs([]),[])
+        self.assertIsNone(best_run([]))
+
+    def test_wins_are_counted_in_the_season_of_the_competition(self):
+        matches=[played(f'a{i}','2024-11-01','p1','p2') for i in range(3)]+[played(f'b{i}','2025-11-01','p1','p2',event_id='e2') for i in range(2)]
+        matches+=[played(f'c{i}','2024-11-02','p2','p3') for i in range(2)]+[played('d','2025-11-02','p3','p1',event_id='e2')]
+        # A competition without a season, or one the archive does not know, gives its wins to no season.
+        matches+=[played(f'x{i}','2025-11-03','p4','p5',event_id='loose') for i in range(9)]+[played(f'y{i}','2025-11-03','p4','p5',event_id='gone') for i in range(9)]
+        tables=record_tables({'matches':matches,'events':SEASONS})
+        self.assertEqual(tables['format'],'records-v1')
+        self.assertEqual(tables['seasons'],['2025-26','2024-25'])
+        self.assertEqual(list(tables['tables']),['','2025-26','2024-25'])
+        # Level rows share a place; within it the order is by player, then the newer season.
+        self.assertEqual(tables['tables']['']['wins'],[[1,'p1','2024-25',3],[2,'p1','2025-26',2],[2,'p2','2024-25',2],[4,'p3','2025-26',1]])
+        self.assertEqual(tables['tables']['2024-25']['wins'],[[1,'p1','2024-25',3],[2,'p2','2024-25',2]])
+        self.assertEqual(tables['tables']['2025-26']['wins'],[[1,'p1','2025-26',2],[2,'p3','2025-26',1]])
+
+    def test_final_game_wins_follow_the_profile_rule(self):
+        matches=[played('five','2025-01-01','p1','p2',(3,2)),lost('five-away','2025-01-02','p2','p1',(2,3)),
+                 played('seven','2025-01-03','p1','p2',(4,3),best_of=7),played('default','2025-01-04','p1','p2',(3,2),best_of=None),
+                 played('short','2025-01-05','p3','p2',(3,1)),played('five-of-seven','2025-01-06','p3','p2',(4,1),best_of=7),
+                 played('no-score','2025-01-07','p3','p2',(None,None)),played('text','2025-01-08','p3','p2',('3','2')),
+                 played('upside-down','2025-01-09','p3','p2',(2,3)),played('odd-length','2025-01-10','p3','p2',(3,2),best_of='5')]
+        tables=record_tables({'matches':matches,'events':SEASONS})['tables']
+        self.assertEqual(tables['']['deciders'],[[1,'p1',4]])
+        self.assertEqual(tables['2024-25']['deciders'],[[1,'p1',4]])
+        self.assertNotIn('comebacks',tables[''])   # no game lists: nothing says who led
+
+    def test_comebacks_are_best_of_five_wins_from_two_games_down(self):
+        turned=[g[::-1] for g in FIVE]
+        matches=[played('home','2025-01-01','p1','p2',(3,2),FIVE),lost('away','2025-01-02','p2','p1',(2,3),turned),
+                 played('led','2025-01-03','p3','p2',(3,2),[[11,9],[9,11],[9,11],[11,9],[11,9]]),
+                 played('one-down','2025-01-04','p3','p2',(3,2),[[9,11],[11,9],[9,11],[11,9],[11,9]]),
+                 played('seven','2025-01-05','p3','p2',(4,3),[[9,11],[9,11],[11,9],[11,9],[11,9],[9,11],[11,9]],best_of=7),
+                 played('four-games','2025-01-06','p3','p2',(3,1),[[9,11],[11,9],[11,9],[11,9]]),
+                 played('other-result','2025-01-07','p3','p2',(3,2),[[9,11],[9,11],[9,11],[11,9],[11,9]]),
+                 played('drawn-game','2025-01-08','p3','p2',(3,2),[[9,11],[9,11],[11,11],[11,9],[11,9]]),
+                 played('text-games','2025-01-09','p3','p2',(3,2),'9:11 9:11 11:9 11:9 11:9'),
+                 played('half-game','2025-01-10','p3','p2',(3,2),[[9,11],[9,11],[11,9],[11,9],[11]]),
+                 # As the source typed it: the points are not believable, but who won each game agrees with the score.
+                 played('typed','2025-01-11','p4','p2',(3,2),[[88,90],[9,11],[11,9],[11,9],[11,9]])]
+        tables=record_tables({'matches':matches,'events':SEASONS})['tables']
+        self.assertEqual(tables['']['comebacks'],[[1,'p1',2],[2,'p4',1]])
+        self.assertEqual(tables['2024-25']['comebacks'],[[1,'p1',2],[2,'p4',1]])
+        self.assertEqual(tables['']['deciders'],[[1,'p3',7],[2,'p1',2],[3,'p4',1]])
+
+    def test_a_list_holds_whole_ties_only(self):
+        scored=lambda values:[((v,),[f'p{i}',v]) for i,v in enumerate(values)]
+        self.assertEqual(top_places(scored([4,5,4,3,3,3,2]),rows=3,cap=5),[[1,'p1',5],[2,'p0',4],[2,'p2',4]])
+        # The tie at the next place is taken whole while it fits, and left out whole when it does not.
+        self.assertEqual(top_places(scored([4,5,4,3,3,3,2]),rows=4,cap=6),[[1,'p1',5],[2,'p0',4],[2,'p2',4],[4,'p3',3],[4,'p4',3],[4,'p5',3]])
+        self.assertEqual(top_places(scored([4,5,4,3,3,3,2]),rows=4,cap=5),[[1,'p1',5],[2,'p0',4],[2,'p2',4]])
+        self.assertEqual(top_places(scored([2,2,2]),rows=10,cap=2),[])
+        self.assertEqual(top_places(scored([2,2]),rows=1,cap=2),[[1,'p0',2],[1,'p1',2]])
+        self.assertEqual(top_places([],rows=3,cap=5),[])
+        # Runs are level only when days and wins both are.
+        runs=[((3,4),['a']),((3,5),['b']),((4,4),['c']),((3,4),['d'])]
+        self.assertEqual(top_places(runs,rows=10,cap=20),[[1,'c'],[2,'b'],[3,'a'],[3,'d']])
+        # The lists of the page: twenty-five athletes level on one win are more than a list holds, so none is named.
+        crowd=[played(f'm{i}','2025-01-01',f'p{i:02d}',f'q{i:02d}') for i in range(25)]
+        self.assertIsNone(record_tables({'matches':crowd,'events':SEASONS}))
+        ahead=crowd+[played('extra','2025-01-02','p07','q07')]
+        self.assertEqual(record_tables({'matches':ahead,'events':SEASONS})['tables']['']['wins'],[[1,'p07','2024-25',2]])
+        self.assertEqual(len(record_tables({'matches':crowd[:20],'events':SEASONS})['tables']['']['wins']),20)
+
+    def test_a_season_with_nothing_to_list_has_no_page(self):
+        # The opening week of a season: more athletes level on one win than a list holds, and nothing else to count.
+        opening=[played(f'new{i}','2025-09-06',f'p{i:02d}',f'q{i:02d}',event_id='e2') for i in range(21)]
+        before=[played(f'old{i}',f'2025-01-0{1+i}','a','b') for i in range(3)]
+        records=record_tables({'matches':opening+before,'events':SEASONS})
+        self.assertEqual(records['seasons'],['2024-25'])
+        self.assertEqual(set(records['tables']),{'','2024-25'})
+        self.assertEqual(records['tables']['']['wins'],[[1,'a','2024-25',3]])
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(set(write_records(records,Path(folder))),{'','2024-25'})
+        # One more win ends the tie at the top, and the season has its page.
+        ahead=record_tables({'matches':opening+before+[played('new-again','2025-09-07','p05','q06',event_id='e2')],'events':SEASONS})
+        self.assertEqual(ahead['seasons'],['2025-26','2024-25'])
+        self.assertEqual(ahead['tables']['2025-26'],{'wins':[[1,'p05','2025-26',2]]})
+
+    def test_rows_that_do_not_fit_are_left_out_and_nothing_gives_nothing(self):
+        self.assertIsNone(record_tables({}))
+        self.assertIsNone(record_tables({'matches':[],'events':[]}))
+        good=played('ok','2025-01-01','p1','p2',(3,2),FIVE)
+        odd=[{},{'id':'bare','status':'completed','date':'2025-01-01'},{**good,'id':'walkover','status':'walkover'},{**good,'id':'self','player2_id':'p1'},
+             {**good,'id':'stranger','winner_id':'p9'},{**good,'id':'no-winner','winner_id':None},{**good,'id':'nameless','player2_id':''},
+             {**good,'id':'numbered','player1_id':7,'winner_id':7},{**good,'id':'listed','player2_id':['p2']}]
+        self.assertIsNone(record_tables({'matches':odd,'events':SEASONS}))
+        events=SEASONS+[{},{'id':7,'season':'2020-21'},{'id':'e9','season':2021},{'id':'e8','season':''}]
+        # A competition without a usable season gives its results to the whole archive and to no season.
+        for event in ('e9','e8',7,None,['e1']):
+            self.assertEqual(record_tables({'matches':[{**good,'event_id':event}],'events':events}),
+                             {'format':'records-v1','seasons':[],'tables':{'':{'deciders':[[1,'p1',1]],'comebacks':[[1,'p1',1]]}}},event)
+        # Two fit rows are counted whatever stands beside them.
+        tables=record_tables({'matches':odd+[good,{**good,'id':'again','date':'2025-01-02'}],'events':events})['tables']
+        self.assertEqual(tables[''],{'wins':[[1,'p1','2024-25',2]],'runs':[[1,'p1',2,2,'2025-01-01','2025-01-02']],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]]})
+        # A result without a usable date is a win of its season and is on no match day.
+        undated=record_tables({'matches':[{**good,'date':''},{**good,'id':'again','date':None}],'events':SEASONS})['tables']
+        self.assertEqual(undated[''],{'wins':[[1,'p1','2024-25',2]],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]]})
+
+    def test_the_order_of_the_input_changes_nothing(self):
+        matches=[played(f'm{i}',f'2025-01-{1+i%9:02d}',f'p{i%7}',f'p{(i+1+i%3)%7}',(3,2) if i%2 else (3,0),FIVE if i%4==1 else None,event_id=f'e{1+i%2}') for i in range(80)]
+        matches+=[played('run1','2025-02-01','z1','z2'),played('run2','2025-02-02','z1','z3'),played('run3','2025-02-01','z4','z2'),played('run4','2025-02-03','z4','z3')]
+        straight=json.dumps(record_tables({'matches':matches,'events':SEASONS}))
+        self.assertEqual(json.dumps(record_tables({'matches':matches[::-1],'events':SEASONS[::-1]})),straight)
+        self.assertEqual(set(json.loads(straight)['tables']['']),{'wins','runs','deciders','comebacks'})
+
+    def test_the_hosted_page_loads_the_lists_as_one_file_and_the_portable_page_carries_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            (root/'data'/'catalog.json').write_text(json.dumps({'matches':[],'doubles':[],'fixtures':[],'meta':{}}))
+            self.assertNotIn('records',read(build_site(root)))
+            self.assertNotIn('records',read((root/'dist'/'index.html').read_text())['meta']['partitions'])
+            catalog={'matches':form_matches(),'doubles':[],'fixtures':[],'players':[],'clubs':[],'events':[{'id':FORM_DAYS['event'],'season':FORM_DAYS['season']}],'meta':{}}
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable=read(build_site(root))
+            hosted=read((root/'dist'/'index.html').read_text())
+            expected=record_tables(catalog)
+            self.assertEqual(portable['records'],expected)
+            self.assertEqual(expected['tables']['']['runs'],FORM_DAYS['expected_runs_list'])
+            # The hosted page holds no matches and no lists: #records and each season's page load the one file.
+            self.assertNotIn('records',hosted)
+            paths=hosted['meta']['partitions']['records']
+            self.assertEqual(list(paths),['',FORM_DAYS['season']])
+            self.assertEqual(len(set(paths.values())),1)
+            self.assertRegex(paths[''],r'^records/records-[0-9a-f]{24}\.json$')
+            self.assertEqual(json.loads((root/'dist'/paths['']).read_text()),{'matches':[],'doubles':[],'fixtures':[],'records':expected})
+            # A rebuild from other results leaves one file, named by its content.
+            catalog['matches']=catalog['matches'][:13]
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            build_site(root)
+            again=read((root/'dist'/'index.html').read_text())['meta']['partitions']['records']
+            self.assertNotEqual(again[''],paths[''])
+            self.assertEqual([p.name for p in (root/'dist'/'records').glob('records-*.json')],[again[''].split('/')[1]])
+            self.assertEqual(write_records(expected,root/'dist'),paths)
+
 def position(player,category,date,rank):
     return {'id':f'r-{date}-{category}-{player}','player_id':player,'category':category,'date':date,'rank':rank,'points':1.0,'source_url':'https://app.ttscore.io/test'}
 

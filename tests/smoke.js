@@ -593,6 +593,122 @@ check(busyClub.html.includes('Team fixtures · 51')&&busyClub.html.includes('id=
 check(render('club/c1',clubData,'el').html.includes('Αθλητές σε ομαδικούς αγώνες'),'Greek club page labels');
 check(render('club/c3',clubData,'en').html.includes('Team competitions · 2')&&!render('club/c3',clubData,'en').html.includes('Players in team matches'),'Clubs without team match counts skip that section');
 async function hostedChecks(){
+ // The records page (#records, #records/<season>): the build makes the lists (record_tables in
+ // build.py) and the page lays them out. Everything about it is checked in this one block.
+ {
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const day=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+  const span=(from,to)=>from===to?day(from):`${day(from)} – ${day(to)}`;
+  const main=html=>html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const panel=(html,title)=>{const at=html.indexOf(`<section class="white-panel"><h3>${title}</h3>`);return at<0?'':html.slice(at,html.indexOf('</section>',at))};
+  const rows=part=>[...part.matchAll(/<li class="record-row"><span class="record-place">([^<]*)<\/span><div class="digest-main"><a class="listname" href="#player\/([^"]*)">([^<]*)<\/a>(?:<div class="listmeta">(.*?)<\/div>)?<\/div><div class="digest-value">(.*?)<\/div><\/li>/g)].map(m=>m.slice(1));
+  // The longest run as a profile's form panel gives it: [dates, days, wins], or null when it lists none.
+  const part=html=>'<span class="record-part">'+html+'</span>';
+  const longestRun=part=>{const m=part.match(/Most match days in a row without a defeat in the archive[^<]*<span class="smallmuted form-span">([^<]*)<\/span><\/span><span><b>(\d+)<\/b> days? · <b>(\d+)<\/b> wins<\/span>/);return m?[m[1],Number(m[2]),Number(m[3])]:null};
+  // The day rules exist twice: the profile's form panel here, and the build's port of it for the
+  // list of runs. tests/form-days.json holds one set of matches and what both must make of it;
+  // tests/test_build.py checks the port against the same file.
+  const formDays=JSON.parse(fs.readFileSync(path.join(root,'tests','form-days.json'),'utf8'));
+  const fixture=structuredClone(sample);
+  fixture.players.push({id:'p3',name:'Third Player'},{id:'p4',name:'Fourth Player'},{id:'p5',name:'Fifth "<b>" Player'});
+  fixture.matches=formDays.matches.map(row=>({...sample.matches[0],...Object.fromEntries(formDays.columns.map((key,i)=>[key,row[i]])),event_id:formDays.event}));
+  for(const [id,want] of Object.entries(formDays.expected)){
+   const part=formPart(render('player/'+id,fixture,'en').html),best=want.best;
+   check(chips(part).join('|')===want.days.slice(-10).reverse().map(([date,won,lost])=>`${day(date)} ${won}–${lost}${lost?'':' unbeaten'} link`).join('|'),`The match days of ${id} in the shared fixture are those the build's port gives`);
+   check(JSON.stringify(longestRun(part))===JSON.stringify(best&&[span(best[0],best[1]),best[2],best[3]]),`The longest run of ${id} in the shared fixture is the one the build's port gives`);
+  }
+  // The page itself, from lists as the build writes them: [place, player, ...].
+  const recorded=structuredClone(fixture);
+  recorded.records={format:'records-v1',seasons:['2025-26','S <1>/2'],tables:{
+   '':{wins:[[1,'p1','2025-26',1234],[2,'p2','S <1>/2',7],[2,'p4','2025-26',7],[2,'p4','S <1>/2',7],[5,'p5','2025-26',1]],
+       runs:[[1,'p4',3,4,'2026-03-05','2026-03-07'],[2,'p1',1,2,'2026-02-21','2026-02-21']],deciders:[[1,'p3',1]],comebacks:[[1,'p1',16],[1,'p3',16]]},
+   '2025-26':{wins:[[1,'p1','2025-26',1234],[2,'p4','2025-26',7]],comebacks:[[1,'p3',2]]},
+   'S <1>/2':{wins:[[1,'p2','S <1>/2',7],[1,'p4','S <1>/2',7]],runs:'none',deciders:[]}}};
+  const all=render('records',recorded,'en'),allMain=main(all.html);
+  check(all.context.document.title==='Records · Greek TT Archive'&&all.html.includes('<a href="#records" class="navlink active ">Records</a>')&&allMain.includes('<h2>Records</h2>')&&allMain.includes('says what is in the archive and no more'),'The records page is named in the title and the navigation, and says that it covers the archive only');
+  check(render('home',recorded,'en').html.includes('<a class="light-btn" href="#records">Records</a>')&&render('home',sample,'en').html.includes('<a class="light-btn" href="#records">Records</a>'),'The home page links to the records');
+  check(allMain.includes('<nav class="record-seasons" aria-label="Season"><a class="chip active" href="#records" aria-current="page">All seasons</a><a class="chip " href="#records/2025-26">2025-26</a><a class="chip " href="#records/S%20%3C1%3E%2F2">S &lt;1&gt;/2</a></nav>'),'Seasons are links, so each has an address; the one shown is marked, and a season\'s text is escaped');
+  const winsPart=panel(allMain,'Most singles wins in a season');
+  check(JSON.stringify(rows(winsPart))===JSON.stringify([
+   ['1','p1','Γιώργος Παίκτης','<a class="digest-event" href="#records/2025-26">2025-26</a>','<b>1,234</b> wins'],
+   ['2=','p4','Fourth Player','<a class="digest-event" href="#records/2025-26">2025-26</a>','<b>7</b> wins'],
+   ['2=','p4','Fourth Player','<a class="digest-event" href="#records/S%20%3C1%3E%2F2">S &lt;1&gt;/2</a>','<b>7</b> wins'],
+   ['2=','p2','Player Two','<a class="digest-event" href="#records/S%20%3C1%3E%2F2">S &lt;1&gt;/2</a>','<b>7</b> wins'],
+   ['5','p5','Fifth &quot;&lt;b&gt;&quot; Player','<a class="digest-event" href="#records/2025-26">2025-26</a>','<b>1</b> win']]),'Season wins name the athlete, link the season and count the wins; level rows share a place and go by name, and names are escaped');
+  check(JSON.stringify(rows(panel(allMain,'Most match days in a row without a defeat')))===JSON.stringify([['1','p4','Fourth Player',part('5 Mar 2026')+' – '+part('7 Mar 2026'),part('<b>3</b> days')+'<span class="record-sep"> · </span>'+part('<b>4</b> wins')],['2','p1','Γιώργος Παίκτης',part('21 Feb 2026'),part('<b>1</b> day')+'<span class="record-sep"> · </span>'+part('<b>2</b> wins')]]),'A run gives its days, its wins and its dates, as the profile does');
+  check(JSON.stringify(rows(panel(allMain,'Most wins in matches that went to the final game')))===JSON.stringify([['1','p3','Third Player',undefined,'<b>1</b> win']])&&JSON.stringify(rows(panel(allMain,'Most wins from 0–2 down')).map(r=>r[0]+r[1]+r[4]))==='["1=p1<b>16</b> wins","1=p3<b>16</b> wins"]','Final-game wins and wins from two games down are counts beside the athlete');
+  check(allMain.split('class="record-row"').length-1===10&&allMain.split('href="#player/').length-1===10&&allMain.split('<ol class="record-list" role="list">').length-1===4,'Every row of every list is on the page, and a row names one athlete and no opponent');
+  check(allMain.includes('Best-of-five matches won 3–2 after losing the first two games.')&&allMain.includes('Each athlete&#39;s longest run, as on their profile.')&&allMain.includes('Only the matches in the archive count.')&&allMain.includes('Athletes level on a record share its place (=).')&&!allMain.includes('A run of match days without a defeat can span seasons'),'Each list says what it counts');
+  const season=render('records/2025-26',recorded,'en'),seasonMain=main(season.html);
+  check(season.context.document.title==='2025-26 · Records · Greek TT Archive'&&seasonMain.includes('<a href="#records">Records</a><span>›</span><span>2025-26</span>')&&seasonMain.includes('<h2>Records · 2025-26</h2>')&&seasonMain.includes('<a class="chip active" href="#records/2025-26" aria-current="page">2025-26</a>')&&seasonMain.includes('<a class="chip " href="#records">All seasons</a>'),'A season has a page of its own, named in the title and the trail');
+  check(JSON.stringify(rows(panel(seasonMain,'Most singles wins in the season')))===JSON.stringify([['1','p1','Γιώργος Παίκτης',undefined,'<b>1,234</b> wins'],['2','p4','Fourth Player',undefined,'<b>7</b> wins']])&&rows(panel(seasonMain,'Most wins from 0–2 down')).length===1&&seasonMain.split('class="record-row"').length-1===3,'A season lists its own wins without repeating the season on each row');
+  check(!seasonMain.includes('Most match days in a row')&&seasonMain.includes('so the runs are listed only for the whole archive: <a class="text-link" href="#records">All seasons</a>'),'A season lists no runs and says where they are');
+  const oddSeason=main(render('records/S%20%3C1%3E%2F2',recorded,'en').html);
+  check(oddSeason.includes('<h2>Records · S &lt;1&gt;/2</h2>')&&rows(oddSeason).length===2&&oddSeason.split('<section class="white-panel">').length-1===1&&!oddSeason.includes('undefined'),'A list that is empty or not a list gets no panel');
+  const missing=render('records/1999-00',recorded,'en');
+  check(missing.html.includes('404')&&missing.context.document.title==='404 · Greek TT Archive'&&render('records/constructor',recorded,'en').html.includes('404'),'A season the archive does not know is not found');
+  const greek=render('records',recorded,'el'),greekMain=main(greek.html);
+  check(greek.context.document.title==='Ρεκόρ · Greek TT Archive'&&greek.html.includes('class="navlink active ">Ρεκόρ</a>')&&greekMain.includes('<h3>Περισσότερες νίκες απλού σε μία αγωνιστική περίοδο</h3>')&&greekMain.includes('<b>1.234</b> νίκες')&&greekMain.includes('<b>1</b> νίκη')&&greekMain.includes(part('<b>3</b> ημέρες')+'<span class="record-sep"> · </span>'+part('<b>4</b> νίκες'))&&greekMain.includes(part('<b>1</b> ημέρα')+'<span class="record-sep"> · </span>'+part('<b>2</b> νίκες'))&&greekMain.includes(part('5 Μαρ 2026')+' – '+part('7 Μαρ 2026'))&&greekMain.includes('>Όλες οι περίοδοι</a>')&&greekMain.includes('<h3>Περισσότερες νίκες από 0–2 σετ</h3>')&&greekMain.includes('μοιράζονται τη θέση (=)'),'Greek records page');
+  check(main(render('records/2025-26',recorded,'el').html).includes('<h3>Περισσότερες νίκες απλού στην περίοδο</h3>')&&main(render('records/2025-26',recorded,'el').html).includes('οι σειρές εμφανίζονται μόνο για ολόκληρο το αρχείο: <a class="text-link" href="#records">Όλες οι περίοδοι</a>'),'Greek season page');
+  for(const [label,records] of [['no lists',undefined],['lists of another format',{...recorded.records,format:'records-v0'}],['no tables',{format:'records-v1',seasons:['2025-26']}],['empty tables',{format:'records-v1',seasons:[],tables:{'':{}}}]]){
+   const bare=render('records',{...recorded,records},'en');
+   check(main(bare.html).includes('No record can be listed from the results imported so far.')&&!main(bare.html).includes('record-row')&&bare.html.includes('</main>')&&render('records/2025-26',{...recorded,records},'en').html.includes('404'),'A copy with '+label+' says so and lists nothing');
+  }
+  check(main(render('records',sample,'el').html).includes('Από τα αποτελέσματα που έχουν εισαχθεί δεν προκύπτει ακόμη κανένα ρεκόρ.'),'Greek empty records page');
+  // The hosted page holds no lists: the route loads one file, the same whoever asks and whichever season is shown.
+  const lean=structuredClone(recorded);delete lean.records;lean.matches=[];
+  const file='records/records-0123456789abcdef01234567.json',payload={matches:[],doubles:[],fixtures:[],records:recorded.records};
+  lean.meta={...lean.meta,partitions:{player:{},event:{},club:{},records:{'':file,'2025-26':file,'S <1>/2':file}}};
+  const asked=[],serve=async url=>{asked.push(url);return {ok:true,json:async()=>payload}};
+  const loading=render('records/2025-26',lean,'en',serve);
+  check(loading.html.includes('Loading results')&&loading.context.document.title==='2025-26 · Records · Greek TT Archive'&&!loading.html.includes('record-row'),'The hosted records page waits for its file, and knows its season before the file arrives');
+  await flush();
+  check(asked.join()===file&&main(loading.html)===seasonMain,'Once loaded, the hosted season page is the same as the portable one');
+  loading.context.location.hash='#records';loading.handlers.hashchange();
+  check(asked.length===1&&main(loading.html)===allMain,'Changing season asks for nothing more');
+  loading.context.location.hash='#home';loading.handlers.hashchange();loading.context.location.hash='#records/S%20%3C1%3E%2F2';loading.handlers.hashchange();
+  check(asked.length===1&&main(loading.html)===oddSeason,'Coming back to the records uses the file already loaded');
+  loading.context.location.hash='#records/1999-00';loading.handlers.hashchange();
+  check(asked.length===1&&loading.html.includes('404')&&loading.context.document.title==='404 · Greek TT Archive','An unknown season asks for no file');
+  const store={getItem:key=>key==='tt_lang'?'en':key==='tt_follow'?'{"players":["p1","p4"],"clubs":["c1"]}':null,setItem(){}};
+  const followerAsked=[],follower=render('records',lean,'en',async url=>{followerAsked.push(url);return {ok:true,json:async()=>payload}},{localStorage:store});await flush();
+  check(followerAsked.join()===file&&main(follower.html)===allMain,'What a visitor follows changes neither the request nor the page');
+  const failed=render('records',lean,'en',async()=>({ok:false}));await flush();
+  check(failed.html.includes('Results could not be loaded')&&!failed.html.includes('No record can be listed'),'A failed download of the lists is not shown as an archive without records');
+  const unlisted=structuredClone(lean);delete unlisted.meta.partitions.records;
+  check(main(render('records',unlisted,'en',()=>{throw new Error('nothing to ask for')}).html).includes('No record can be listed'),'A hosted copy without the file says there are no records and asks for nothing');
+  // The page as built, whatever this week's data are. These checks run in the unattended weekly
+  // refresh, so they ask no more of the data than the page does: a list may be missing or short,
+  // and an id the page does not know is passed over.
+  const builtPaths=(built.meta.partitions||{}).records,fromDist=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'dist',url),'utf8'))});
+  check(!('records' in built)&&builtPaths&&typeof builtPaths['']==='string'&&new Set(Object.values(builtPaths)).size===1&&/^records\/records-[0-9a-f]{24}\.json$/.test(builtPaths['']),'The hosted page as built holds no lists and names one file for every records route');
+  const builtFile=JSON.parse(fs.readFileSync(path.join(root,'dist',builtPaths['']),'utf8')),builtRecords=builtFile.records;
+  check(['matches','doubles','fixtures'].every(kind=>Array.isArray(builtFile[kind])&&!builtFile[kind].length)&&builtRecords.format==='records-v1'&&JSON.stringify(Object.keys(builtRecords.tables))===JSON.stringify(['',...builtRecords.seasons])&&JSON.stringify(Object.keys(builtPaths))===JSON.stringify(Object.keys(builtRecords.tables)),'The built file is shaped as the loader takes it, and the page\'s map names each season it holds');
+  const whole=v=>Number.isInteger(v)&&v>0,text=v=>typeof v==='string'&&v.length>0,isoDay=/^\d{4}-\d{2}-\d{2}$/;
+  const shapes={wins:r=>r.length===4&&text(r[2])&&whole(r[3]),runs:r=>r.length===6&&whole(r[2])&&whole(r[3])&&r[3]>1&&r[3]>=r[2]&&isoDay.test(r[4])&&isoDay.test(r[5])&&r[4]<=r[5],deciders:r=>r.length===3&&whole(r[2]),comebacks:r=>r.length===3&&whole(r[2])};
+  const value={wins:r=>[r[3]],runs:r=>[r[2],r[3]],deciders:r=>[r[2]],comebacks:r=>[r[2]]};
+  let builtRows=0;
+  for(const [scope,lists] of Object.entries(builtRecords.tables))for(const [kind,list] of Object.entries(lists)){
+   builtRows+=list.length;
+   const better=(a,b)=>value[kind](a).some((v,i)=>v!==value[kind](b)[i])&&value[kind](a).find((v,i)=>v!==value[kind](b)[i])>value[kind](b).find((v,i)=>v!==value[kind](a)[i]);
+   check(shapes[kind]&&(scope===''||kind!=='runs')&&list.length>0&&list.length<=20&&list.every(r=>Array.isArray(r)&&whole(r[0])&&text(r[1])&&shapes[kind](r)&&(kind!=='wins'||!scope||r[2]===scope)),`Built ${kind} of ${scope||'the whole archive'}: every row has the shape the page reads`);
+   check(list.every((r,i)=>r[0]===1+list.filter(o=>better(o,r)).length&&(!i||list[i-1][0]<=r[0])),`Built ${kind} of ${scope||'the whole archive'}: a place is one more than the rows that are better, and level rows share it`);
+  }
+  check(builtRows>0,'The built file lists at least one record');
+  const builtName=new Map(built.players.map(p=>[p.id,p.name])),shown=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  for(const scope of ['',...builtRecords.seasons.slice(0,1)]){
+   const view=render('records'+(scope?'/'+encodeURIComponent(scope):''),built,'en',fromDist);await flush();
+   const drawn=rows(main(view.html)),lists=builtRecords.tables[scope],expected=Object.entries(lists).flatMap(([kind,list])=>list.map(r=>[r[0],r[1],value[kind](r)]));
+   check(drawn.length===expected.length&&!/undefined|NaN/.test(main(view.html))&&main(view.html).split('<section class="white-panel">').length-1===Object.keys(lists).length,`The built records of ${scope||'the whole archive'} render one row for each the build chose`);
+   check(expected.every(([place,id,numbers])=>drawn.some(d=>parseInt(d[0],10)===place&&decodeURIComponent(d[1])===id&&(!builtName.has(id)||d[2]===shown(builtName.get(id)))&&JSON.stringify([...d[4].matchAll(/<b>([^<]*)<\/b>/g)].map(m=>Number(m[1].replace(/,/g,''))))===JSON.stringify(numbers))),`The built records of ${scope||'the whole archive'} show each row's place, athlete and count`);
+  }
+  // The runs the build lists are the ones the holders' own profiles show: the port and the page agree on the real data too.
+  const holders=((builtRecords.tables[''].runs)||[]).filter(r=>builtName.has(r[1])&&built.meta.partitions.player[r[1]]).slice(0,3);
+  for(const [,id,days,won,from,to] of holders){
+   const profile=render('player/'+encodeURIComponent(id),built,'en',fromDist);await flush();
+   check(JSON.stringify(longestRun(formPart(profile.html)))===JSON.stringify([span(from,to),days,won]),'The profile of '+id+' shows the run the records page lists for them');
+  }
+ }
  const hosted=structuredClone(sample);
  hosted.meta={...hosted.meta,verified_results:123,table_counts:{doubles:4},event_match_counts:{'ttscore-777':1},
   partitions:{player:{p1:'records/p1.json',p2:'records/p2.json'},event:{'ttscore-777':'records/e1.json'},club:{c1:'records/c1.json'}}};
