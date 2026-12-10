@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.11.0 — 2026-12-10
+
+- Follow athletes and clubs: a star on their pages and a strip of their latest results on the home page, kept in your browser only
+
 ## 1.10.0 — 2026-12-10
 
 - Show an athlete's form on the profile: the latest match days and the runs of days without a defeat
