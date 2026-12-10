@@ -66,6 +66,8 @@ Object.assign(dictionary.el,{topRanked:"Κορυφή της κατάταξης"}
 Object.assign(dictionary.en,{topRanked:"Top of the rankings"});
 Object.assign(dictionary.el,{inArchive:"Στο αρχείο",teamPlayers:"Αθλητές σε ομαδικούς αγώνες",clubNote:"Θέση, νίκες, ήττες, Disq και βαθμοί όπως τα δημοσιεύει το TTScore· οι ισόβαθμες ομάδες έχουν την ίδια θέση (=). «Στο αρχείο»: νίκες–ήττες στις συναντήσεις που έχουν εισαχθεί.",teamPlayersNote:"Ολοκληρωμένοι αγώνες απλού στις ομαδικές συναντήσεις του σωματείου που έχουν εισαχθεί."});
 Object.assign(dictionary.en,{inArchive:"In archive",teamPlayers:"Players in team matches",clubNote:"Position, wins, losses, Disq and points as TTScore publishes them; teams level on points share a position (=). \"In archive\": won–lost in the fixtures that have been imported.",teamPlayersNote:"Completed singles in the club's imported team fixtures."});
+Object.assign(dictionary.el,{pairsTitle:"Συμπαίκτες στο διπλό",pairMatch:"αγώνας",pairMatches:"αγώνες",pairsNote:"Κοινοί αγώνες διπλού στο αρχείο και οι νίκες–ήττες του ζευγαριού. Μόνο ταυτοποιημένα ζευγάρια: ένας αγώνας μετρά όταν έχουν ταυτοποιηθεί και οι τέσσερις αθλητές· τα διπλά που η πηγή δίνει μόνο ως ονόματα ζευγαριών δεν περιλαμβάνονται."});
+Object.assign(dictionary.en,{pairsTitle:"Doubles partners",pairMatch:"match",pairMatches:"matches",pairsNote:"Matches played together in the archive and the pair's wins–defeats. Identified pairs only: a doubles match is counted when all four athletes are identified, so doubles the source records as pair labels alone are left out."});
 Object.assign(dictionary.el,{insights:"Ανάλυση αγώνων",scoreLines:"Σκορ αγώνων",deciders:"Αγώνες που κρίθηκαν στο τελευταίο σετ",gamesRecord:"Σετ υπέρ–κατά",vsRanking:"Ανάλογα με τη θέση του αντιπάλου στην κατάταξη",oppHigher:"Αντίπαλος σε υψηλότερη θέση",oppLower:"Αντίπαλος σε χαμηλότερη θέση",oppLevel:"Αντίπαλος στην ίδια θέση",oppNone:"Χωρίς σύγκριση",vsRankingNote:"Θέσεις στην επίσημη κατάταξη που ίσχυε την ημέρα του αγώνα, δηλαδή στην πιο πρόσφατη δημοσιευμένη. «Χωρίς σύγκριση»: κάποιος από τους δύο δεν ήταν τότε στην ίδια κατάταξη.",bestWins:"Καλύτερες νίκες",bestWinsNote:"Νίκες απέναντι στους αντιπάλους με την υψηλότερη επίσημη θέση την ημέρα του αγώνα.",noRankedWins:"Καμία νίκη απέναντι σε αθλητή με επίσημη θέση την ημέρα του αγώνα.",topOpponents:"Συχνότεροι αντίπαλοι",opponentsShort:"αντίπαλοι"});
 Object.assign(dictionary.en,{insights:"Match breakdown",scoreLines:"Score lines",deciders:"Matches that went to the final game",gamesRecord:"Games won–lost",vsRanking:"By the opponent's ranking position",oppHigher:"Opponent ranked higher",oppLower:"Opponent ranked lower",oppLevel:"Opponent in the same position",oppNone:"No comparison",vsRankingNote:"Positions in the official ranking in force on the match day, meaning the latest one published. \"No comparison\": one of the two was not in the same ranking list then.",bestWins:"Best wins",bestWinsNote:"Wins over the opponents who held the highest official position on the match day.",noRankedWins:"No wins over an opponent with an official position on the match day.",topOpponents:"Most-played opponents",opponentsShort:"opponents"});
 Object.assign(dictionary.el,{standingsTab:"Βαθμολογία",team:"Ομάδα",disq:"Disq",teamsShort:"ομάδες",standingsReport:"Τεκμηρίωση βαθμολογιών",standingsNote:"Νίκες, ήττες, Disq και βαθμοί όπως τα δημοσιεύει το TTScore. Δεν υπολογίζονται από τις συναντήσεις του αρχείου και μπορεί να διαφέρουν από αυτές. Η πηγή δεν ορίζει σειρά στις ισοβαθμίες: οι ισόβαθμες ομάδες έχουν την ίδια θέση (=).",standingsEmpty:"Η πηγή δεν είχε δημοσιεύσει αποτελέσματα για αυτόν τον όμιλο.",retrieved:"Ανάκτηση από το TTScore",rankShort:"#",winsShort:"Ν",lossesShort:"Η",pointsShort:"Β"});
@@ -364,6 +366,29 @@ function matchRow(m,id){
 }
 function fixturesTable(fixtures){return dataTable(['date','club','score','opponent','source'],fixtures.map(f=>`<tr><td>${datefmt(f.date)}</td><td>${link('#club/'+encodeURIComponent(f.home_club_id),getClub(f.home_club_id).name)}</td><td><span class="score">${f.home_score??'—'}–${f.away_score??'—'}</span><div class="smalltext">${esc(t(f.status))}</div></td><td>${link('#club/'+encodeURIComponent(f.away_club_id),getClub(f.away_club_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`),'noFixtures');}
 function doublesTable(rows){return dataTable(['date','players','score','events','source'],rows.map(m=>`<tr><td>${datefmt(m.date)}</td><td>${esc(m.side1_name)}<br>vs<br>${esc(m.side2_name)}<div class="smalltext">${esc(t(m.identity_status==='resolved_members'?'resolvedPairs':'sourcePairs'))}</div></td><td><span class="score">${m.score1}–${m.score2}</span><details><summary>${esc(t('games'))}</summary>${(m.games||[]).map(g=>g.join('–')).join(', ')}</details></td><td>${link('#event/'+encodeURIComponent(m.event_id),getEvent(m.event_id).name)}<div>${esc(t(m.phase||'doubles'))}${m.category?' · '+esc(m.category):''}</div></td><td>${external(m.source_url,t('source'))}</td></tr>`),'noDoubles');}
+// Doubles partners on a profile: who the athlete played doubles with, and each pair's record
+// together. Only a match whose four members are all identified tells who played with whom, so a
+// match the source gives as pair labels alone is not counted, and neither is a row that does not
+// fit (not completed, a member missing or named twice, no winning side, a partner the page does
+// not know). The panel follows the profile's competition filter, like the panels beside it.
+// Pairs are ordered by matches together and then by name, never by the result.
+function doublesPartners(id){
+ const pairs=new Map(),named=v=>typeof v==='string'&&v!=='';
+ for(const m of db.doubles||[]){
+  const sides=[[m.player1_id,m.partner1_id],[m.player2_id,m.partner2_id]],members=sides.flat();
+  const mine=sides.findIndex(side=>side.includes(id)),winner=['1','2'].indexOf(String(m.winner_side));
+  if(m.status!=='completed'||mine<0||winner<0||!members.every(named)||new Set(members).size!==4)continue;
+  const kind=eventKind(getEvent(m.event_id));
+  if(state.profileKind!=='all'&&(TEAM_KINDS.includes(kind)?'team':kind)!==state.profileKind)continue;
+  const partner=sides[mine].find(v=>v!==id);
+  if(!playerById.has(partner))continue;
+  const pair=pairs.get(partner)||{id:partner,name:String(getPlayer(partner).name||''),played:0,won:0};
+  pair.played++;if(winner===mine)pair.won++;pairs.set(partner,pair);
+ }
+ if(!pairs.size)return '';
+ const rows=[...pairs.values()].sort((a,b)=>b.played-a.played||a.name.localeCompare(b.name,'el')||a.id.localeCompare(b.id));
+ return `<section class="white-panel pairs-panel"><h3>${esc(t('pairsTitle'))}</h3>${rows.map(p=>`<div class="stat-row"><span>${link('#player/'+encodeURIComponent(p.id),p.name)}</span><span><span class="smallmuted">${p.played} ${esc(t(p.played===1?'pairMatch':'pairMatches'))}</span> · <b>${p.won}–${p.played-p.won}</b></span></div>`).join('')}<p class="source-note">${esc(t('pairsNote'))}</p></section>`;
+}
 function eventPage(id){
  const e=eventById.get(id);if(!e)return notFound();
  const kind=eventKind(e),all=matchesByEvent.get(id)||[];
@@ -578,6 +603,7 @@ function playerInsights(done,id){
  }
  const top=[...opponents.values()].sort((a,b)=>b.played-a.played||b.won-a.won||getPlayer(a.id).name.localeCompare(getPlayer(b.id).name,'el')).slice(0,6);
  panels.push(`<section class="white-panel"><h3>${esc(t('topOpponents'))}</h3>${top.map(o=>row(link('#player/'+encodeURIComponent(o.id),getPlayer(o.id).name),record([o.won,o.played-o.won]))).join('')}<p class="source-note">${opponents.size} ${esc(t('opponentsShort'))}</p></section>`);
+ panels.push(doublesPartners(id));
  return `<div class="section-header"><h3>${esc(t('insights'))}</h3></div><div class="insight-grid">${formPanel(done,id)}${panels.join('')}</div>`;
 }
 // Says which other source identities a corrected profile includes (see identity_corrections.py).

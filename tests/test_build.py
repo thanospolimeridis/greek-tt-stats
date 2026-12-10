@@ -82,6 +82,37 @@ class BuildTests(unittest.TestCase):
             self.assertEqual((root/'index.html').read_bytes(),(root/'dist'/'offline.html').read_bytes())
 
 
+class DoublesPartnerTests(unittest.TestCase):
+    """A profile counts the athlete's doubles partners from the athlete's own file
+    (doublesPartners in src/app.js), so that file must carry every doubles match
+    the athlete is a member of, whole, and the hosted page itself none."""
+    def test_each_member_file_carries_the_doubles_match_whole(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            single={'id':'m1','event_id':'e1','player1_id':'p1','player2_id':'p9','status':'completed'}
+            pair={'id':'d1','event_id':'e1','date':'2026-02-03','status':'completed','winner_side':'2','score1':1,'score2':3,
+                  'identity_status':'resolved_members','player1_id':'p1','partner1_id':'p2','player2_id':'p3','partner2_id':'p4'}
+            again={**pair,'id':'d2','winner_side':'1','player2_id':'p5'}
+            labels={'id':'d3','event_id':'e1','date':'2026-02-03','status':'completed','winner_side':'1','side1_name':'A / B','side2_name':'C / D',
+                    'identity_status':'source_pair_labels_only','player1_id':'','partner1_id':'','player2_id':'','partner2_id':''}
+            data={'matches':[single],'doubles':[pair,again,labels],'fixtures':[],'meta':{}}
+            (root/'data'/'catalog.json').write_text(json.dumps(data))
+            build_site(root)
+            payload=json.loads(re.search(r'id="site-data">(.*?)</script>',(root/'dist'/'index.html').read_text(),re.S)[1])
+            self.assertEqual(payload['doubles'],[])
+            files=payload['meta']['partitions']['player']
+            part=lambda ident:json.loads((root/'dist'/files[ident]).read_text())
+            for member in ('p1','p2','p4'):
+                self.assertEqual(part(member)['doubles'],[pair,again],member)
+            self.assertEqual(part('p3')['doubles'],[pair])
+            self.assertEqual(part('p5')['doubles'],[again])
+            # A match the source gives as pair labels alone belongs to no athlete's file.
+            self.assertEqual(sorted(files),['p1','p2','p3','p4','p5','p9'])
+            self.assertEqual(part('p9')['doubles'],[])
+            self.assertEqual(json.loads((root/'dist'/payload['meta']['partitions']['event']['e1']).read_text())['doubles'],[pair,again,labels])
+
+
 class FreshnessTests(unittest.TestCase):
     def test_dates_come_from_the_records_and_the_last_source_check(self):
         data={'matches':[{'date':'2026-11-14'},{'date':'2026-11-15'},{}],'fixtures':[{'date':'2026-11-08'}],

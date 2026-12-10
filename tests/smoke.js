@@ -718,6 +718,85 @@ async function hostedChecks(){
  hostedClub.meta={...hostedClub.meta,partitions:{player:{},event:{},club:{c1:'records/c1x.json'}}};
  const hostedClubPage=render('club/c1',hostedClub,'en',async()=>({ok:true,json:async()=>({matches:[],doubles:[],fixtures:clubData.fixtures,standings:clubData.standings,club_players:{c1:clubData.club_players.c1}})}));await flush();
  check(hostedClubPage.html.includes('<strong>2=</strong>')&&hostedClubPage.html.includes('Players in team matches · 2'),'Hosted club pages read positions and team counts from the club file');
+ {
+  // Doubles partners on a profile: each pair's matches together and its wins–defeats, counted from
+  // the doubles whose four members are all identified, the pair with the most matches first.
+  const pairsPart=html=>{const at=html.indexOf('<section class="white-panel pairs-panel">');return at<0?'':html.slice(at,html.indexOf('</section>',at)+10)};
+  const pairRows=part=>[...part.matchAll(/<div class="stat-row"><span><a class="text-link" href="#player\/([^"]*)">([^<]*)<\/a><\/span><span><span class="smallmuted">(\d+) ([^<]*)<\/span> · <b>(\d+)–(\d+)<\/b><\/span><\/div>/g)].map(m=>({id:m[1],name:m[2],text:`${m[1]} ${m[3]} ${m[4]} ${m[5]}–${m[6]}`}));
+  const listed=part=>pairRows(part).map(r=>r.text).join('|');
+  const pairsData=structuredClone(scoped);
+  pairsData.players.push({id:'q3',name:'Γάμμα Συμπαίκτης'},{id:'q4',name:'Zeta Partner'},{id:'q5',name:'Beta <b> Partner'});
+  const pair=(id,first,second,winner_side,extra={})=>({id,event_id:'ttscore-777',date:'2026-02-03',side1_name:first.join(' / '),side2_name:second.join(' / '),winner_side,status:'completed',score1:3,score2:1,games:[],source_url:'https://app.ttscore.io/test',identity_status:'resolved_members',player1_id:first[0],partner1_id:first[1],player2_id:second[0],partner2_id:second[1],...extra});
+  pairsData.doubles=[pair('d1',['p1','q3'],['p2','q4'],'1'),pair('d2',['p1','q3'],['p2','q4'],'2'),pair('d3',['q4','q5'],['q3','p1'],'2'),
+   pair('d4',['p1','q4'],['q3','q5'],1,{event_id:'ttscore-5'}),pair('d5',['q5','p1'],['p2','q3'],'2'),
+   // None of these may count: pair labels only, a member missing, not completed, no winning side,
+   // a member named twice, a partner the page does not know, and a match the athlete did not play.
+   pair('x1',['',''],['',''],'1',{identity_status:'source_pair_labels_only'}),pair('x2',['p1','q4'],['p2',''],'1'),pair('x3',['p1','q4'],['p2','q5'],'1',{status:'walkover'}),
+   pair('x4',['p1','q4'],['p2','q5'],''),pair('x5',['p1','q4'],['p2','q4'],'1'),pair('x6',['p1','ghost'],['p2','q5'],'1'),pair('x7',['q3','q4'],['p2','q5'],'1')];
+  const pairsView=render('player/p1',pairsData,'en'),pairsEn=pairsPart(pairsView.html);
+  check(listed(pairsEn)==='q3 3 matches 2–1|q5 1 match 0–1|q4 1 match 1–0','The partners panel lists each pair with its matches together and its wins–defeats, most matches first and then by name, never by the result');
+  check(pairsEn.includes('<h3>Doubles partners</h3>')&&pairsEn.includes('<a class="text-link" href="#player/q5">Beta &lt;b&gt; Partner</a>')&&!pairsEn.includes('<b> Partner')&&!pairsEn.includes('ghost'),'Each partner is a link to their profile, with the name escaped');
+  check(pairsEn.includes('Identified pairs only: a doubles match is counted when all four athletes are identified')&&pairsEn.includes('in the archive')&&!/%|undefined|NaN/.test(pairsEn),'The panel says it covers identified pairs only, and shows no rate');
+  check(pairsView.html.indexOf('pairs-panel')>pairsView.html.indexOf('Most-played opponents')&&pairsView.html.indexOf('pairs-panel')<pairsView.html.indexOf('By season'),'The partners panel closes the match breakdown');
+  const pairsShuffled=structuredClone(pairsData);pairsShuffled.doubles.reverse();
+  check(pairsPart(render('player/p1',pairsShuffled,'en').html)===pairsEn,'The order of the doubles in the data changes nothing');
+  // From the other side of the table, x6 and x7 are matches of an identified pair (p2 with q5).
+  check(listed(pairsPart(render('player/p2',pairsData,'en').html))==='q5 2 matches 0–2|q4 2 matches 1–1|q3 1 match 1–0','A pair is counted from either side of the table, and pairs level on matches stay in name order whatever their results');
+  pairsView.click('scope-team');
+  check(listed(pairsPart(pairsView.html))==='q3 3 matches 2–1|q5 1 match 0–1','The partners panel follows the competition type filter: team competitions');
+  pairsView.click('scope-individual');
+  check(listed(pairsPart(pairsView.html))==='q4 1 match 1–0','The partners panel follows the competition type filter: individual tournaments');
+  const pairsEl=pairsPart(render('player/p1',pairsData,'el').html);
+  check(pairsEl.includes('<h3>Συμπαίκτες στο διπλό</h3>')&&pairsEl.includes('<span class="smallmuted">3 αγώνες</span> · <b>2–1</b>')&&pairsEl.includes('<span class="smallmuted">1 αγώνας</span> · <b>0–1</b>')&&pairsEl.includes('Μόνο ταυτοποιημένα ζευγάρια')&&pairsEl.includes('στο αρχείο'),'The partners panel is shown in Greek');
+  const unpaired=structuredClone(pairsData);unpaired.doubles=unpaired.doubles.filter(m=>m.id.startsWith('x'));
+  check(!render('player/p1',unpaired,'en').html.includes('pairs-panel')&&!render('player/p1',scoped,'en').html.includes('pairs-panel'),'Without an identified pair there is no partners panel');
+  const partnerOnly=render('player/q3',pairsData,'en').html;
+  check(!partnerOnly.includes('pairs-panel')&&!partnerOnly.includes('Match breakdown')&&partnerOnly.includes('Pair members identified'),'The panel is part of the match breakdown: a profile without completed singles has neither, and still lists its doubles');
+  // Hosted: the athlete's own file already carries their doubles, so the panel needs no other request.
+  const pairsHosted=structuredClone(pairsData);pairsHosted.matches=[];pairsHosted.doubles=[];pairsHosted.fixtures=[];
+  pairsHosted.meta={...pairsHosted.meta,partitions:{player:{p1:'records/p1d.json'},event:{},club:{}}};
+  const pairsFile={matches:pairsData.matches,doubles:pairsData.doubles.filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes('p1')),fixtures:[]},asked=[];
+  const pairsLoaded=render('player/p1',pairsHosted,'en',async url=>{asked.push(url);return {ok:true,json:async()=>pairsFile};});
+  check(pairsLoaded.html.includes('Loading results')&&!pairsLoaded.html.includes('pairs-panel'),'A hosted profile shows no partners before its file arrives');
+  await flush();
+  check(pairsPart(pairsLoaded.html)===pairsEn&&asked.join()==='records/p1d.json','A hosted profile counts its partners from the athlete\'s own file, with no other request');
+  // The built page's own files, whatever this week's data are. These checks run in the unattended
+  // weekly refresh, so they ask no more of the data than the page does: the expected pairs are
+  // counted here from the athlete's file by the page's own rule, and an archive without an
+  // identified pair is no failure.
+  const builtFiles=built.meta.partitions.player,builtNames=new Map(built.players.map(p=>[p.id,String(p.name||'')]));
+  const escaped=v=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fromDist=async url=>/^records\/[\w.-]+$/.test(url)?{ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'dist',url),'utf8'))}:{ok:false};
+  const builtPairs=(id,file)=>{
+   const tally=new Map();
+   for(const m of file.doubles){
+    const sides=[[m.player1_id,m.partner1_id],[m.player2_id,m.partner2_id]],all=sides.flat(),side=sides.findIndex(s=>s.includes(id)),won=String(m.winner_side);
+    if(m.status!=='completed'||side<0||!['1','2'].includes(won)||!all.every(v=>typeof v==='string'&&v)||new Set(all).size!==4)continue;
+    const other=sides[side].find(v=>v!==id);if(!builtNames.has(other))continue;
+    const row=tally.get(other)||{id:other,name:builtNames.get(other),played:0,won:0};row.played++;if(won===String(side+1))row.won++;tally.set(other,row);
+   }
+   return [...tally.values()].sort((a,b)=>b.played-a.played||a.name.localeCompare(b.name,'el')||a.id.localeCompare(b.id));
+  };
+  let withPairs=0,withoutPairs=0,scanned=0;
+  for(const id of Object.keys(builtFiles).sort()){
+   if(withPairs>=3||scanned>=400)break;
+   if(!builtNames.has(id))continue;
+   scanned++;
+   const file=JSON.parse(fs.readFileSync(path.join(root,'dist',builtFiles[id]),'utf8')),pairs=builtPairs(id,file);
+   // The breakdown, and so the panel, is shown for an athlete with a completed single.
+   if(!file.matches.some(m=>m.status==='completed')||(pairs.length?withPairs>=3:withoutPairs>=1))continue;
+   const view=render('player/'+id,built,'en',fromDist);await flush();
+   const rows=pairRows(pairsPart(view.html));
+   if(pairs.length){
+    withPairs++;
+    check(rows.map(r=>r.text).join('|')===pairs.map(p=>`${encodeURIComponent(p.id)} ${p.played} ${p.played===1?'match':'matches'} ${p.won}–${p.played-p.won}`).join('|')&&rows.every((r,i)=>r.name===escaped(pairs[i].name)),'The built profile of '+id+' lists the partners its own file holds, with each pair\'s record');
+   }else{
+    withoutPairs++;
+    check(view.html.includes('Match breakdown')&&!view.html.includes('pairs-panel'),'The built profile of '+id+' has no identified pair and shows no partners panel');
+   }
+  }
+  check(built.doubles.length===0,'The hosted page as built holds no doubles: they come with each athlete\'s file');
+ }
  hosted.meta.release_id='old-release';let interval=0;
  const updated=render('home',hosted,'en',async url=>({ok:true,json:async()=>({release_id:'new-release'})}),
   {setInterval(fn,delay){interval=delay;}});
