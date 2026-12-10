@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.14.0 — 2026-12-10
+
+- Show each athlete's club and wins–losses on the Rankings page, and name the category once instead of on every row
+- Let the no-matches note wrap in a stacked ranking row
+
 ## 1.13.1 — 2026-12-10
 
 - Name the date of the ranking lists once, in the Rankings page's date picker, and drop the date and the source link from every row
