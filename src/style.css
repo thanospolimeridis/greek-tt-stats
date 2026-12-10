@@ -308,6 +308,40 @@ td a[target="_blank"]{font-size:12px;font-weight:700;color:var(--accent)}
 .th-short{display:none;text-decoration:none}
 .club-table td:nth-child(n+2),.club-table th:nth-child(n+2){text-align:right;width:1%;white-space:nowrap}
 
+/* League results grid: it scrolls inside its own frame with the club column pinned, so a group
+   of ten or more clubs works on a phone. Column heads are the numbers of the rows. */
+.matrix-note{margin:0 0 8px;max-width:95ch}
+.matrix-group~.matrix-note,.matrix-group>.source-note{margin:10px 2px 0}
+.matrix-group{margin-top:26px}
+.matrix-group .section-header{margin:0 0 12px}
+.matrix-wrap{position:relative}
+.matrix-wrap:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.matrix{width:auto;min-width:100%}
+.matrix th,.matrix td{padding:7px 5px;text-align:center}
+.matrix thead th{min-width:50px;font-size:12.5px}
+.matrix td{border-left:1px solid var(--line-soft)}
+.matrix tbody th,.matrix .matrix-corner{position:sticky;left:0;z-index:1;width:210px;min-width:210px;max-width:210px;padding:9px 12px 9px 40px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.3;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+.matrix tbody th{border-top:1px solid var(--line-soft)}
+.matrix .matrix-corner{padding-left:12px;background:var(--surface-2)}
+.matrix-n{position:absolute;left:12px;top:50%;transform:translateY(-50%);min-width:20px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.matrix tbody th .text-link,.matrix-form tbody th .text-link{font-size:13px;font-weight:650;color:var(--text)}
+.matrix tbody th .text-link:hover,.matrix-form tbody th .text-link:hover{color:var(--accent)}
+.matrix td.matrix-self,.matrix tr:hover td.matrix-self{background:var(--surface-2)}
+.matrix-fixture{display:flex;flex-direction:column;align-items:center;gap:2px}
+.matrix-fixture+.matrix-fixture{margin-top:7px}
+.matrix-fixture .smallmuted{white-space:nowrap}
+.matrix .matrix-score{display:inline-block;min-width:40px;padding:5px 6px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap;text-decoration:none}
+.matrix .matrix-score.home{background:var(--accent-soft);color:var(--accent)}
+.matrix a.matrix-score:hover{box-shadow:0 0 0 1px var(--accent-line)}
+.matrix-form{margin-top:12px}
+.matrix-form thead th{white-space:normal}
+.matrix-form tbody th{width:250px;max-width:250px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;border-top:1px solid var(--line-soft)}
+.matrix-days{display:flex;flex-wrap:wrap;gap:6px}
+.matrix-day{display:inline-flex;flex-direction:column;gap:1px;min-width:78px;padding:5px 9px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);line-height:1.25}
+.matrix-day b{font-size:14px;font-weight:800;color:var(--text)}
+.matrix-day.won{background:var(--win-soft);border-color:var(--win-soft)}
+.matrix-day.won b{color:var(--win)}
+
 /* Lists: one surface with hairline rows instead of a card per item. */
 .list-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 12px}
 .list-title{font-size:12px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--text);border-bottom:2px solid var(--text);padding-bottom:5px}
@@ -507,6 +541,12 @@ details.rtable{max-width:none}
  .club-table th,.club-table td{padding:11px 8px}
  .club-table td:first-child,.club-table th:first-child{padding-left:14px}
  .club-table td:last-child,.club-table th:last-child{padding-right:14px}
+ .matrix tbody th,.matrix .matrix-corner{width:132px;min-width:132px;max-width:132px;padding:8px 8px 8px 28px}
+ .matrix .matrix-corner{padding-left:8px}
+ .matrix-n{left:8px;min-width:16px}
+ .matrix tbody th .text-link,.matrix-form tbody th .text-link{font-size:12px}
+ .matrix-form tbody th{width:36%;max-width:none}
+ .matrix-form th,.matrix-form td{padding:10px 8px}
  .list-cols{display:none}
  .ellipsis{white-space:normal}
  .event-row{grid-template-columns:34px minmax(0,1fr);align-items:start;column-gap:12px;row-gap:4px;padding:11px 14px}

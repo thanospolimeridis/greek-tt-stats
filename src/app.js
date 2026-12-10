@@ -70,6 +70,8 @@ Object.assign(dictionary.el,{insights:"Ανάλυση αγώνων",scoreLines:"
 Object.assign(dictionary.en,{insights:"Match breakdown",scoreLines:"Score lines",deciders:"Matches that went to the final game",gamesRecord:"Games won–lost",vsRanking:"By the opponent's ranking position",oppHigher:"Opponent ranked higher",oppLower:"Opponent ranked lower",oppLevel:"Opponent in the same position",oppNone:"No comparison",vsRankingNote:"Positions in the official ranking in force on the match day, meaning the latest one published. \"No comparison\": one of the two was not in the same ranking list then.",bestWins:"Best wins",bestWinsNote:"Wins over the opponents who held the highest official position on the match day.",noRankedWins:"No wins over an opponent with an official position on the match day.",topOpponents:"Most-played opponents",opponentsShort:"opponents"});
 Object.assign(dictionary.el,{standingsTab:"Βαθμολογία",team:"Ομάδα",disq:"Disq",teamsShort:"ομάδες",standingsReport:"Τεκμηρίωση βαθμολογιών",standingsNote:"Νίκες, ήττες, Disq και βαθμοί όπως τα δημοσιεύει το TTScore. Δεν υπολογίζονται από τις συναντήσεις του αρχείου και μπορεί να διαφέρουν από αυτές. Η πηγή δεν ορίζει σειρά στις ισοβαθμίες: οι ισόβαθμες ομάδες έχουν την ίδια θέση (=).",standingsEmpty:"Η πηγή δεν είχε δημοσιεύσει αποτελέσματα για αυτόν τον όμιλο.",retrieved:"Ανάκτηση από το TTScore",rankShort:"#",winsShort:"Ν",lossesShort:"Η",pointsShort:"Β"});
 Object.assign(dictionary.en,{standingsTab:"Standings",team:"Team",disq:"Disq",teamsShort:"teams",standingsReport:"Standings provenance",standingsNote:"Wins, losses, Disq and points as TTScore publishes them. They are not calculated from the fixtures in this archive and can differ from them. The source gives no tie-break order, so teams level on points share a position (=).",standingsEmpty:"The source had published no results for this group.",retrieved:"Retrieved from TTScore",rankShort:"#",winsShort:"W",lossesShort:"L",pointsShort:"Pts"});
+Object.assign(dictionary.el,{matrixTitle:"Πίνακας αποτελεσμάτων",matrixCorner:"Εντός ↓ · Εκτός →",matrixClubs:"σωματεία",matrixFixtures:"συναντήσεις",matrixCaption:"Κάθε γραμμή είναι το γηπεδούχο σωματείο και κάθε στήλη το φιλοξενούμενο· το κελί έχει το αποτέλεσμα κάθε μεταξύ τους συνάντησης στο αρχείο.",matrixNote:"Γραμμή: το σωματείο που η πηγή γράφει πρώτο (γηπεδούχος). Στήλη: ο αντίπαλός του, με τον αριθμό της γραμμής του. Με χρώμα οι νίκες του γηπεδούχου. Κάθε αποτέλεσμα ανοίγει τη σελίδα του ομίλου στο TTScore. Κενό κελί σημαίνει ότι το αρχείο δεν έχει τέτοια συνάντηση, όχι ότι δεν έγινε.",matrixSeveralNote:"Κελί με περισσότερα αποτελέσματα: το αρχείο έχει περισσότερες συναντήσεις των δύο σωματείων με τον ίδιο γηπεδούχο, για παράδειγμα από δεύτερη φάση ή επειδή ένα σωματείο έχει δύο ομάδες στον όμιλο (το αρχείο καταγράφει το σωματείο κάθε συνάντησης, όχι την ομάδα). Εμφανίζονται κατά ημερομηνία· η σειρά μέσα στην ίδια ημέρα δεν είναι γνωστή.",matrixTeamsNote:"Σωματείο με περισσότερες από μία ομάδες στον όμιλο έχει μία γραμμή και μία στήλη: το αρχείο καταγράφει το σωματείο κάθε συνάντησης, όχι την ομάδα, γι' αυτό τα αποτελέσματα και η φόρμα των ομάδων του εμφανίζονται μαζί, κατά ημερομηνία· η σειρά μέσα στην ίδια ημέρα δεν είναι γνωστή.",matrixFormCaption:"Φόρμα: οι πιο πρόσφατες αγωνιστικές ημέρες κάθε σωματείου στον όμιλο.",matrixFormHead:"Πιο πρόσφατες αγωνιστικές ημέρες στον όμιλο · η νεότερη πρώτη",matrixFormNote:"Φόρμα: Ν νίκη · Ι ισοπαλία · Η ήττα. Η πηγή δίνει την ημερομηνία κάθε συνάντησης αλλά όχι την ώρα, γι' αυτό η φόρμα μετρά ολόκληρες ημέρες: ημέρα με περισσότερες συναντήσεις δείχνει πόσες κερδήθηκαν, πόσες έληξαν ισόπαλες και πόσες χάθηκαν. Μετρούν μόνο οι συναντήσεις του ομίλου που υπάρχουν στο αρχείο.",matrixW:"Ν",matrixD:"Ι",matrixL:"Η",matrixWon:"νίκη",matrixWonMany:"νίκες",matrixDrawn:"ισοπαλία",matrixDrawnMany:"ισοπαλίες",matrixLost:"ήττα",matrixLostMany:"ήττες"});
+Object.assign(dictionary.en,{matrixTitle:"Results grid",matrixCorner:"Home ↓ · Away →",matrixClubs:"clubs",matrixFixtures:"fixtures",matrixCaption:"Each row is the home club and each column the away club; the cell holds the result of every fixture between them in the archive.",matrixNote:"Row: the club the source names first (home). Column: its opponent, under the number of that club's row. Home wins are tinted. Each score opens the group's page on TTScore. An empty cell means the archive holds no such fixture, not that it was not played.",matrixSeveralNote:"A cell with several scores: the archive holds several fixtures of the two clubs with the same club at home, from a second phase for example, or because a club has two teams in the group (the archive records the club of each fixture, not the team). They are listed by date; the order within one day is not known.",matrixTeamsNote:"A club with more than one team in the group has one row and one column: the archive records the club of each fixture, not the team, so its teams' results and form are shown together, by date; the order within one day is not known.",matrixFormCaption:"Form: each club's most recent fixture days in the group.",matrixFormHead:"Most recent fixture days in the group · newest first",matrixFormNote:"Form: W won · D drawn · L lost. The source gives each fixture's date but not its time, so form is counted in whole days: a day with several fixtures shows how many were won, drawn and lost. Only this group's fixtures in the archive are counted.",matrixW:"W",matrixD:"D",matrixL:"L",matrixWon:"win",matrixWonMany:"wins",matrixDrawn:"draw",matrixDrawnMany:"draws",matrixLost:"defeat",matrixLostMany:"defeats"});
 Object.assign(dictionary.el,{change:"Αλλαγή",nameOrReg:"όνομα ή ΑΜ",h2hHint:"Γράψτε όνομα ή αριθμό μητρώου και επιλέξτε αθλητή. Η διεύθυνση της σελίδας κρατά τη σύγκριση, ώστε να μπορείτε να τη μοιραστείτε.",h2hPickOther:"Επιλέξτε και τον δεύτερο αθλητή.",reportIssue:"Διόρθωση ή αφαίρεση στοιχείων",corrections:"Διορθώσεις και αφαίρεση στοιχείων",correctionsText:"Αν ένα αποτέλεσμα, ένα όνομα ή ένα σωματείο είναι λάθος, ή αν θέλετε να αφαιρεθούν στοιχεία που σας αφορούν, στείλτε αναφορά. Οι διορθώσεις τεκμηριώνονται και τα αιτήματα αφαίρεσης γίνονται σεβαστά.",correctionsPublic:"Η αναφορά είναι δημόσια στο GitHub: μη γράφετε περισσότερα προσωπικά στοιχεία από όσα χρειάζονται.",identityFixes:"ελεγμένες διορθώσεις ταυτότητας, όπου η πηγή είχε καταγράψει τον ίδιο αθλητή ή το ίδιο σωματείο με δύο τρόπους",identityReport:"Διορθώσεις ταυτότητας",includesRecorded:"Περιλαμβάνει αγώνες που η πηγή κατέγραψε ως",noRegNo:"χωρίς αριθμό μητρώου",alsoWritten:"Στην πηγή και ως",homeTitle:"Ελληνική Επιτραπέζια Αντισφαίριση"});
 Object.assign(dictionary.en,{change:"Change",nameOrReg:"name or reg. no.",h2hHint:"Type a name or registration number and pick an athlete. The page address keeps the comparison, so you can share it.",h2hPickOther:"Pick the second athlete as well.",reportIssue:"Correct or remove a record",corrections:"Corrections and removal",correctionsText:"If a result, a name or a club is wrong, or you want records about you removed, send a report. Corrections are documented and removal requests are honoured.",correctionsPublic:"Reports are public on GitHub: include no more personal detail than needed.",identityFixes:"reviewed identity corrections, where the source had recorded one athlete or one club in two ways",identityReport:"Identity corrections",includesRecorded:"Includes matches the source recorded as",noRegNo:"no registration number",alsoWritten:"Also written in the source as",homeTitle:"Greek table tennis results"});
 Object.assign(dictionary.el,{freshResults:"Αποτελέσματα έως",freshChecked:"έλεγχος πηγής",freshRankings:"κατάταξη",refreshChecked:"διοργανώσεις σε εξέλιξη ή νέες ελέγχθηκαν στην τελευταία ανανέωση"});
@@ -385,7 +387,7 @@ function eventPage(id){
   body=`<div class="filters">${phases.length>1||phases[0]!=='league'?`<label for="phase-filter">${esc(t('singlesPhase'))}</label><select id="phase-filter" class="control"><option value="all">${esc(t('allPhases'))}</option>${phases.map(p=>`<option value="${esc(p)}" ${p===state.phaseFilter?'selected':''}>${esc(t(p))}</option>`).join('')}</select>`:''}${catFilter}${state.eventPlayer?`<button type="button" class="chip active" data-event-player="">${esc(getPlayer(state.eventPlayer).name)} ✕</button>`:''}<span class="smallmuted">${ms.length} ${esc(t('matchesShort'))}</span></div>${page.rows.length?`<div class="match-list">${page.rows.map(matchEntry).join('')}</div>`:empty('noMatches')}${page.controls}`;
  }
  else if(tab==='doubles')body=doublesTable(ds);
- else body=fixturesTable(fs);
+ else body=matrixTab(fs,st);
  return `<main class="container main">${crumb([['home',t('home')],['events',t('events')],['event/'+id,e.name]])}<div class="detailhead"><div class="detailhead-top"><div class="detail-title-area"><span class="kicker">${esc(t('kind_'+kind))} · ${esc(e.season)}</span><h1 class="title-detail">${eventName(e)}</h1><div class="detail-chips">${kindTag(e)}<span>◷ ${dates}</span><span>⌖ ${esc(e.region||'—')}</span></div><div class="proof">✓ ${esc(t(e.source_status==='legacy_not_in_current_catalog'?'legacy':'verified'))} · TTScore</div></div><div>${external(e.source_url,t('viewSource'))}</div></div></div><div class="results-grid"><div class="metric"><span>${esc(t('individualMatches'))}</span><strong>${completed.length}</strong></div><div class="metric"><span>${esc(t('players'))}</span><strong>${eventSummary(all).length}</strong></div><div class="metric"><span>${esc(t(fs.length?'clubFixtures':'doubles'))}</span><strong>${fs.length||ds.length}</strong></div></div><div class="subtabs" role="tablist">${tabs.map(([key,n])=>`<button type="button" role="tab" id="tab-${key}" class="subtab ${key===tab?'active':''}" aria-selected="${key===tab}">${esc(t(key==='standings'?'standingsTab':key==='players'?'players':key==='matches'?'matchesTab':key==='doubles'?'doubles':'clubFixtures'))} <span class="tabcount">${n}</span></button>`).join('')}</div>${body}${eventCoverageNote(e)}<p class="source-note" style="margin-top:22px">${esc(t('statsNotComplete'))} ${external(e.source_url,t('recordSource'))}</p></main>`;
 }
 // League tables are the source's own numbers. Position is only an order by its points:
@@ -410,6 +412,96 @@ function standingsTables(rows){
    return `<tr><td><strong>${places.get(r.id)}</strong></td><td>${clubById.has(r.club_id)?link('#club/'+encodeURIComponent(r.club_id),r.club_name):esc(r.club_name)}${other}</td><td>${r.wins}</td><td>${r.losses}</td><td>${r.disqualified}</td><td><strong>${r.points}</strong></td></tr>`;});
   return `<section class="standings-group"><div class="section-header"><h3>${esc(g[0].category)}</h3><span class="smallmuted">${g.length} ${esc(t('teamsShort'))}</span></div><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body.join('')}</tbody></table></div><p class="source-note">${started?'':esc(t('standingsEmpty'))+' '}${esc(t('retrieved'))}: ${datefmt(g[0].as_of)} · ${external(g[0].source_url,t('source'))}</p></section>`;
  }).join('')+`<p class="source-note">${esc(t('standingsNote'))}</p>`;
+}
+// A league's results grid, one for each of the source's groups (the group number in a fixture's
+// address, as on club pages): a row for the club the source names first (home), a column for
+// the club it names second (away), and in the cell every fixture the archive holds for that
+// pairing. The archive records a fixture's clubs, not its teams, so a club that entered two
+// teams has one row and a cell can hold several fixtures; they are stacked by date and never
+// numbered, because one day's fixtures have no known order. Nothing is totalled or ranked:
+// the source publishes its own table (Standings). Under each grid, every club's latest fixture
+// days in that group, each day a count of the fixtures won, drawn and lost.
+const MATRIX_MIN_CLUBS=3,MATRIX_FORM_DAYS=5;
+const fixtureGroup=f=>(String(f.source_url||'').match(/[?&]group=(\d+)/)||[])[1]||'';
+const fixtureDecided=f=>f.status==='completed'&&Number.isFinite(f.home_score)&&Number.isFinite(f.away_score);
+function matrixGroups(fixtures,standings){
+ const lists=new Map();
+ for(const f of fixtures){
+  // A fixture with a side unnamed fits no cell; it stays in the list below the grids.
+  if(!f.home_club_id||!f.away_club_id)continue;
+  const id=fixtureGroup(f);
+  if(!lists.has(id))lists.set(id,[]);
+  lists.get(id).push(f);
+ }
+ const byName=(a,b)=>String(getClub(a).name).localeCompare(String(getClub(b).name),'el')||String(a).localeCompare(String(b));
+ const byDay=(a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id).localeCompare(String(b.id));
+ const groups=[];
+ for(const [id,list] of lists){
+  const clubs=[...new Set(list.flatMap(f=>[f.home_club_id,f.away_club_id]))].sort(byName);
+  // Two clubs are a tie, not a league: their fixtures need no grid.
+  if(clubs.length<MATRIX_MIN_CLUBS)continue;
+  const table=id?standings.filter(r=>String(r.group_id)===id):[],teams=new Map();
+  for(const r of table)if(r.club_id)teams.set(r.club_id,(teams.get(r.club_id)||0)+1);
+  groups.push({id,clubs,teams,category:String(table[0]?.category||''),fixtures:[...list].sort(byDay)});
+ }
+ // Groups the source names come first, by that name; the rest keep the source's numbering.
+ return groups.sort((a,b)=>(a.category?0:1)-(b.category?0:1)||a.category.localeCompare(b.category,'el')||Number(a.id)-Number(b.id));
+}
+// One club's fixture days in a group, oldest first. Only decided fixtures with a date count.
+function fixtureDays(fixtures,club){
+ const days=new Map();
+ for(const f of fixtures){
+  const home=f.home_club_id===club,away=f.away_club_id===club;
+  if(home===away||!fixtureDecided(f)||!ISO_DAY.test(f.date||''))continue;
+  const mine=home?f.home_score:f.away_score,theirs=home?f.away_score:f.home_score;
+  const day=days.get(f.date)||{date:f.date,won:0,drawn:0,lost:0};
+  day[mine>theirs?'won':mine<theirs?'lost':'drawn']++;days.set(f.date,day);
+ }
+ return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+// A day is a count, never a sequence: one fixture shows its letter, several show how many of each.
+function fixtureDayChip(day){
+ const total=day.won+day.drawn+day.lost,kinds=[['won','matrixW','matrixWon'],['drawn','matrixD','matrixDrawn'],['lost','matrixL','matrixLost']].filter(([k])=>day[k]);
+ const short=kinds.map(([k,letter])=>(total>1?day[k]:'')+t(letter)).join(' '),long=kinds.map(([k,,word])=>`${day[k]} ${t(day[k]===1?word:word+'Many')}`).join(', ');
+ return `<span class="matrix-day${day.won===total?' won':''}" title="${esc(long)}"><span class="smallmuted">${datefmt(day.date)}</span><b aria-hidden="true">${esc(short)}</b><span class="sr-only">${esc(long)}</span></span>`;
+}
+const matrixClub=(g,id)=>(clubById.has(id)?link('#club/'+encodeURIComponent(id),getClub(id).name):esc(getClub(id).name))+(g.teams.get(id)>1?`<span class="smallmuted"> · ${g.teams.get(id)} ${esc(t('teamsShort'))}</span>`:'');
+function matrixTable(g,label){
+ const cells=new Map();
+ for(const f of g.fixtures){const key=f.home_club_id+'\n'+f.away_club_id;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(f);}
+ const mark=(f,several)=>{
+  const text=esc(`${f.home_score??'—'}–${f.away_score??'—'}`),decided=fixtureDecided(f),css=`matrix-score${decided&&f.home_score>f.away_score?' home':''}`;
+  const name=`${esc(getClub(f.home_club_id).name)} ${text} ${esc(getClub(f.away_club_id).name)} · ${datefmt(f.date)}`;
+  // The same test as external(): only a plain https address becomes a link.
+  const score=/^https:\/\/[^\s"<>]+$/.test(f.source_url||'')?`<a class="${css}" href="${esc(f.source_url)}" rel="noopener noreferrer" target="_blank" title="${datefmt(f.date)}" aria-label="${name} · ${esc(t('source'))}">${text}</a>`:`<span class="${css}" title="${datefmt(f.date)}">${text}</span>`;
+  return `<span class="matrix-fixture">${score}${several?`<span class="smallmuted">${datefmt(f.date)}</span>`:''}${decided?'':`<span class="smallmuted">${esc(t(f.status))}</span>`}</span>`;
+ };
+ const head=g.clubs.map((id,i)=>`<th scope="col"><span aria-hidden="true" title="${esc(getClub(id).name)}">${i+1}</span><span class="sr-only">${esc(getClub(id).name)}</span></th>`).join('');
+ const rows=g.clubs.map((home,i)=>{
+  return `<tr><th scope="row"><span class="matrix-n" aria-hidden="true">${i+1}</span>${matrixClub(g,home)}</th>${g.clubs.map(away=>{
+   const list=cells.get(home+'\n'+away)||[];
+   return `<td${home===away?' class="matrix-self"':''}>${list.map(f=>mark(f,list.length>1)).join('')}</td>`;}).join('')}</tr>`;});
+ return `<div class="table-wrap matrix-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="matrix"><caption class="sr-only">${esc(t('matrixCaption'))}</caption><thead><tr><th scope="col" class="matrix-corner">${esc(t('matrixCorner'))}</th>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function matrixForm(g){
+ const rows=g.clubs.map(id=>{
+  const days=fixtureDays(g.fixtures,id).slice(-MATRIX_FORM_DAYS).reverse();
+  return days.length?`<tr><th scope="row">${matrixClub(g,id)}</th><td><div class="matrix-days">${days.map(fixtureDayChip).join('')}</div></td></tr>`:'';}).filter(Boolean);
+ return rows.length?`<div class="table-wrap matrix-form"><table><caption class="sr-only">${esc(t('matrixFormCaption'))}</caption><thead><tr><th scope="col">${esc(t('club'))}</th><th scope="col">${esc(t('matrixFormHead'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'';
+}
+// The Team fixtures tab of a competition: its grids, then the full list as before.
+function matrixTab(fixtures,standings){
+ const groups=matrixGroups(fixtures,standings);
+ if(!groups.length)return fixturesTable(fixtures);
+ const unnamed=groups.filter(g=>!g.category).length;let n=0;
+ const sections=groups.map(g=>{
+  // A group the source does not name is told apart by its place among this page's grids only.
+  const label=t('matrixTitle')+(g.category?' · '+g.category:unnamed>1?` · ${++n}/${unnamed}`:'');
+  // What the source's table says about teams explains a full cell best; without it the note stays general.
+  const pairs=new Set(g.fixtures.map(f=>f.home_club_id+'\n'+f.away_club_id)).size,note=[...g.teams.values()].some(v=>v>1)?'matrixTeamsNote':pairs<g.fixtures.length?'matrixSeveralNote':'';
+  return `<section class="matrix-group"><div class="section-header"><h3>${esc(label)}</h3><span class="smallmuted">${g.clubs.length} ${esc(t('matrixClubs'))} · ${g.fixtures.length} ${esc(t('matrixFixtures'))}</span></div>${matrixTable(g,label)}${note?`<p class="source-note">${esc(t(note))}</p>`:''}${matrixForm(g)}</section>`;});
+ // The form note belongs to the form tables: a page whose fixtures have no dated result has neither.
+ return `<p class="source-note matrix-note">${esc(t('matrixNote'))}</p>${sections.join('')}${sections.some(s=>s.includes('class="table-wrap matrix-form"'))?`<p class="source-note matrix-note">${esc(t('matrixFormNote'))}</p>`:''}<div class="section-header"><h3>${esc(t('clubFixtures'))} · ${fixtures.length}</h3></div>${fixturesTable(fixtures)}`;
 }
 function rosterPage(kind){const isPlayer=kind==='players';const data=isPlayer?db.players:db.clubs;const title=isPlayer?t('allPlayers'):t('allClubs');const page=paginate(data.filter(v=>searchHit(v,state.query)).sort((a,b)=>a.name.localeCompare(b.name,'el')));const list=page.rows;return `<main class="container main">${crumb([['home',t('home')],[kind,t(kind)]])}<div class="paneltop"><div><span class="kicker">${esc(t('archive'))}</span><h2>${esc(title)}</h2></div></div>${statusBox()}<div class="filters"><label class="sr-only" for="search-roster">${esc(t('search'))}</label><input class="control" type="search" id="search-roster" placeholder="${esc(t('search'))}" value="${esc(state.query)}"></div>${list.length?`<div class="cards">${list.map(v=>`<a href="#${isPlayer?'player':'club'}/${encodeURIComponent(v.id)}" class="${isPlayer?'person-card':'club-card'}"><div class="listmain"><div class="round-icon">${esc((v.name||'?').charAt(0))}</div><div><div class="listname">${esc(v.name)}</div><div class="listmeta">${isPlayer?esc(getClub(v.club_id).name):esc(v.region||'')}</div></div></div></a>`).join('')}</div>`:empty(isPlayer?'noPlayers':'noClubs')}${page.controls}</main>`;}
 // Profile breakdown of completed singles in the selected scope. Everything is a count of

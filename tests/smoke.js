@@ -628,6 +628,88 @@ async function hostedChecks(){
  hostedLeague.context.location.hash='#player/p1';hostedLeague.handlers.hashchange();await flush();
  hostedLeague.context.location.hash='#event/ttscore-777';hostedLeague.handlers.hashchange();
  check(hostedLeague.html.includes('id="tab-standings"'),'Standings survive leaving and reopening the event');
+ // League results grid: one per group of the source with three or more clubs, in the Team fixtures tab.
+ // Rows are the home clubs in name order, columns the away clubs under the rows' numbers; a cell holds
+ // every fixture of its pairing. Form is counted in whole fixture days. Nothing is totalled or ranked.
+ {
+  const fx=(id,home,away,hs,as,date,group=55,extra={})=>({id,event_id:'ttscore-777',home_club_id:home,away_club_id:away,status:'completed',date,home_score:hs,away_score:as,source_url:`https://app.ttscore.io/tournament_groups_league.php?group=${group}&customer=24`,...extra});
+  const gridData=structuredClone(sample);
+  gridData.clubs=[{id:'c1',name:'Test Club'},{id:'c2',name:'Other Club'},{id:'c3',name:'Alpha <b>'}];
+  gridData.fixtures=[fx('f1','c1','c2',4,1,'2026-02-03'),fx('f2','c2','c1',4,2,'2026-02-10'),fx('f3','c3','c1',2,2,'2026-02-10'),
+   fx('f4','c1','c3',4,0,'2026-02-17'),fx('f5','c1','c3',1,4,'2026-02-17'),fx('f6','c1','c3',4,3,'2026-01-20'),
+   fx('f7','c2','c3',null,null,'2026-02-20',55,{status:'walkover'}),fx('f8','c3','c2',3,1,'',55,{source_url:'javascript:alert(1)?group=55'}),
+   fx('f9','c1','',4,0,'2026-02-21'),fx('f10','c2','c2',4,0,'2026-02-22'),fx('g1','c1','c2',4,0,'2026-03-01',70)];
+  gridData.standings=[row('55',1,4,'Test Club',{club_id:'c1'}),row('55',2,2,'Test Club',{club_id:'c1',team_name:'Test Club B'}),row('55',3,6,'Other Club',{club_id:'c2'}),row('55',4,0,'Alpha <b>',{club_id:'c3'})];
+  const tabOf=(data,lang='en')=>{const page=render('event/ttscore-777',data,lang);page.click('tab-fixtures');return page.html;};
+  const sectionsOf=html=>html.split('<section class="matrix-group">').slice(1).map(part=>part.slice(0,part.indexOf('</section>')));
+  const cellsOf=section=>section.slice(section.indexOf('<tbody>'),section.indexOf('</tbody>')).split('<tr><th scope="row">').slice(1).map(r=>r.split('<td').slice(1));
+  const formOf=section=>section.includes('matrix-form')?section.slice(section.indexOf('matrix-form')).split('<tr><th scope="row">').slice(1).map(r=>[...r.matchAll(/<b aria-hidden="true">([^<]*)<\/b>/g)].map(m=>m[1]).join(' | ')):[];
+  const html=tabOf(gridData),parts=sectionsOf(html),grid=cellsOf(parts[0]||'');
+  check(parts.length===1&&parts[0].includes('<h3>Results grid · Men</h3><span class="smallmuted">3 clubs · 9 fixtures</span>')&&parts[0].includes('role="region" aria-label="Results grid · Men"><table class="matrix"><caption class="sr-only">Each row is the home club'),'A group of three clubs gets a grid named after the source\'s table; a two-club group gets none');
+  check(parts[0].includes('<th scope="col" class="matrix-corner">Home ↓ · Away →</th><th scope="col"><span aria-hidden="true" title="Alpha &lt;b&gt;">1</span><span class="sr-only">Alpha &lt;b&gt;</span></th><th scope="col"><span aria-hidden="true" title="Other Club">2</span><span class="sr-only">Other Club</span></th><th scope="col"><span aria-hidden="true" title="Test Club">3</span>')&&!html.includes('Alpha <b>'),'Columns carry the rows\' numbers for the eye and the escaped club names for screen readers');
+  check(parts[0].split('<tr><th scope="row">').slice(1,4).map(r=>r.slice(0,r.indexOf('</th>'))).join('|')==='<span class="matrix-n" aria-hidden="true">1</span><a class="text-link" href="#club/c3">Alpha &lt;b&gt;</a>|<span class="matrix-n" aria-hidden="true">2</span><a class="text-link" href="#club/c2">Other Club</a>|<span class="matrix-n" aria-hidden="true">3</span><a class="text-link" href="#club/c1">Test Club</a><span class="smallmuted"> · 2 teams</span>','Rows are the clubs in name order, each a row header; a club the source lists twice says so');
+  check(grid.length===3&&grid.every(r=>r.length===3)&&grid[2][1]==='><span class="matrix-fixture"><a class="matrix-score home" href="https://app.ttscore.io/tournament_groups_league.php?group=55&amp;customer=24" rel="noopener noreferrer" target="_blank" title="3 Feb 2026" aria-label="Test Club 4–1 Other Club · 3 Feb 2026 · Source">4–1</a></span></td>','A score sits in its home row and away column and links to the source\'s page for the group');
+  check(grid[1][2].includes('aria-label="Other Club 4–2 Test Club · 10 Feb 2026 · Source">4–2</a>')&&grid[0][2].includes('<a class="matrix-score" href=')&&grid[0][2].includes('>2–2</a>'),'The return fixture has its own cell, and a draw is not tinted as a home win');
+  check(grid[2][0].split('class="matrix-fixture"').length===4&&/>4–3<\/a><span class="smallmuted">20 Jan 2026<\/span>.*>4–0<\/a><span class="smallmuted">17 Feb 2026<\/span>.*<a class="matrix-score" [^>]*>1–4<\/a><span class="smallmuted">17 Feb 2026<\/span>/.test(grid[2][0]),'Several fixtures of one pairing share the cell, oldest day first, each with its date');
+  check(grid[1][0].includes('>—–—</a><span class="smallmuted">Walkover</span>')&&!grid[1][0].includes('matrix-score home')&&grid[0][1]==='><span class="matrix-fixture"><span class="matrix-score home" title="—">3–1</span></span></td>'&&!html.includes('href="javascript'),'A fixture without a score shows its status, and an address that is not plain https is not linked');
+  check(grid[0][0]===' class="matrix-self"></td>'&&grid[1][1].startsWith(' class="matrix-self"><span class="matrix-fixture">')&&grid[1][1].includes('>4–0</a>')&&html.split('class="matrix-fixture"').length-1===9&&!parts[0].includes('21 Feb 2026')&&html.includes('<h3>Team fixtures · 11</h3>')&&html.split('<td>21 Feb 2026</td>').length===2,'A fixture with one side unnamed is in no cell but stays in the full list under the grids');
+  check(JSON.stringify(formOf(parts[0]))===JSON.stringify(['1W 1L | D | L','W | L','1W 1L | 1D 1L | W | W']),'Form is each club\'s fixture days in the group, newest first: one fixture shows its letter, several a count of each');
+  check(parts[0].includes('<span class="matrix-day won" title="1 win"><span class="smallmuted">3 Feb 2026</span><b aria-hidden="true">W</b><span class="sr-only">1 win</span></span>')&&parts[0].includes('<span class="matrix-day" title="1 draw, 1 defeat"><span class="smallmuted">10 Feb 2026</span><b aria-hidden="true">1D 1L</b><span class="sr-only">1 draw, 1 defeat</span></span>')&&!/matrix-day won"[^>]*>(?:(?!<\/span><\/span>).)*[DL]<\/b>/.test(parts[0]),'A day is tinted only when every fixture was won, and its words say what the letters count');
+  check(!parts[0].includes('20 Feb 2026</span><b')&&!parts[0].includes('22 Feb 2026</span><b')&&parts[0].includes('Test Club</a><span class="smallmuted"> · 2 teams</span></th><td><div class="matrix-days">'),'Form leaves out fixtures without a result or a date and a club against itself');
+  check(parts[0].includes('A club with more than one team in the group has one row and one column')&&!html.includes('A cell with several scores')&&html.indexOf('Row: the club the source names first (home)')<html.indexOf('matrix-group')&&html.indexOf('Form: W won · D drawn · L lost')>html.indexOf('matrix-form'),'The notes say how to read the grid, that a club\'s teams share a row, and what form counts');
+  const el=tabOf(gridData,'el'),elPart=sectionsOf(el)[0];
+  check(elPart.includes('<h3>Πίνακας αποτελεσμάτων · Men</h3><span class="smallmuted">3 σωματεία · 9 συναντήσεις</span>')&&elPart.includes('Εντός ↓ · Εκτός →')&&elPart.includes(' · 2 ομάδες</span>')&&JSON.stringify(formOf(elPart))===JSON.stringify(['1Ν 1Η | Ι | Η','Ν | Η','1Ν 1Η | 1Ι 1Η | Ν | Ν'])&&elPart.includes('<span class="sr-only">1 ισοπαλία, 1 ήττα</span>')&&elPart.includes('aria-label="Test Club 4–1 Other Club · 3 Φεβ 2026 · Πηγή"')&&el.includes('Κενό κελί σημαίνει ότι το αρχείο δεν έχει τέτοια συνάντηση')&&el.includes('Φόρμα: Ν νίκη · Ι ισοπαλία · Η ήττα'),'Greek grid, form and notes');
+  const cupOnly=structuredClone(gridData);cupOnly.fixtures=[gridData.fixtures[10],fx('g2','c2','c1',1,4,'2026-03-08',70),fx('g3','c1','c3',4,0,'2026-03-08',71)];
+  const cupHtml=tabOf(cupOnly);
+  check(!cupHtml.includes('matrix')&&!cupHtml.includes('<h3>Team fixtures')&&cupHtml.split('<td>8 Mar 2026</td>').length===3,'Ties of two clubs get no grid and the tab is the list it was');
+  const plain=structuredClone(gridData);plain.standings=[];
+  plain.fixtures=[...gridData.fixtures.slice(0,6),fx('h1','c1','c2',4,0,'2026-03-01',70),fx('h2','c2','c3',4,1,'2026-03-01',70),fx('h3','c3','c1',0,4,'2026-03-02',70)];
+  const plainParts=sectionsOf(tabOf(plain));
+  check(plainParts.length===2&&plainParts[0].includes('<h3>Results grid · 1/2</h3><span class="smallmuted">3 clubs · 6 fixtures</span>')&&plainParts[1].includes('<h3>Results grid · 2/2</h3>')&&plainParts[1].includes('aria-label="Results grid · 2/2"')&&plainParts[0].includes('A cell with several scores')&&!plainParts[1].includes('A cell with several scores')&&!plainParts[0].includes('teams</span>')&&!plainParts[0].includes('more than one team'),'Groups the source does not name are numbered on the page only, and a full cell is explained without guessing its cause');
+  const loose=structuredClone(plain);loose.fixtures=plain.fixtures.slice(6).map(f=>({...f,source_url:'https://app.ttscore.io/league'}));
+  const looseParts=sectionsOf(tabOf(loose));
+  check(looseParts.length===1&&looseParts[0].includes('<h3>Results grid</h3>')&&cellsOf(looseParts[0])[2][1].includes('aria-label="Test Club 4–0 Other Club · 1 Mar 2026 · Source"'),'Fixtures whose address names no group form one grid');
+  const longRun=structuredClone(plain);longRun.fixtures=Array.from({length:7},(_,i)=>fx('d'+i,'c1','c2',i%2?4:1,i%2?1:4,`2026-03-0${i+1}`)).concat(fx('d7','c3','c1',0,4,'2026-03-07'),fx('d8','c1','c3',4,0,'2026-03-07'));
+  const runForm=formOf(sectionsOf(tabOf(longRun))[0]);
+  check(runForm[2]==='2W 1L | W | L | W | L'&&runForm[1]==='W | L | W | L | W'&&runForm[0]==='2L','Form shows at most the five newest fixture days, and a day of three fixtures is one count');
+  const undated=structuredClone(loose);undated.fixtures=loose.fixtures.map(f=>({...f,date:''}));
+  const undatedHtml=tabOf(undated);
+  check(sectionsOf(undatedHtml).length===1&&undatedHtml.split('class="matrix-fixture"').length===4&&!undatedHtml.includes('matrix-form')&&!undatedHtml.includes('Form: W won')&&undatedHtml.includes('aria-label="Test Club 4–0 Other Club · — · Source"'),'Fixtures without a date are in the grid, and a grid without dated results has no form table and no form note');
+  check(!/<t[dh][^>]*>\s*(?:Pts|Points|Played|Position)/.test(html)&&parts[0].split('<table').length===3,'The grid adds no totals, points or positions of its own');
+  // The hosted page as built: a competition's grid comes from its own result file. Whatever the
+  // archive holds this week, the page must put every fixture it accepts in its home row and away
+  // column and count each club's days as it says. The expectations below ask no more of the data
+  // than the page does: a fixture without both clubs is passed over, and so is one without a result.
+  const eventParts=built.meta.partitions.event,readPart=part=>JSON.parse(fs.readFileSync(path.join(root,'dist',part),'utf8'));
+  const clubName=id=>(built.clubs.find(c=>c.id===id)||{name:id}).name,escHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const groupsIn=fixtures=>{const lists=new Map();for(const f of fixtures){if(!f.home_club_id||!f.away_club_id)continue;const g=(String(f.source_url||'').match(/[?&]group=(\d+)/)||[])[1]||'';lists.set(g,[...(lists.get(g)||[]),f]);}
+   return [...lists.values()].map(list=>({list,clubs:[...new Set(list.flatMap(f=>[f.home_club_id,f.away_club_id]))].sort((a,b)=>String(clubName(a)).localeCompare(String(clubName(b)),'el')||String(a).localeCompare(String(b)))})).filter(g=>g.clubs.length>=3);};
+  // As on the page, a competition's fixtures are those of its file that name it.
+  const eventIds=Object.keys(eventParts).sort(),withGrid=[],own=(id,file)=>file.fixtures.filter(f=>f.event_id===id);
+  for(const id of eventIds){if(withGrid.length===2)break;const file=readPart(eventParts[id]);if(groupsIn(own(id,file)).length)withGrid.push([id,file]);}
+  for(const id of [...eventIds].reverse()){if(withGrid.some(([seen])=>seen===id))break;const file=readPart(eventParts[id]);if(groupsIn(own(id,file)).length){withGrid.push([id,file]);break;}}
+  check(built.fixtures.length===0,'The hosted page as built holds no fixtures of its own');
+  for(const [id,file] of withGrid){
+   const page=render('event/'+id,built,'en',async url=>({ok:true,json:async()=>readPart(url)}));await flush();
+   page.click('tab-fixtures');
+   const want=groupsIn(own(id,file)),got=sectionsOf(page.html),rest=[...got];
+   check(got.length===want.length&&page.html.split('class="matrix-fixture"').length-1===want.reduce((n,g)=>n+g.list.length,0)&&!/undefined|NaN/.test(got.join('')),`Built ${id}: one grid for each group of three or more clubs, holding each of its fixtures once`);
+   for(const g of want){
+    // The page orders its grids by the source's names; here each expected group finds its grid by its clubs.
+    const heads=g.clubs.map((club,i)=>`<span class="matrix-n" aria-hidden="true">${i+1}</span>`+(built.clubs.some(c=>c.id===club)?`<a class="text-link" href="${escHtml('#club/'+encodeURIComponent(club))}">${escHtml(clubName(club))}</a>`:escHtml(clubName(club))));
+    const at=rest.findIndex(part=>{const rows=part.slice(part.indexOf('<tbody>'),part.indexOf('</tbody>')).split('<tr><th scope="row">').slice(1);return rows.length===heads.length&&rows.every((r,i)=>r.startsWith(heads[i]));});
+    check(at>=0,`Built ${id}: a grid has one row header for each club of the group, in name order`);
+    if(at<0)continue;
+    const part=rest.splice(at,1)[0],cells=cellsOf(part),placed=g.list.every(f=>{const cell=cells[g.clubs.indexOf(f.home_club_id)][g.clubs.indexOf(f.away_club_id)],same=g.list.filter(o=>o.home_club_id===f.home_club_id&&o.away_club_id===f.away_club_id);
+     return cell.split('class="matrix-fixture"').length-1===same.length&&cell.includes(`>${escHtml(`${f.home_score??'—'}–${f.away_score??'—'}`)}</`);});
+    check(cells.every(r=>r.length===g.clubs.length)&&placed,`Built ${id}: every score is in its home row and away column`);
+    const days=club=>{const tally=new Map();for(const f of g.list){const home=f.home_club_id===club,away=f.away_club_id===club;if(home===away||f.status!=='completed'||!Number.isFinite(f.home_score)||!Number.isFinite(f.away_score)||!/^\d{4}-\d{2}-\d{2}$/.test(f.date||''))continue;
+      const mine=home?f.home_score:f.away_score,theirs=home?f.away_score:f.home_score,day=tally.get(f.date)||[0,0,0];day[mine>theirs?0:mine<theirs?2:1]++;tally.set(f.date,day);}
+     return [...tally].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5).map(([,day])=>day.map((n,i)=>n?(day[0]+day[1]+day[2]>1?n:'')+'WDL'[i]:'').filter(Boolean).join(' ')).join(' | ');};
+    check(JSON.stringify(formOf(part))===JSON.stringify(g.clubs.map(days).filter(Boolean)),`Built ${id}: each club's form is its five newest fixture days in the group`);
+   }
+  }
+ }
  const hostedInsight=structuredClone(insight);hostedInsight.matches=[];delete hostedInsight.match_ranks;
  hostedInsight.meta={...hostedInsight.meta,partitions:{player:{p1:'records/p1i.json'},event:{},club:{}}};
  const hostedBreakdown=render('player/p1',hostedInsight,'en',async()=>({ok:true,json:async()=>({matches:insight.matches,doubles:[],fixtures:[],match_ranks:insight.match_ranks})}));await flush();
