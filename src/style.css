@@ -286,6 +286,13 @@ a.form-day:hover,a.form-day:focus-visible{border-color:var(--accent-line)}
 .stat-row b{font-weight:800;color:var(--text)}
 .stat-row .won{color:var(--win);font-weight:700}
 .stat-row .lost{color:var(--loss);font-weight:700}
+/* Journey on a profile: blocks of rows that share the panel's width and stack on a phone. */
+.journey-panel{margin-bottom:24px}
+.journey-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:4px 30px;align-items:start}
+.journey-block h4{margin:10px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.journey-block .stat-row>:last-child{font-variant-numeric:tabular-nums}
+.journey-under{display:block;margin-top:2px}
+.journey-panel .source-note{margin:14px 0 0}
 
 /* Tables */
 .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line);background:var(--surface)}

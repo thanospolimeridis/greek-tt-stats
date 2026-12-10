@@ -86,6 +86,8 @@ Object.assign(dictionary.el,{formTitle:"Φόρμα",formLatest:"Πιο πρόσ�
 Object.assign(dictionary.en,{formTitle:"Form",formLatest:"Most recent match days · wins–losses on each",formRecord:"Record over these days",formRunLatest:"Match days in a row without a defeat, up to the latest match",formRunBest:"Most match days in a row without a defeat in the archive",formRunBestLatest:"Most match days in a row without a defeat in the archive, up to the latest match",formDay:"day",formDays:"days",formWins:"wins",formNote:"The source gives each match's date but not its time, so form is counted in whole match days: a day with a defeat ends a run, whatever else was won that day."});
 Object.assign(dictionary.el,{showAll:'Εμφάνιση όλων'});
 Object.assign(dictionary.en,{showAll:'Show all'});
+Object.assign(dictionary.el,{journeyTitle:"Διαδρομή στο αρχείο",journeyFirst:"Παλαιότερες εγγραφές στο αρχείο",journeyFirstList:"Πρώτη λίστα κατάταξης",journeyFirstSingle:"Πρώτος αγώνας απλού",journeyFirstDouble:"Πρώτος αγώνας διπλού",journeyArchiveStart:"η παλαιότερη λίστα του αρχείου",journeyCategories:"Κατηγορίες στις λίστες κατάταξης",journeyList:"λίστα",journeyLists:"λίστες",journeyClubs:"Καταγράφεται με",journeySheets:"φύλλα αγώνα",journeyMatchDay:"αγωνιστική ημέρα",journeyMatchDays:"αγωνιστικές ημέρες",journeyRankClub:"νεότερη λίστα κατάταξης",journeyMilestones:"Ορόσημα στο αρχείο",journeyNthMatch:"{n}ός αγώνας απλού",journeyNthWin:"{n}ή νίκη στο απλό",journeyNote:"Το αρχείο δεν είναι πλήρες: «πρώτος» σημαίνει η παλαιότερη εγγραφή που υπάρχει εδώ, όχι η πρώτη εμφάνιση του αθλητή. Μετρά ολόκληρο το αρχείο, όποια επιλογή κι αν ισχύει παρακάτω.",journeyClubNote:"Τα σωματεία είναι όπως αναγράφονται στα φύλλα αγώνα κάθε περιόδου: παρατηρήσεις, όχι μητρώο μελών. Οι παλαιότερες λίστες κατάταξης συλλέχθηκαν αργότερα, με το σωματείο που έδειχνε τότε η πηγή, γι' αυτό μόνο τα φύλλα αγώνα χρονολογούν σωματείο.",journeyMarkNote:"Ένα ορόσημο χρονολογείται με την αγωνιστική του ημέρα: η πηγή δίνει ημερομηνίες, όχι ώρες."});
+Object.assign(dictionary.en,{journeyTitle:"Journey in the archive",journeyFirst:"Earliest records in the archive",journeyFirstList:"First ranking list",journeyFirstSingle:"First singles match",journeyFirstDouble:"First doubles match",journeyArchiveStart:"the archive's earliest list",journeyCategories:"Categories on the ranking lists",journeyList:"list",journeyLists:"lists",journeyClubs:"Listed with",journeySheets:"match sheets",journeyMatchDay:"match day",journeyMatchDays:"match days",journeyRankClub:"newest ranking list",journeyMilestones:"Milestones in the archive",journeyNthMatch:"{n}th singles match",journeyNthWin:"{n}th singles win",journeyNote:"The archive is incomplete: \"first\" means the earliest record held here, not the athlete's first appearance. The whole archive is counted, whatever is selected below.",journeyClubNote:"Clubs are as written on each season's match sheets: observations, not a membership record. Past ranking lists were collected later, with the club the source showed then, so only match sheets date a club.",journeyMarkNote:"A milestone is dated by its match day: the source gives dates, not times."});
 Object.assign(dictionary.el,{follow:"Ακολούθηση",following:"Ακολουθείτε",followHint:"Όσους ακολουθείτε εμφανίζονται στην αρχική σελίδα. Η λίστα φυλάσσεται μόνο σε αυτόν τον browser.",followStop:"Διακοπή παρακολούθησης:",followNoResults:"Χωρίς αποτελέσματα στο αρχείο",followPlayersNote:"Νίκες–ήττες σε αγώνες απλού την πιο πρόσφατη αγωνιστική ημέρα του αθλητή, και η θέση του στην τελευταία επίσημη κατάταξη.",followClubsNote:"Νίκες–ήττες σε ομαδικές συναντήσεις την πιο πρόσφατη ημέρα που αγωνίστηκε το σωματείο.",followKept:"Η λίστα φυλάσσεται μόνο σε αυτόν τον browser και δεν αποστέλλεται πουθενά. Αλλάζει με το αστέρι στη σελίδα κάθε αθλητή ή σωματείου.",followAll:"Εμφάνιση όλων",followFewer:"Εμφάνιση λιγότερων",followDraws:"ισοπαλίες"});
 Object.assign(dictionary.en,{follow:"Follow",following:"Following",followHint:"Those you follow appear on the home page. The list is kept in this browser only.",followStop:"Stop following",followNoResults:"No results in the archive",followPlayersNote:"Wins–defeats in singles on the athlete's most recent match day, and the position in the latest official ranking.",followClubsNote:"Wins–defeats in team fixtures on the most recent day the club played.",followKept:"The list is kept in this browser only and is sent nowhere. Change it with the star on any athlete's or club's page.",followAll:"Show all",followFewer:"Show fewer",followDraws:"drawn"});
 const state={phaseFilter:'all',lang:(()=>{try{return localStorage.getItem('tt_lang')==='en'?'en':'el'}catch{return 'el'}})(), query:'', season:'all',type:'all',rankCategory:'all',rankDate:'latest',page:0,h2hQuery1:'',h2hQuery2:'',detailTab:'matches',withResults:true,eventTab:'',eventPlayer:'',eventCategory:'all',profileKind:'all',clubSeason:'',rosterCat:'',rosterSort:'',rosterDate:'',rosterShown:0,rosterKey:'',chartRange:'all',chartCat:''};
@@ -608,6 +610,70 @@ function playerInsights(done,id){
 }
 // Says which other source identities a corrected profile includes (see identity_corrections.py).
 function mergedNote(id){const ids=mergedInto('players',id);return ids.length?`<div class="proof">${esc(t('includesRecorded'))} ${esc(ids.map(v=>regNo(v)||t('noRegNo')).join(', '))}</div>`:'';}
+// The journey on a profile: the earliest records the archive holds for the athlete, the ranking
+// categories listed in, the clubs listed with, and round-number milestones. It counts the whole
+// archive, whatever scope is selected below it. What keeps it honest:
+// - "First" is the earliest record held here. The archive is incomplete, so it is never a debut.
+// - Only match sheets date a club. The past ranking lists were collected later and carry the club
+//   the source showed then, so of the lists only each category's newest says where an athlete is
+//   listed. Clubs are sets per season, with no order inside one, and "listed with", not a transfer.
+//   A line covers seasons in a row that each have a sheet; it never spans a season without one.
+// - A milestone is the match day on which the count of matches or wins reached the number: the
+//   order of one day's matches is unknown. Nothing here counts defeats.
+// - A row that does not fit (no day, no season, an unknown club) is left out. A completed match
+//   without a day, or without a winner among its two players, leaves every count open, so then
+//   no first match and no milestone is named.
+const JOURNEY_MARKS=[50,100,250,500,750,1000,1500,2000],JOURNEY_SEASON=/^\d{4}-\d{2}$/;
+let journeyListStart=null;
+function journeyPanel(id,matches,ranks){
+ const span=(a,b)=>a===b?datefmt(a):`${datefmt(a)} – ${datefmt(b)}`;
+ const row=(label,value,under='')=>`<div class="stat-row"><span>${label}${under?`<span class="smallmuted journey-under">${under}</span>`:''}</span><span>${value}</span></div>`;
+ const block=(title,rows)=>rows.length?`<div class="journey-block"><h4>${esc(t(title))}</h4>${rows.join('')}</div>`:'';
+ const on=(date,events)=>{const only=events.size===1?[...events][0]:'',name=only&&eventById.has(only)?getEvent(only).name:'';return name?`<a class="text-link" href="#event/${encodeURIComponent(only)}" title="${esc(name)}" aria-label="${datefmt(date)} · ${esc(name)}">${datefmt(date)}</a>`:datefmt(date);};
+ const clubLink=club=>link('#club/'+encodeURIComponent(club),getClub(club).name);
+ const played=matches.filter(m=>m.status==='completed'&&[m.player1_id,m.player2_id].includes(id));
+ const sound=played.every(m=>ISO_DAY.test(m.date||'')&&[m.player1_id,m.player2_id].includes(m.winner_id)),days=sound?matchDays(played,id):[];
+ const lists=[...new Set(ranks.map(r=>r.date).filter(d=>ISO_DAY.test(d||'')))].sort();
+ if(journeyListStart===null)journeyListStart=(db.meta.ranking_dates?Object.values(db.meta.ranking_dates).flat():db.rankings.map(r=>r.date)).reduce((a,d)=>ISO_DAY.test(d||'')&&(!a||d<a)?d:a,'');
+ const firsts=[];
+ if(lists.length)firsts.push(row(esc(t('journeyFirstList')),datefmt(lists[0]),lists[0]===journeyListStart?esc(t('journeyArchiveStart')):''));
+ if(days.length)firsts.push(row(esc(t('journeyFirstSingle')),on(days[0].date,days[0].events)));
+ const pairs=(db.doubles||[]).filter(m=>m.status==='completed'&&[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id));
+ if(pairs.length&&pairs.every(m=>ISO_DAY.test(m.date||''))){
+  const first=pairs.reduce((a,m)=>m.date<a?m.date:a,pairs[0].date);
+  firsts.push(row(esc(t('journeyFirstDouble')),on(first,new Set(pairs.filter(m=>m.date===first).map(m=>m.event_id)))));
+ }
+ const cats=new Map();
+ for(const r of ranks){if(!r.category||!ISO_DAY.test(r.date||''))continue;if(!cats.has(r.category))cats.set(r.category,new Set());cats.get(r.category).add(r.date);}
+ const catRows=[...cats.keys()].sort(byCategory).map(c=>{const d=[...cats.get(c)].sort();return row(esc(c),`<b>${d.length}</b> ${esc(t(d.length===1?'journeyList':'journeyLists'))}`,span(d[0],d[d.length-1]));});
+ // Seasons in a row with the same set of clubs make one run; each club keeps its own match days.
+ // A season without a sheet ends the run: a line never spans a season nothing was observed in.
+ const seasons=new Map();
+ for(const m of played){
+  const season=getEvent(m.event_id).season||'',club=m.player1_id===id?m.club1_id:m.club2_id;
+  if(!JOURNEY_SEASON.test(season)||!ISO_DAY.test(m.date||'')||!clubById.has(club))continue;
+  if(!seasons.has(season))seasons.set(season,new Map());
+  const clubs=seasons.get(season);if(!clubs.has(club))clubs.set(club,new Set());clubs.get(club).add(m.date);
+ }
+ const runs=[];
+ for(const season of [...seasons.keys()].sort()){
+  const clubs=seasons.get(season),key=[...clubs.keys()].sort().join('|'),last=runs[runs.length-1];
+  if(last&&last.key===key&&Number(season.slice(0,4))===Number(last.to.slice(0,4))+1){last.to=season;for(const [club,dates] of clubs)for(const d of dates)last.clubs.get(club).add(d);}
+  else runs.push({key,from:season,to:season,clubs:new Map([...clubs].map(([club,dates])=>[club,new Set(dates)]))});
+ }
+ const clubRows=runs.flatMap(run=>[...run.clubs].sort((a,b)=>b[1].size-a[1].size||getClub(a[0]).name.localeCompare(getClub(b[0]).name,'el')).map(([club,dates])=>row(clubLink(club),esc(run.from===run.to?run.from:`${run.from} – ${run.to}`),`${esc(t('journeySheets'))} · ${dates.size} ${esc(t(dates.size===1?'journeyMatchDay':'journeyMatchDays'))}`)));
+ const current=rankingIndex().byPlayer.get(id)||[],listed=[...new Set(current.map(r=>r.club_id).filter(c=>clubById.has(c)))];
+ if(listed.length===1)clubRows.push(row(clubLink(listed[0]),datefmt(current.reduce((a,r)=>r.date>a?r.date:a,'')),esc(t('journeyRankClub'))));
+ const markRows=[];let total=0,won=0;
+ for(const day of days){
+  const before=[total,won];total+=day.won+day.lost;won+=day.won;
+  for(const mark of JOURNEY_MARKS)for(const [key,was,now] of [['journeyNthMatch',before[0],total],['journeyNthWin',before[1],won]])if(was<mark&&mark<=now)markRows.push(row(esc(t(key).replace('{n}',mark)),on(day.date,day.events)));
+ }
+ const blocks=block('journeyFirst',firsts)+block('journeyCategories',catRows)+block('journeyClubs',clubRows)+block('journeyMilestones',markRows);
+ if(!blocks)return '';
+ const notes=[t('journeyNote'),clubRows.length?t('journeyClubNote'):'',markRows.length?t('journeyMarkNote'):''].filter(Boolean).join(' ');
+ return `<section class="white-panel journey-panel"><h3>${esc(t('journeyTitle'))}</h3><div class="journey-grid">${blocks}</div><p class="source-note">${esc(notes)}</p></section>`;
+}
 function playerPage(id){
  const p=playerById.get(id);if(!p)return notFound();
  const allMs=[...(matchesByPlayer.get(id)||[])].sort((a,b)=>b.date.localeCompare(a.date));
@@ -625,7 +691,7 @@ function playerPage(id){
  const eventRows=[...byEvent.values()].sort((a,b)=>b.last.localeCompare(a.last)).map(r=>`<tr><td>${datefmt(r.last)}</td><td>${link('#event/'+encodeURIComponent(r.ev.id),r.ev.name)}<div class="smalltext">${esc(r.ev.season||'')}</div></td><td>${kindTag(r.ev)}</td><td>${r.played}</td><td><span class="score">${r.won}–${r.played-r.won}</span></td></tr>`);
  const page=paginate(ms);
  const scopes=['all','individual','team'].map(k=>`<button type="button" id="scope-${k}" class="seg-btn ${state.profileKind===k?'active':''}" aria-pressed="${state.profileKind===k}">${esc(t('scope_'+k))} · ${scopeCount(k)}</button>`).join('');
- return `<main class="container main">${crumb([['home',t('home')],['players',t('players')],['player/'+id,p.name]])}<div class="detailhead"><div class="detailhead-top"><div class="profile-head"><div class="avatar big">${esc(initials(p.name))}</div><div class="detail-title-area"><span class="kicker">${esc(regNo(id)||t('players'))}</span><h1 class="title-detail">${esc(p.name)}</h1><div class="detail-chips"><span>♧ ${esc(getClub(p.club_id).name)}${p.club_as_of?' · '+datefmt(p.club_as_of):''}</span>${latest?`<span>${esc(t('rank'))}: ${seniorFirst(ranks.filter(r=>r.date===latest.date)).map(r=>`#${esc(r.rank)} ${esc(r.category)}`).join(' · ')}${latest.points!=null?' · '+esc(fmtPoints(latest.points))+' '+esc(t('points')):''} · ${datefmt(latest.date)}</span>`:''}</div>${mergedNote(id)}</div></div><div class="head-actions">${followButton('player',id)}<a class="ghost-btn small" href="${esc(h2hHref(id,''))}">${esc(t('compare'))} →</a></div></div></div>${rankingSection(ranks)}${statusBox(done.length?'statsNotComplete':'noPlayerMatches')}<div class="seg seg-wide" role="group" aria-label="${esc(t('type'))}">${scopes}</div><div class="results-grid"><div class="metric"><span>${esc(t('wins'))}</span><strong>${done.length?wins:'—'}</strong></div><div class="metric"><span>${esc(t('losses'))}</span><strong>${done.length?losses:'—'}</strong></div><div class="metric"><span>${esc(t('winRate'))}</span><strong>${rate===null?'—':rate+'%'}</strong></div></div>${done.length?playerInsights(done,id):''}${done.length?`<div class="profile-grid"><section><div class="section-header"><h3>${esc(t('bySeason'))}</h3></div>${dataTable(['season','events','played','wins','losses','winRate'],seasonRows)}</section><section><div class="section-header"><h3>${esc(t('eventsPlayed'))} · ${byEvent.size}</h3></div>${dataTable(['date','events','type','played','record'],eventRows)}</section></div>`:''}<div class="section-header"><h3>${esc(t('playerHistory'))}</h3></div>${dataTable(['date','opponent','score','events','source'],page.rows.map(m=>matchRow(m,id)),'noPlayerMatches')}${page.controls}<div class="section-header"><h3>${esc(t('doubles'))}</h3></div>${doublesTable((db.doubles||[]).filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id)))}<p class="source-note" style="margin-top:22px">${esc(t('statsNotComplete'))}</p></main>`;
+ return `<main class="container main">${crumb([['home',t('home')],['players',t('players')],['player/'+id,p.name]])}<div class="detailhead"><div class="detailhead-top"><div class="profile-head"><div class="avatar big">${esc(initials(p.name))}</div><div class="detail-title-area"><span class="kicker">${esc(regNo(id)||t('players'))}</span><h1 class="title-detail">${esc(p.name)}</h1><div class="detail-chips"><span>♧ ${esc(getClub(p.club_id).name)}${p.club_as_of?' · '+datefmt(p.club_as_of):''}</span>${latest?`<span>${esc(t('rank'))}: ${seniorFirst(ranks.filter(r=>r.date===latest.date)).map(r=>`#${esc(r.rank)} ${esc(r.category)}`).join(' · ')}${latest.points!=null?' · '+esc(fmtPoints(latest.points))+' '+esc(t('points')):''} · ${datefmt(latest.date)}</span>`:''}</div>${mergedNote(id)}</div></div><div class="head-actions">${followButton('player',id)}<a class="ghost-btn small" href="${esc(h2hHref(id,''))}">${esc(t('compare'))} →</a></div></div></div>${rankingSection(ranks)}${journeyPanel(id,allMs,ranks)}${statusBox(done.length?'statsNotComplete':'noPlayerMatches')}<div class="seg seg-wide" role="group" aria-label="${esc(t('type'))}">${scopes}</div><div class="results-grid"><div class="metric"><span>${esc(t('wins'))}</span><strong>${done.length?wins:'—'}</strong></div><div class="metric"><span>${esc(t('losses'))}</span><strong>${done.length?losses:'—'}</strong></div><div class="metric"><span>${esc(t('winRate'))}</span><strong>${rate===null?'—':rate+'%'}</strong></div></div>${done.length?playerInsights(done,id):''}${done.length?`<div class="profile-grid"><section><div class="section-header"><h3>${esc(t('bySeason'))}</h3></div>${dataTable(['season','events','played','wins','losses','winRate'],seasonRows)}</section><section><div class="section-header"><h3>${esc(t('eventsPlayed'))} · ${byEvent.size}</h3></div>${dataTable(['date','events','type','played','record'],eventRows)}</section></div>`:''}<div class="section-header"><h3>${esc(t('playerHistory'))}</h3></div>${dataTable(['date','opponent','score','events','source'],page.rows.map(m=>matchRow(m,id)),'noPlayerMatches')}${page.controls}<div class="section-header"><h3>${esc(t('doubles'))}</h3></div>${doublesTable((db.doubles||[]).filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id)))}<p class="source-note" style="margin-top:22px">${esc(t('statsNotComplete'))}</p></main>`;
 }
 // Club overview for one season (or all): the source's league positions, who played
 // team matches for the club, and its fixtures seen from the club's side.

@@ -335,6 +335,37 @@ def ranked_catalog():
              single('walkover','2025-01-15','p1','p2',status='walkover')]
     return {'rankings':rankings,'matches':matches,'doubles':[],'fixtures':[],'players':[],'clubs':[],'events':[],'meta':{}}
 
+class JourneyInputTests(unittest.TestCase):
+    """The journey panel on a profile is computed in the page from the athlete's own
+    file. The build adds nothing for it, so this holds the build to what the panel reads."""
+    def test_a_player_file_carries_every_list_and_whole_match_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            def listed(category,date,club):
+                return {'id':f'r-{category}-{date}','player_id':'p1','category':category,'date':date,'rank':3,'points':10.0,
+                        'club_id':club,'source_id':'s','source_url':'https://example.org/r'}
+            rankings=[listed('Men','2025-01-01','c1'),listed('Boys','2025-01-01','c1'),listed('Men','2025-03-01','c2')]
+            match={'id':'m1','event_id':'e1','date':'2025-02-01','player1_id':'p1','player2_id':'p2','club1_id':'c1','club2_id':'c9',
+                   'winner_id':'p1','status':'completed'}
+            event={'id':'e1','name':'Open','season':'2024-25','source_url':'https://example.org/e','source_id':'x'}
+            data={'rankings':rankings,'matches':[match],'doubles':[],'fixtures':[],'players':[],'clubs':[],'events':[event],'meta':{}}
+            (root/'data'/'catalog.json').write_text(json.dumps(data))
+            build_site(root)
+            hosted=json.loads(re.search(r'id="site-data">(.*?)</script>',(root/'dist'/'index.html').read_text(),re.S)[1])
+            own=json.loads((root/'dist'/hosted['meta']['partitions']['player']['p1']).read_text())
+            # Every list the athlete is in, each with its date, category and club: not the newest alone.
+            packed=own['rankings']
+            self.assertEqual(sorted((packed['snapshots'][s][0],packed['snapshots'][s][1],packed['clubs'][club]) for s,_,_,_,club,*_ in packed['rows']),
+                             [('2025-01-01','Boys','c1'),('2025-01-01','Men','c1'),('2025-03-01','Men','c2')])
+            # The match row whole, with the clubs of its sheet; its season comes from the page's own events.
+            self.assertEqual(own['matches'],[match])
+            self.assertEqual([e['season'] for e in hosted['events']],['2024-25'])
+            # The page itself keeps each category's newest list, and knows every list date of the archive.
+            self.assertEqual(sorted(hosted['rankings']['snapshots'][s][:2] for s,*_ in hosted['rankings']['rows']),[['2025-01-01','Boys'],['2025-03-01','Men']])
+            self.assertEqual(hosted['meta']['ranking_dates'],{'Boys':['2025-01-01'],'Men':['2025-03-01','2025-01-01']})
+
+
 class RankingMoveTests(unittest.TestCase):
     def rows(self):
         def row(player, category, date, rank):

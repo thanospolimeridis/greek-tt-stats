@@ -714,6 +714,89 @@ async function hostedChecks(){
  hostedInsight.meta={...hostedInsight.meta,partitions:{player:{p1:'records/p1i.json'},event:{},club:{}}};
  const hostedBreakdown=render('player/p1',hostedInsight,'en',async()=>({ok:true,json:async()=>({matches:insight.matches,doubles:[],fixtures:[],match_ranks:insight.match_ranks})}));await flush();
  check(hostedBreakdown.html.includes('Best wins')&&hostedBreakdown.html.includes('<strong>#2</strong>'),'Hosted profiles read match positions from the player file');
+ // The journey panel on a profile (journeyPanel in src/app.js): the earliest records, the ranking
+ // categories, the clubs of the match sheets by season, and milestones dated by their match day.
+ {
+  const journeyPart=html=>{const at=html.indexOf('<section class="white-panel journey-panel">');return at<0?'':html.slice(at,html.indexOf('</section>',at)+10)};
+  const plain=s=>s.replace(/<[^>]+>/g,'');
+  // Each row as "label | small text under it | value", without its markup.
+  const journeyRows=part=>[...part.matchAll(/<div class="stat-row"><span>(.*?)(?:<span class="smallmuted journey-under">(.*?)<\/span>)?<\/span><span>(.*?)<\/span><\/div>/g)].map(m=>[m[1],m[2]||'',m[3]].map(plain).join(' | '));
+  const titles=part=>[...part.matchAll(/<h4>(.*?)<\/h4>/g)].map(m=>m[1]).join('|');
+  const single=(id,date,event,won,club,extra={})=>({id,event_id:event,date,player1_id:'p1',player2_id:'p2',winner_id:won?'p1':'p2',club1_id:club,club2_id:'c2',score1:won?3:0,score2:won?0:3,status:'completed',source_url:'https://app.ttscore.io/test',...extra});
+  const travelled=structuredClone(sample);
+  travelled.clubs.push({id:'c3',name:'Third "<b>" Club'},{id:'c4',name:'Past List Club'});
+  travelled.events.push({id:'j23',name:'Old "<b>" Open',season:'2023-24'},{id:'j24',name:'Mid Open',season:'2024-25'},{id:'j25',name:'New Open',season:'2025-26'},{id:'jbad',name:'Season unknown',season:'2025'});
+  travelled.matches=[single('a1','2023-10-01','j23',true,'c1'),single('a2','2023-10-02','j23',false,'c1'),
+   {...single('a3','2024-11-05','j24',true,'c2'),player1_id:'p2',player2_id:'p1',winner_id:'p1',club1_id:'c2',club2_id:'c1'},
+   single('a4','2025-10-10','j25',true,'c3'),single('a5','2025-10-10','j25',true,'c3'),single('a6','2025-10-11','j25',false,'c3'),single('a7','2025-12-01','j25',true,'c1'),
+   single('a8','2025-12-02','j25',true,'unknown-club'),single('a9','2025-09-01','jbad',true,'c4'),single('a10','2025-12-03','j25',true,'c4',{status:'walkover'})];
+  travelled.doubles=[{id:'jd1',event_id:'j24',date:'2024-11-06',side1_name:'A / B',side2_name:'C / D',winner_side:'1',score1:3,score2:0,games:[[11,5],[11,5],[11,5]],status:'completed',player1_id:'p2',partner1_id:'p1',player2_id:'',partner2_id:'',identity_status:'resolved_members',source_url:'https://app.ttscore.io/test'}];
+  const listed=(id,category,date,club,player='p1')=>({id,player_id:player,category,date,rank:5,points:90,club_id:club,source_url:'https://app.ttscore.io/test'});
+  travelled.rankings=[listed('jr1','Άνδρες','2026-02-03','c2'),listed('jr2','Άνδρες','2026-01-03','c4'),listed('jr3','Έφηβοι','2026-01-03','c2')];
+  const page=render('player/p1',travelled,'en'),part=journeyPart(page.html);
+  check(titles(part)==='Earliest records in the archive|Categories on the ranking lists|Listed with'&&part.includes('<h3>Journey in the archive</h3>'),'The journey has a block for the earliest records, the categories and the clubs, and none for milestones that were not reached');
+  check(page.html.indexOf('journey-panel')>page.html.indexOf('rchart-panel')&&page.html.indexOf('journey-panel')<page.html.indexOf('seg seg-wide'),'The journey sits under the ranking history, above the choice of competitions');
+  const rows=journeyRows(part);
+  check(rows.slice(0,3).join('\n')==="First ranking list | the archive&#39;s earliest list | 3 Jan 2026\nFirst singles match |  | 1 Oct 2023\nFirst doubles match |  | 6 Nov 2024",'The earliest ranking list, singles match and doubles match the archive holds are each named by kind');
+  check(part.includes('<a class="text-link" href="#event/j23" title="Old &quot;&lt;b&gt;&quot; Open" aria-label="1 Oct 2023 · Old &quot;&lt;b&gt;&quot; Open">1 Oct 2023</a>'),'A day with one competition links to it, with the name escaped');
+  check(rows.slice(3,5).join('\n')==='Άνδρες | 3 Jan 2026 – 3 Feb 2026 | 2 lists\nΈφηβοι | 3 Jan 2026 | 1 list','Each ranking category is shown as the source names it, senior first, with its lists and their dates');
+  check(rows.slice(5).join('\n')==='Test Club | match sheets · 3 match days | 2023-24 – 2024-25\nThird &quot;&lt;b&gt;&quot; Club | match sheets · 2 match days | 2025-26\nTest Club | match sheets · 1 match day | 2025-26\nOther Club | newest ranking list | 3 Feb 2026','Clubs come from the match sheets: seasons in a row with the same clubs are one line, a season with two clubs lists both, and the newest ranking list adds its own');
+  check(!part.includes('Past List Club')&&!part.includes('unknown-club')&&!part.includes('Season unknown'),'A past ranking list dates no club, and a sheet with an unknown club or season is left out');
+  check(part.includes('href="#club/c3"')&&!/transfer|moved|joined|left /i.test(part)&&!/defeat|losing|lost|loss/i.test(part)&&!/\bage\b|years old|born/i.test(part),'Clubs are links and "listed with": the panel speaks of no transfer, no defeat and no age');
+  page.click('scope-team');
+  check(journeyPart(page.html)===part&&page.html.includes('id="scope-team" class="seg-btn active"'),'The journey counts the whole archive, whatever kind of competition is selected');
+  const older=structuredClone(travelled);older.rankings.push(listed('jr4','Άνδρες','2025-06-01','c2','p2'));
+  check(journeyRows(journeyPart(render('player/p1',older,'en').html))[0]==='First ranking list |  | 3 Jan 2026','A first list is marked as the archive\'s earliest only when it is');
+  const gapped=structuredClone(travelled);gapped.rankings=[];gapped.matches=[single('g1','2023-10-01','j23',true,'c1'),single('g2','2025-10-10','j25',true,'c1')];
+  check(journeyRows(journeyPart(render('player/p1',gapped,'en').html)).slice(-2).join('\n')==='Test Club | match sheets · 1 match day | 2023-24\nTest Club | match sheets · 1 match day | 2025-26','A season without a sheet ends a line: the same club before and after it is two lines, not one span');
+  const split=structuredClone(travelled);split.rankings[2].club_id='c1';
+  check(!journeyRows(journeyPart(render('player/p1',split,'en').html)).some(r=>r.includes('newest ranking list')),'When the newest lists disagree on the club, none is named');
+  // Milestones: nine days of seven matches, six of them won. The 50th match falls on the eighth day
+  // and the 50th win on the ninth, whichever order the day's matches come in.
+  const marked=structuredClone(travelled);marked.doubles=[];marked.rankings=[];
+  marked.matches=Array.from({length:9},(_,d)=>Array.from({length:7},(_,i)=>single(`k${d}-${i}`,`2026-03-0${d+1}`,d===7&&i>3?'j24':'j25',i>0,'c1'))).flat();
+  marked.matches.push(single('kw','2026-03-07','j25',true,'c1',{status:'walkover'}));
+  const markPart=journeyPart(render('player/p1',marked,'en').html),markRows=journeyRows(markPart);
+  check(titles(markPart).endsWith('|Milestones in the archive')&&markRows.slice(-2).join('\n')==='50th singles match |  | 8 Mar 2026\n50th singles win |  | 9 Mar 2026','A milestone is the match day on which the count of matches or of wins reached the number; a walkover is not counted');
+  check(markPart.includes('<span>8 Mar 2026</span>')&&markPart.includes('title="New Open" aria-label="9 Mar 2026 · New Open">9 Mar 2026</a>')&&markPart.includes('A milestone is dated by its match day'),'A milestone day links to its competition only when it has one, and the panel says why it names days');
+  const shuffledMarks=structuredClone(marked);shuffledMarks.matches.reverse();
+  check(journeyPart(render('player/p1',shuffledMarks,'en').html)===markPart,'The order of the matches in the data, or within a day, changes nothing in the journey');
+  const undated=structuredClone(marked);undated.matches.push(single('ku','','j25',true,'c1'));
+  const undatedRows=journeyRows(journeyPart(render('player/p1',undated,'en').html));
+  const unwon=structuredClone(marked);unwon.matches.push(single('kn','2026-03-09','j25',true,'c1',{winner_id:'p9'}));
+  check(undatedRows.join('\n')==='Test Club | match sheets · 9 match days | 2024-25 – 2025-26'&&journeyRows(journeyPart(render('player/p1',unwon,'en').html)).join('\n')===undatedRows.join('\n'),'A completed match without a day, or without a winner among its two players, leaves the counts open: no first match and no milestone is named, and the dated sheets still show the club');
+  const greek=journeyPart(render('player/p1',marked,'el').html),greekFull=journeyPart(render('player/p1',travelled,'el').html);
+  check(greekFull.includes('<h3>Διαδρομή στο αρχείο</h3>')&&greekFull.includes('<h4>Καταγράφεται με</h4>')&&greekFull.includes('φύλλα αγώνα · 3 αγωνιστικές ημέρες')&&greekFull.includes('η παλαιότερη λίστα του αρχείου')&&greek.includes('50ός αγώνας απλού')&&greek.includes('50ή νίκη στο απλό')&&!/μεταγραφ|ήττ|ηλικ/.test(greek+greekFull),'The journey is in Greek too, with the same care in its wording');
+  const listsOnly=journeyPart(render('player/p1',rankingsOnly,'en').html);
+  check(titles(listsOnly)==='Earliest records in the archive|Categories on the ranking lists'&&journeyRows(listsOnly).join('\n')==="First ranking list | the archive&#39;s earliest list | 3 Jan 2026\nMen | 3 Jan 2026 – 3 Feb 2026 | 2 lists",'An athlete with ranking lists and no results still has a journey, of lists only');
+  check(journeyPart(render('player/p2',rankingsOnly,'en').html)===''&&render('player/p2',rankingsOnly,'en').html.includes('</main>'),'An athlete the archive holds nothing dated for has no journey panel');
+  // The hosted page reads the same journey from the athlete's own file.
+  const hostedJourney=structuredClone(travelled);hostedJourney.matches=[];hostedJourney.doubles=[];hostedJourney.rankings=[travelled.rankings[0],travelled.rankings[2]];
+  hostedJourney.meta={...hostedJourney.meta,ranking_dates:{'Άνδρες':['2026-02-03','2026-01-03'],'Έφηβοι':['2026-01-03']},partitions:{player:{p1:'records/pj.json'},event:{},club:{}}};
+  const asked=[],hostedPage=render('player/p1',hostedJourney,'en',async url=>{asked.push(url);return {ok:true,json:async()=>({matches:travelled.matches,doubles:travelled.doubles,fixtures:[],rankings:travelled.rankings})};});await flush();
+  check(journeyPart(hostedPage.html)===part&&asked.join()==='records/pj.json','The hosted profile shows the same journey from the one file the profile already loads');
+  // The built page's own files, whatever this week's data are. These checks run in the unattended
+  // weekly refresh, so they ask no more of the data than the page does: the journey of a few
+  // athletes is recomputed from their files and must be what the page shows, milestones or none.
+  const builtFiles=built.meta.partitions.player||{},totals=built.meta.player_summary||{},knownPlayers=new Set(built.players.map(p=>p.id));
+  const byPlayed=Object.keys(builtFiles).filter(id=>knownPlayers.has(id)&&/^[\w-]+$/.test(id)).sort((a,b)=>(totals[b]||[0])[0]-(totals[a]||[0])[0]||a.localeCompare(b));
+  const chosen=[...new Set([byPlayed[0],byPlayed[1],byPlayed[Math.floor(byPlayed.length/2)],byPlayed[byPlayed.length-1]].filter(Boolean))];
+  const day=/^\d{4}-\d{2}-\d{2}$/,marks=[50,100,250,500,750,1000,1500,2000],shownDay=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+  const escaped=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  for(const id of chosen){
+   const file=JSON.parse(fs.readFileSync(path.join(root,'dist',builtFiles[id]),'utf8')),r=file.rankings;
+   const lists=Array.isArray(r)?r.map(x=>[x.date,x.category]):r&&r.format==='ranking-snapshots-v1'?r.rows.map(([s])=>[r.snapshots[s][0],r.snapshots[s][1]]):[];
+   const perCategory=new Map();for(const [date,category] of lists)if(category&&day.test(date||''))perCategory.set(category,(perCategory.get(category)||new Set()).add(date));
+   const fit=file.matches.filter(m=>m.status==='completed'&&[m.player1_id,m.player2_id].includes(id));
+   const allDated=fit.every(m=>day.test(m.date||'')&&[m.player1_id,m.player2_id].includes(m.winner_id)),wins=fit.filter(m=>m.winner_id===id).length;
+   const expectedMarks=allDated?marks.filter(n=>n<=fit.length).length+marks.filter(n=>n<=wins).length:0;
+   const builtPage=render('player/'+id,built,'en',async url=>url===builtFiles[id]?{ok:true,json:async()=>file}:{ok:false});await flush();
+   const builtJourney=journeyPart(builtPage.html),builtRows=journeyRows(builtJourney);
+   check(builtPage.html.includes('</main>')&&!builtPage.html.includes('Loading results')&&!/undefined|NaN|Invalid Date/.test(builtJourney)&&(builtJourney!==''||(!perCategory.size&&!(allDated&&fit.length))),'The built profile of '+id+' renders, with a journey when its file holds lists or results that can be counted');
+   check([...perCategory].every(([category,dates])=>builtRows.some(row=>row.startsWith(escaped(category)+' | ')&&row.endsWith(` | ${dates.size} ${dates.size===1?'list':'lists'}`))),'The built journey of '+id+' names every ranking category of the file with its number of lists');
+   check(builtRows.filter(row=>/^\d+th singles (match|win) \| /.test(row)).length===expectedMarks&&builtRows.some(row=>row.startsWith('First singles match | '))===(allDated&&fit.length>0)&&(!allDated||!fit.length||builtRows.includes('First singles match |  | '+shownDay(fit.reduce((a,m)=>m.date<a?m.date:a,fit[0].date)))),'The built journey of '+id+' names the first singles day and the milestones its file\'s own counts reach, or none');
+  }
+ }
  const hostedClub=structuredClone(clubData);hostedClub.fixtures=[];hostedClub.standings=[];delete hostedClub.club_players;
  hostedClub.meta={...hostedClub.meta,partitions:{player:{},event:{},club:{c1:'records/c1x.json'}}};
  const hostedClubPage=render('club/c1',hostedClub,'en',async()=>({ok:true,json:async()=>({matches:[],doubles:[],fixtures:clubData.fixtures,standings:clubData.standings,club_players:{c1:clubData.club_players.c1}})}));await flush();
