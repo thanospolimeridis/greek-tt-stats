@@ -434,6 +434,92 @@ check(chips(loneWin).join('|')==='3 Feb 2026 1–0 unbeaten link'&&loneWin.inclu
 const formEl=formPart(render('player/p1',formed,'el').html);
 check(formEl.includes('<h3>Φόρμα</h3>')&&formEl.includes('<b>1</b> ημέρα · <b>2</b> νίκες')&&formEl.includes('<b>2</b> ημέρες · <b>4</b> νίκες')&&formEl.includes('Σύνολο σε αυτές τις ημέρες')&&formEl.includes('η φόρμα μετρά ολόκληρες αγωνιστικές ημέρες'),'Greek form panel');
 check(formPart(render('player/p1',rankingsOnly,'en').html)===''&&render('player/p1',formed,'en').html.indexOf('form-panel')<render('player/p1',formed,'en').html.indexOf('Score lines'),'Form opens the match breakdown, and a profile without results has none');
+// Following athletes and clubs: a list kept in the browser's own store and nowhere else.
+// One store stands for one browser: the pages opened on it share it, as tabs do.
+const browserStore=(lang='en',held={})=>({held,getItem:key=>key==='tt_lang'?lang:Object.prototype.hasOwnProperty.call(held,key)?held[key]:null,setItem(key,value){held[key]=String(value)}});
+const openIn=(store,route,data)=>render(route,data,store.getItem('tt_lang'),undefined,{localStorage:store});
+const star=(page,value)=>page.handlers.click({target:{closest:sel=>sel==='[data-follow]'?{getAttribute:()=>value}:null}});
+const followPart=html=>{const at=html.indexOf('<section class="digest following"');return at<0?'':html.slice(at).split(/<section class="digest" aria-labelledby="digest-title">|<div class="home-grid/)[0]};
+const followLinks=part=>[...part.matchAll(/<a class="listname" href="#(?:player|club)\/([^"]*)">/g)].map(m=>m[1]).join();
+const followed=structuredClone(sample);
+followed.players.push({id:'p3',name:'Third "<i>" Player',club_id:''});
+followed.rankings[0].previous_rank=20;
+followed.meta={...followed.meta,latest:{players:{p1:['2026-02-03',1,0,'ttscore-777'],p2:['2026-02-02',0,1,'']},clubs:{c1:['2026-02-03',1,0,0,'ttscore-777'],c2:['2026-02-01',0,1,2,'']}}};
+const nobody=browserStore();
+check(openIn(nobody,'home',followed).html===render('home',followed,'en').html&&!openIn(nobody,'home',followed).html.includes('following'),'With no one followed the home page is as it was');
+const profileTab=openIn(nobody,'player/p1',followed);
+check(profileTab.html.includes('<button type="button" class="ghost-btn small follow-btn" data-follow="player:p1" aria-pressed="false" title="Those you follow appear on the home page. The list is kept in this browser only."><span aria-hidden="true">☆</span> Follow</button>')&&openIn(nobody,'club/c1',followed).html.includes('data-follow="club:c1" aria-pressed="false"'),'Athlete and club pages offer a star to follow them');
+star(profileTab,'player:p1');
+check(nobody.held.tt_follow==='{"players":["p1"],"clubs":[]}'&&profileTab.html.includes('data-follow="player:p1" aria-pressed="true"')&&profileTab.html.includes('<span aria-hidden="true">★</span> Following</button>'),'The star follows the athlete and the browser keeps the list');
+const stripEn=followPart(openIn(nobody,'home',followed).html);
+check(stripEn.includes('<h3 id="following-title">Following</h3>')&&stripEn.includes('<h3>Players · 1</h3>')&&!stripEn.includes('<h3>Clubs'),'The home page gains a strip of those followed, with only the kinds that are');
+check(stripEn.includes('<a class="listname" href="#player/p1">Γιώργος Παίκτης</a><div class="listmeta">Test Club · <b>#15</b> Men <span class="move up" title="Up 5 places since the previous list (#20)">')&&stripEn.includes(' · 3 Feb 2026 · <a class="digest-event" href="#event/ttscore-777">Α1 ΑΝΔΡΩΝ 2025-26</a></div></div><div class="digest-value"><b>1–0</b><button type="button" class="follow-star" data-follow="player:p1" aria-label="Stop following Γιώργος Παίκτης" title="Stop following">★</button>'),'A followed athlete shows the club, the ranking position and its move, and the latest match day with its competition and its wins–defeats');
+check(openIn(nobody,'home',followed).html.indexOf('class="digest following"')<openIn(nobody,'home',followed).html.indexOf('Latest competitions')&&stripEn.includes('The list is kept in this browser only and is sent nowhere.'),'The strip opens the home page and says where the list is kept');
+star(profileTab,'player:p1');
+check(nobody.held.tt_follow==='{"players":[],"clubs":[]}'&&profileTab.html.includes('aria-pressed="false"')&&followPart(openIn(nobody,'home',followed).html)==='','The star pressed again stops following');
+// Two tabs opened before either star is pressed: the second must not overwrite the first.
+const tabs=browserStore(),tabOne=openIn(tabs,'player/p1',followed),tabTwo=openIn(tabs,'player/p2',followed);
+star(tabOne,'player:p1');star(tabTwo,'player:p2');
+check(tabs.held.tt_follow==='{"players":["p1","p2"],"clubs":[]}','Stars pressed in two open tabs add up');
+star(tabOne,'player:p1');
+check(tabs.held.tt_follow==='{"players":["p2"],"clubs":[]}','A tab that stops following one athlete leaves the other tab\'s athlete followed');
+const mixedStore=browserStore('en',{tt_follow:'{"players":["p3","p2","p1"],"clubs":["c2","c1"]}'}),mixedTab=openIn(mixedStore,'home',followed),mixedStrip=followPart(mixedTab.html);
+check(followLinks(mixedStrip)==='p1,p2,p3,c1,c2','Those followed are listed by their latest day, newest first, and those without results last');
+check(mixedStrip.includes('<a class="listname" href="#player/p3">Third &quot;&lt;i&gt;&quot; Player</a><div class="listmeta">No results in the archive</div></div><div class="digest-value"><button')&&mixedStrip.includes('aria-label="Stop following Third &quot;&lt;i&gt;&quot; Player"'),'An athlete without results, club or ranking is listed by name alone, escaped');
+check(mixedStrip.includes('<a class="listname" href="#player/p2">Player Two</a><div class="listmeta">Other Club · 2 Feb 2026</div></div><div class="digest-value"><b>0–1</b>'),'A day that spans two competitions names none');
+check(mixedStrip.includes('<h3>Clubs · 2</h3>')&&mixedStrip.includes('<a class="listname" href="#club/c1">Test Club</a><div class="listmeta">3 Feb 2026 · <a class="digest-event" href="#event/ttscore-777">Α1 ΑΝΔΡΩΝ 2025-26</a></div></div><div class="digest-value"><b>1–0</b><button type="button" class="follow-star" data-follow="club:c1" aria-label="Stop following Test Club"')&&mixedStrip.includes('<a class="listname" href="#club/c2">Other Club</a><div class="listmeta">1 Feb 2026 · 2 drawn</div></div><div class="digest-value"><b>0–1</b>'),'A followed club shows its latest fixture day as won–lost, with any draws named');
+star(mixedTab,'player:p2');
+check(mixedStore.held.tt_follow==='{"players":["p3","p1"],"clubs":["c2","c1"]}'&&followLinks(followPart(mixedTab.html))==='p1,p3,c1,c2','The star on a row of the strip stops following from there');
+for(const raw of ['el','','null','[]','7','{"players":"p1"}','{"players":[1,null,{"a":1},["p1"]],"clubs":7}','{"clubs":["c1"]']){
+ const odd=browserStore('en',{tt_follow:raw});
+ check(followPart(openIn(odd,'home',followed).html)===''&&openIn(odd,'player/p1',followed).html.includes('aria-pressed="false"'),'A stored value that is no list means no one is followed: '+raw);
+}
+const doubled=browserStore('en',{tt_follow:'{"players":["p1","p1","",null,"p1"],"extra":true}'});
+check(followLinks(followPart(openIn(doubled,'home',followed).html))==='p1','An id stored twice is one row');
+const mergedData=structuredClone(followed);mergedData.meta.identity_corrections={players:{'httf-old':'p1'},clubs:{'club-old':'c1'}};
+const stale=browserStore('en',{tt_follow:'{"players":["httf-old","httf-unknown","<img src=x>"],"clubs":["club-old","club-unknown"]}'}),staleHome=openIn(stale,'home',mergedData).html;
+check(followLinks(followPart(staleHome))==='p1,c1'&&!staleHome.includes('httf-unknown')&&!staleHome.includes('<img src=x>')&&!staleHome.includes('club-unknown'),'An id merged away since is read as the profile it became, and an unknown id shows nothing');
+const staleProfile=openIn(stale,'player/p1',mergedData);
+check(staleProfile.html.includes('data-follow="player:p1" aria-pressed="true"'),'The kept profile knows it is followed under its old id');
+star(staleProfile,'player:p2');
+check(stale.held.tt_follow==='{"players":["httf-old","httf-unknown","<img src=x>","p2"],"clubs":["club-old","club-unknown"]}','Following someone else leaves ids the archive does not know where they were');
+star(staleProfile,'player:p1');star(staleProfile,'player:httf-unknown');star(staleProfile,'team:p1');star(staleProfile,'p1');
+check(stale.held.tt_follow==='{"players":["httf-unknown","<img src=x>","p2"],"clubs":["club-old","club-unknown"]}','Stopping removes the old id too, and a star for nobody known changes nothing');
+// A browser that refuses storage: the list holds for the visit and the page does not fail.
+const navigate=(page,route)=>{page.context.location.hash='#'+route;page.handlers.hashchange();return page};
+for(const [what,store] of [['reading and writing',{getItem(key){if(key==='tt_lang')return 'en';throw new Error('denied')},setItem(){throw new Error('denied')}}],['writing',{getItem:key=>key==='tt_lang'?'en':null,setItem(){throw new Error('full')}}]]){
+ const refused=render('player/p1',followed,'en',undefined,{localStorage:store});
+ star(refused,'player:p1');
+ check(refused.html.includes('data-follow="player:p1" aria-pressed="true"')&&followLinks(followPart(navigate(refused,'home').html))==='p1','A browser that refuses '+what+' the list still follows for the visit');
+ star(refused,'player:p1');
+ check(followPart(refused.html)==='','And stops following for the visit');
+}
+const crowd=structuredClone(followed);crowd.meta.latest.players={};
+for(let i=1;i<=8;i++){crowd.players.push({id:'q'+i,name:'Athlete '+i,club_id:'c1'});crowd.meta.latest.players['q'+i]=[`2026-01-0${i}`,i,0,''];}
+const crowdStore=browserStore('en',{tt_follow:JSON.stringify({players:crowd.players.filter(p=>p.id[0]==='q').map(p=>p.id),clubs:[]})}),crowdHome=openIn(crowdStore,'home',crowd);
+check(followLinks(followPart(crowdHome.html))==='q8,q7,q6,q5,q4,q3'&&followPart(crowdHome.html).includes('<h3>Players · 8</h3>')&&followPart(crowdHome.html).includes('id="follow-all-players" aria-expanded="false">Show all · 8</button>'),'A long list shows its six newest and says how many there are');
+crowdHome.click('follow-all-players');
+check(followLinks(followPart(crowdHome.html))==='q8,q7,q6,q5,q4,q3,q2,q1'&&followPart(crowdHome.html).includes('aria-expanded="true">Show fewer</button>'),'The whole list opens on request');
+crowdHome.click('follow-all-players');
+check(followLinks(followPart(crowdHome.html))==='q8,q7,q6,q5,q4,q3','And closes again');
+const greekStore=browserStore('el',{tt_follow:'{"players":["p1","p3"],"clubs":["c2"]}'}),stripEl=followPart(openIn(greekStore,'home',followed).html);
+check(stripEl.includes('<h3 id="following-title">Ακολουθείτε</h3>')&&stripEl.includes('<h3>Αθλητές · 2</h3>')&&stripEl.includes('<h3>Σωματεία · 1</h3>')&&stripEl.includes('aria-label="Διακοπή παρακολούθησης: Γιώργος Παίκτης"')&&stripEl.includes('Χωρίς αποτελέσματα στο αρχείο')&&stripEl.includes('2 ισοπαλίες')&&stripEl.includes('δεν αποστέλλεται πουθενά')&&openIn(greekStore,'player/p2',followed).html.includes('<span aria-hidden="true">☆</span> Ακολούθηση</button>')&&openIn(greekStore,'player/p1',followed).html.includes('<span aria-hidden="true">★</span> Ακολουθείτε</button>'),'Greek follow labels');
+check(render('about',followed,'en').html.includes('it stores only your language choice and the athletes and clubs you choose to follow in your browser. That list stays there: it is sent nowhere, and the site requests nothing because of it.')&&render('about',followed,'el').html.includes('αποθηκεύει στον browser σας μόνο την επιλογή γλώσσας και τους αθλητές και τα σωματεία που επιλέγετε να ακολουθείτε. Η λίστα αυτή μένει εκεί: δεν αποστέλλεται πουθενά'),'The privacy notice says what the browser keeps and that the list is sent nowhere');
+// The built page's own summary, whatever this week's data are: every row it holds has the shape the
+// strip reads, and the strip renders it as the summary says. These checks run in the unattended
+// weekly refresh, so they ask no more of the data than the page does: an id the page does not know
+// is passed over there, and is no failure here.
+const builtLatest=built.meta.latest,isoDay=/^\d{4}-\d{2}-\d{2}$/,count=v=>Number.isInteger(v)&&v>=0;
+check(builtLatest&&Object.keys(builtLatest.players).length>0&&Object.keys(builtLatest.clubs).length>0,'The built page carries the latest day of its athletes and clubs');
+const builtIds={players:new Set(built.players.map(p=>p.id)),clubs:new Set(built.clubs.map(c=>c.id))};
+check(Object.values(builtLatest.players).every(r=>Array.isArray(r)&&r.length===4&&isoDay.test(r[0])&&count(r[1])&&count(r[2])&&r[1]+r[2]>0&&typeof r[3]==='string'),'Every athlete row of the built summary is a day, its wins and defeats, and a competition or none');
+check(Object.values(builtLatest.clubs).every(r=>Array.isArray(r)&&r.length===5&&isoDay.test(r[0])&&count(r[1])&&count(r[2])&&count(r[3])&&r[1]+r[2]+r[3]>0&&typeof r[4]==='string'),'Every club row of the built summary is a day, its fixtures won, lost and drawn, and a competition or none');
+const pickedPlayers=Object.keys(builtLatest.players).filter(id=>builtIds.players.has(id)).slice(0,3),pickedClubs=Object.keys(builtLatest.clubs).filter(id=>builtIds.clubs.has(id)).slice(0,2);
+const builtStrip=followPart(openIn(browserStore('en',{tt_follow:JSON.stringify({players:pickedPlayers,clubs:pickedClubs})}),'home',built).html);
+const builtDay=day=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
+const builtRow=(kind,id,r)=>{const at=builtStrip.indexOf(`<a class="listname" href="#${kind}/${encodeURIComponent(id)}">`),row=at<0?'':builtStrip.slice(at,builtStrip.indexOf('</button>',at));return row.includes(builtDay(r[0]))&&row.includes(`<b>${r[1]}–${r[2]}</b>`)};
+check(pickedPlayers.length>0&&pickedPlayers.every(id=>builtRow('player',id,builtLatest.players[id]))&&pickedClubs.every(id=>builtRow('club',id,builtLatest.clubs[id])),'The strip renders the built page\'s own rows: the day and the wins–defeats the build counted');
+
 const clubData=structuredClone(sample);
 clubData.events.push({id:'ttscore-9001',name:'Old League',season:'2024-25',start_date:'2024-10-01'},{id:'ttscore-9002',name:'Cup <b>',season:'2025-26',start_date:'2026-01-10'});
 clubData.clubs.push({id:'c3',name:'Third Club'});
@@ -609,6 +695,12 @@ async function hostedChecks(){
  const visit=({route='home',data=hosted,lang='en',source=counted.source,location=live(route),fetcher=async()=>({ok:false}),...extras}={})=>{hits.length=0;return render(route,data,lang,fetcher,{source,location,Image:Pixel,...extras});};
  visit({source:uncounted.source});
  check(!hits.length,'Without a site code the published page reports no visit');
+ // Following must make no request and change none: the same visit with and without a list.
+ const heard=[],overhear=async(...args)=>{heard.push(JSON.stringify(args));return {ok:false}},quiet=()=>new Promise(resolve=>setTimeout(resolve,0));
+ visit({fetcher:overhear});await quiet();
+ const plainRequests=JSON.stringify([hits.map(named),heard.splice(0)]);
+ const followedVisit=visit({fetcher:overhear,localStorage:browserStore('en',{tt_follow:'{"players":["p1","p2"],"clubs":["c1"]}'})});await quiet();
+ check(followedVisit.html.includes('class="digest following"')&&JSON.parse(plainRequests).flat().length>0&&JSON.stringify([hits.map(named),heard.splice(0)])===plainRequests,'Following makes no request of its own and adds nothing to the ones the page makes anyway');
  visit();
  check(hits.length===1&&/^https:\/\/test-site\.goatcounter\.com\/count\?p=\/&rnd=[a-z0-9]+$/.test(hits[0]),'With a site code the published page reports one visit, to the fixed path');
  const profile=visit({route:'player/p1'});await flush();

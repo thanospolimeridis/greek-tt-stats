@@ -143,6 +143,55 @@ def plausible_game(game):
     return 11 <= high <= DIGEST_GAME_LIMIT and low >= 0 and high-low >= 2 and (high == 11 or high-low == 2)
 
 
+def latest_days(data):
+    """Each athlete's latest match day and each club's latest fixture day.
+
+    The home page shows them for the athletes and clubs a visitor follows. That list
+    lives in the visitor's browser only, and the hosted page holds no results, so the
+    build carries this summary for everyone: asking the host for a followed athlete's
+    own file would tell it who is followed.
+
+    players  {id: [date, wins, defeats, event]} from completed singles
+    clubs    {id: [date, wins, defeats, draws, event]} from completed fixtures
+
+    The counts are of that one day, so they need no order within it. `event` is the
+    competition's id, or '' when the day spans more than one. A row that does not fit
+    (no date, no winner among its two players, no score) is left out, never guessed.
+    """
+    books = {'players': {}, 'clubs': {}}
+
+    def count(kind, ident, day, column, event, width):
+        row = books[kind].get(ident)
+        if row is None or day > row[0]:
+            row = books[kind][ident] = [day, [0] * width, set()]
+        if day == row[0]:
+            row[1][column] += 1
+            row[2].add(event if isinstance(event, str) else '')
+
+    def held(row):
+        day = row.get('date')
+        return row.get('status') == 'completed' and isinstance(day, str) and bool(ISO_DAY.fullmatch(day))
+
+    named = lambda ident: isinstance(ident, str) and bool(ident)
+    for m in data.get('matches', []):
+        first, second = m.get('player1_id'), m.get('player2_id')
+        if held(m) and named(first) and named(second) and first != second and m.get('winner_id') in (first, second):
+            for player in (first, second):
+                count('players', player, m['date'], 0 if m['winner_id'] == player else 1, m.get('event_id'), 2)
+    for f in data.get('fixtures', []):
+        home, away = f.get('home_club_id'), f.get('away_club_id')
+        scores = (f.get('home_score'), f.get('away_score'))
+        if not held(f) or home == away or not all(type(v) is int and v >= 0 for v in scores):
+            continue
+        # A fixture with one side unnamed still counts for the side that is named.
+        for club, mine, theirs in ((home, scores[0], scores[1]), (away, scores[1], scores[0])):
+            if named(club):
+                count('clubs', club, f['date'], 0 if mine > theirs else 1 if mine < theirs else 2, f.get('event_id'), 3)
+    return {kind: {ident: [day, *counts, next(iter(events)) if len(events) == 1 else '']
+                   for ident, (day, counts, events) in sorted(book.items())}
+            for kind, book in books.items()}
+
+
 def weekly_digest(data, context=None, days=DIGEST_DAYS, limit=DIGEST_ROWS, per_list=DIGEST_LIST_ROWS):
     """Highlights of the latest week of play, for the home page.
 
@@ -398,6 +447,8 @@ def build_site(root=ROOT):
     # Highlights of the latest week of play; both pages carry them, as the hosted one holds no matches.
     digest=weekly_digest(data,context)
     if digest:data['meta']['digest']=digest
+    latest=latest_days(data)
+    if latest['players'] or latest['clubs']:data['meta']['latest']=latest
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),
                  **({'club_players':squads} if squads else {})})

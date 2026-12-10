@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from build import build_site, club_players, data_through, match_ranks, pack_match_ranks, pack_rankings, plausible_game, ranking_moves, weekly_digest
+from build import build_site, club_players, data_through, latest_days, match_ranks, pack_match_ranks, pack_rankings, plausible_game, ranking_moves, weekly_digest
 
 class BuildTests(unittest.TestCase):
     def test_hosted_partitions_preserve_results_and_membership(self):
@@ -111,6 +111,67 @@ def played(ident,date,first,second,score=(3,0),games=None,**extra):
 def lost(ident,date,first,second,score=(0,3),games=None,**extra):
     """A completed single that its second player won."""
     return {**played(ident,date,first,second,score,games,**extra),'winner_id':second}
+
+def fixture(ident,date,home,away,score=(4,1),**extra):
+    """A completed team fixture."""
+    return {'id':ident,'event_id':'league','date':date,'home_club_id':home,'away_club_id':away,'home_score':score[0],'away_score':score[1],'status':'completed',**extra}
+
+class LatestDayTests(unittest.TestCase):
+    def test_an_athlete_has_the_wins_and_defeats_of_the_latest_match_day_only(self):
+        matches=[played('old','2026-11-21','p1','p2'),played('a','2026-11-28','p1','p2'),lost('b','2026-11-28','p1','p3'),played('c','2026-11-28','p1','p4'),
+                 played('d','2026-11-29','p3','p4',event_id='e2'),played('e','2026-11-29','p3','p5')]
+        self.assertEqual(latest_days({'matches':matches})['players'],{
+            'p1':['2026-11-28',2,1,'e1'],'p2':['2026-11-28',0,1,'e1'],
+            'p3':['2026-11-29',2,0,''],                # two competitions on the day: none is named
+            'p4':['2026-11-29',0,1,'e2'],'p5':['2026-11-29',0,1,'e1']})
+
+    def test_a_club_has_the_fixtures_of_its_latest_day_as_won_lost_and_drawn(self):
+        fixtures=[fixture('old','2026-11-08','c1','c2'),fixture('a','2026-11-15','c1','c2',(4,2)),fixture('b','2026-11-15','c3','c1',(4,0)),
+                  fixture('c','2026-11-15','c1','c4',(3,3),event_id='cup'),fixture('d','2026-11-15','','c5',(1,4))]
+        self.assertEqual(latest_days({'fixtures':fixtures})['clubs'],{
+            'c1':['2026-11-15',1,1,1,''],'c2':['2026-11-15',0,1,0,'league'],'c3':['2026-11-15',1,0,0,'league'],'c4':['2026-11-15',0,0,1,'cup'],
+            'c5':['2026-11-15',1,0,0,'league']})       # the side that is named counts though the other is not
+
+    def test_rows_that_do_not_fit_are_left_out_and_nothing_gives_nothing(self):
+        self.assertEqual(latest_days({}),{'players':{},'clubs':{}})
+        good=played('ok','2026-11-28','p1','p2')
+        matches=[good,{},{**good,'id':'undated','date':None},{**good,'id':'odd date','date':'28/11/2027'},{**good,'id':'walkover','date':'2026-12-01','status':'walkover'},
+                 {**good,'id':'self','date':'2026-12-01','player2_id':'p1'},{**good,'id':'no winner','date':'2026-12-01','winner_id':'p9'},
+                 {**good,'id':'unnamed','date':'2026-12-01','player2_id':''},{**good,'id':'numbered','date':'2026-12-01','player1_id':7,'winner_id':7}]
+        self.assertEqual(latest_days({'matches':matches})['players'],{'p1':['2026-11-28',1,0,'e1'],'p2':['2026-11-28',0,1,'e1']})
+        fine=fixture('ok','2026-11-15','c1','c2')
+        fixtures=[fine,{},{**fine,'id':'undated','date':''},{**fine,'id':'postponed','date':'2026-12-01','status':'scheduled'},{**fine,'id':'self','date':'2026-12-01','away_club_id':'c1'},
+                  {**fine,'id':'no score','date':'2026-12-01','home_score':None},{**fine,'id':'text score','date':'2026-12-01','away_score':'1'},
+                  {**fine,'id':'nobody','date':'2026-12-01','home_club_id':None,'away_club_id':None}]
+        self.assertEqual(latest_days({'fixtures':fixtures})['clubs'],{'c1':['2026-11-15',1,0,0,'league'],'c2':['2026-11-15',0,1,0,'league']})
+        # A competition without a usable id is not named.
+        self.assertEqual(latest_days({'matches':[{**good,'event_id':7}]})['players']['p1'],['2026-11-28',1,0,''])
+
+    def test_the_order_of_the_input_changes_nothing(self):
+        matches=[played(f'm{i}',f'2026-11-{10+i%5:02d}',f'p{i%4}',f'p{(i+1)%4}',event_id=f'e{i%2}') for i in range(24)]
+        fixtures=[fixture(f'f{i}',f'2026-11-{10+i%3:02d}',f'c{i%3}',f'c{(i+1)%3}',(i%5,2)) for i in range(18)]
+        straight=json.dumps(latest_days({'matches':matches,'fixtures':fixtures}))
+        self.assertEqual(json.dumps(latest_days({'matches':matches[::-1],'fixtures':fixtures[::-1]})),straight)
+        self.assertEqual(list(json.loads(straight)['players']),sorted(json.loads(straight)['players']))
+
+    def test_both_pages_carry_the_summary_and_a_site_without_results_has_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            (root/'data'/'catalog.json').write_text(json.dumps({'matches':[],'doubles':[],'fixtures':[],'meta':{}}))
+            self.assertNotIn('latest',read(build_site(root))['meta'])
+            catalog=ranked_catalog()
+            catalog['fixtures']=[fixture('f1','2025-03-02','c1','c2')]
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable=read(build_site(root))
+            hosted=read((root/'dist'/'index.html').read_text())
+            # The hosted page holds no results, so the summary is all the home page knows of them.
+            self.assertEqual((hosted['matches'],hosted['fixtures']),([],[]))
+            self.assertEqual(hosted['meta']['latest'],portable['meta']['latest'])
+            self.assertEqual(hosted['meta']['latest'],{
+                'players':{'p1':['2025-03-01',0,1,'e1'],'p2':['2025-03-01',1,0,'e1'],'px':['2025-01-15',2,0,'e1'],'py':['2025-01-15',0,1,'e1'],'w1':['2025-01-15',0,1,'e1']},
+                'clubs':{'c1':['2025-03-02',1,0,0,'league'],'c2':['2025-03-02',0,1,0,'league']}})
 
 class DigestTests(unittest.TestCase):
     def test_the_week_is_the_seven_days_up_to_the_newest_completed_single(self):

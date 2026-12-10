@@ -199,6 +199,10 @@ summary{cursor:pointer;color:var(--accent)}
 .digest-event:hover{color:var(--accent)}
 .digest-value{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .digest-value b{font-size:14px;font-weight:750}
+.following .listmeta .move{margin-left:2px}
+.follow-star{border:0;background:none;color:var(--accent);cursor:pointer;font-size:16px;line-height:1;padding:6px;margin:-4px -6px -4px 6px;border-radius:var(--r-md)}
+.follow-star:hover,.follow-star:focus-visible{background:var(--accent-soft)}
+.follow-all{margin-top:10px}
 .digest .rank-group-head{border-bottom:0;padding-bottom:4px}
 .digest .rank-group+.rank-group{margin-top:12px}
 .rank-climb{padding:9px 0 2px}
@@ -244,6 +248,9 @@ summary{cursor:pointer;color:var(--accent)}
 .detailhead .ghost-btn:hover{background:var(--brand-2)}
 .detailhead .avatar.big{background:var(--brand-2);color:var(--on-brand-accent)}
 .detailhead-top{display:flex;gap:20px;justify-content:space-between;align-items:start}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.follow-btn{cursor:pointer;white-space:nowrap}
+.follow-btn[aria-pressed="true"]>span{color:var(--on-brand-accent)}
 .detail-title-area{max-width:750px}
 .detail-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .detail-chips span{font-size:12px;color:var(--muted);background:var(--surface-2);padding:7px 10px;border-radius:var(--r-sm)}
