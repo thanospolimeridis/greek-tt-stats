@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from build import build_site, club_players, data_through, match_ranks, pack_match_ranks, pack_rankings, ranking_moves
+from build import build_site, club_players, data_through, match_ranks, pack_match_ranks, pack_rankings, plausible_game, ranking_moves, weekly_digest
 
 class BuildTests(unittest.TestCase):
     def test_hosted_partitions_preserve_results_and_membership(self):
@@ -102,6 +102,130 @@ class FreshnessTests(unittest.TestCase):
             portable=build_site(root)
             self.assertEqual(read(portable)['meta']['data_through'],{'results':'2026-11-15'})
             self.assertEqual(read((root/'dist'/'index.html').read_text())['meta']['data_through'],{'results':'2026-11-15'})
+
+def played(ident,date,first,second,score=(3,0),games=None,**extra):
+    """A completed single that its first player won."""
+    return {'id':ident,'event_id':'e1','date':date,'player1_id':first,'player2_id':second,'winner_id':first,'status':'completed','best_of':5,
+            'score1':score[0],'score2':score[1],**({} if games is None else {'games':games}),**extra}
+
+def lost(ident,date,first,second,score=(0,3),games=None,**extra):
+    """A completed single that its second player won."""
+    return {**played(ident,date,first,second,score,games,**extra),'winner_id':second}
+
+class DigestTests(unittest.TestCase):
+    def test_the_week_is_the_seven_days_up_to_the_newest_completed_single(self):
+        matches=[played('a','2026-11-29','p1','p2'),played('b','2026-11-23','p3','p1',event_id='e2'),played('old','2026-11-22','p4','p5'),
+                 played('walkover','2026-12-05','p6','p7',status='walkover'),played('undated','','p6','p7'),{**played('no-date','2026-11-29','p6','p7'),'date':None},
+                 played('slashes','29/11/2026','p6','p7'),played('no-such-day','2026-11-31','p6','p7')]
+        digest=weekly_digest({'matches':matches})
+        self.assertEqual({k:digest[k] for k in ('from','to','matches','events','players')},
+                         {'from':'2026-11-23','to':'2026-11-29','matches':2,'events':2,'players':3})
+        self.assertEqual(weekly_digest({'matches':matches},days=1)['matches'],1)
+    def test_a_row_that_does_not_fit_is_left_out_and_never_stops_the_build(self):
+        odd=[{'id':'bare','status':'completed','date':'2026-11-29'},played('no-winner','2026-11-29','p1','p2',winner_id=''),
+             played('stranger','2026-11-29','p1','p2',winner_id='p9'),played('self','2026-11-29','p1','p1'),
+             played('number','2026-11-29','p1','p2',player2_id=7),played('nameless','2026-11-29','','p2')]
+        self.assertIsNone(weekly_digest({'matches':odd}))
+        self.assertIsNone(weekly_digest({'matches':[]}))
+        self.assertIsNone(weekly_digest({}))
+        # A row with nothing but its players and winner is counted, and feeds no list.
+        thin={'id':'thin','date':'2026-11-29','player1_id':'p1','player2_id':'p2','winner_id':'p2','status':'completed'}
+        self.assertEqual(weekly_digest({'matches':odd+[thin]},{'thin':('2026-11-01','Men',None,None)}),
+                         {'from':'2026-11-23','to':'2026-11-29','matches':1,'events':0,'players':2,'best_wins':[],'closest':[],'most_wins':[]})
+        # Scores and games of the wrong kind are ignored; the match still counts as a win.
+        for score,games in ((('3','0'),[[11,5]]*3),((3,None),None),((3,0),'11:5'),((3,0),[[11,5],[11,5],None]),((-3,0),[])):
+            digest=weekly_digest({'matches':[played('x','2026-11-29','p1','p2',score,games),played('y','2026-11-29','p1','p3',score,games)]})
+            self.assertEqual([(r['player'],r['won'],r['lost']) for r in digest['most_wins']],[('p1',2,0)],(score,games))
+    def test_best_wins_are_the_best_of_each_list_with_no_athlete_and_no_opponent_twice(self):
+        matches=[played('a','2026-11-27','p1','p2',(3,1)),played('b','2026-11-28','p1','p3',(3,2)),played('c','2026-11-28','p4','p5'),
+                 lost('d','2026-11-28','p7','p6',(1,3)),played('e','2026-11-28','p8','p9'),played('f','2026-11-28','p10','p11'),
+                 played('g','2026-11-29','p12','p13'),played('h','2026-11-29','p14','p15'),played('i','2026-11-29','p14','p3'),
+                 played('j','2026-11-29','p16','p17')]
+        context={'a':('2026-11-01','Men',40,10),'b':('2026-11-01','Men',40,5),'c':('2026-11-01','Men',3,8),'d':('2026-11-01','Women',10,25),
+                 'e':('2026-11-01','Men',None,4),'f':('2026-11-01','Men',7,7),'g':('2026-11-01','Men',90,10),'i':('2026-11-01','Men',60,5),
+                 'j':('2026-11-01','Women',30,12)}
+        men=[{'player':'p14','position':60,'beaten':5,'category':'Men','event':'e1','score':[3,0]},   # level with p1 on the opponent: the lower-placed winner
+             {'player':'p12','position':90,'beaten':10,'category':'Men','event':'e1','score':[3,0]},
+             # p1 beat the #5 too, but that opponent is taken: p1's other win stands, once
+             {'player':'p1','position':40,'beaten':10,'category':'Men','event':'e1','score':[3,1]}]
+        women=[{'player':'p6','position':25,'beaten':10,'category':'Women','event':'e1','score':[3,1]},  # won as the second player
+               {'player':'p16','position':30,'beaten':12,'category':'Women','event':'e1','score':[3,0]}]
+        # Each list is taken on its own: the women's #10 and #12 do not push the men's #10 out.
+        self.assertEqual(weekly_digest({'matches':matches},context)['best_wins'],men[:2]+women)
+        self.assertEqual(weekly_digest({'matches':matches},context,per_list=1)['best_wins'],men[:1]+women[:1])
+        everyone=weekly_digest({'matches':matches},context,per_list=10)['best_wins']
+        # Not listed at any length: the higher-placed winner (c), a winner with no position (e), level positions (f), no ranking in force (h).
+        self.assertEqual(everyone,men+women)
+        self.assertEqual(weekly_digest({'matches':matches})['best_wins'],[])
+        # The beaten opponent is a position, never an identity.
+        self.assertFalse(any(value in ('p2','p3','p7','p13','p17') for row in everyone for value in row.values()))
+    def test_closest_matches_went_to_a_final_game_and_are_ordered_by_its_length(self):
+        five=lambda last:[[11,9],[9,11],[11,9],[9,11],last]
+        matches=[played('x','2026-11-28','p1','p2',(3,2),five([12,10])),
+                 lost('y','2026-11-28','p3','p4',(2,3),[[11,5],[5,11],[11,5],[5,11],[14,16]]),
+                 played('straight','2026-11-28','p5','p6',(3,0),[[11,9]]*3),
+                 played('typo','2026-11-28','p7','p8',(3,2),five([85,83])),
+                 played('short','2026-11-28','p9','p10',(3,2),five([12,10])[:4]),
+                 played('other-result','2026-11-28','p11','p12',(3,2),[[11,9],[11,9],[11,9],[9,11],[12,10]]),
+                 played('seven','2026-11-28','p13','p14',(4,1),five([12,10]),best_of=7),
+                 played('no-best-of','2026-11-29','p15','p16',(3,2),five([11,9]),best_of=None),
+                 played('longer','2026-11-27','p17','p18',(3,2),[[13,11],[9,11],[11,9],[9,11],[12,10]]),
+                 played('newer','2026-11-29','p19','p20',(3,2),five([12,10]))]
+        digest=weekly_digest({'matches':matches},limit=10)
+        self.assertEqual([(r['winner'],r['loser'],r['games'][-1]) for r in digest['closest']],
+                         [('p4','p3',[16,14]),      # the longest final game, turned to the winner's side
+                          ('p17','p18',[12,10]),    # level on the final game: more points in the whole match
+                          ('p19','p20',[12,10]),    # level on both: the newer day
+                          ('p1','p2',[12,10]),
+                          ('p15','p16',[11,9])])    # no "best of" recorded: five games are taken as the full distance
+        self.assertEqual(digest['closest'][0],{'winner':'p4','loser':'p3','event':'e1','score':[3,2],
+                                               'games':[[5,11],[11,5],[5,11],[11,5],[16,14]]})
+        self.assertEqual(len(weekly_digest({'matches':matches})['closest']),3)
+    def test_a_game_must_be_possible_to_be_put_forward(self):
+        for game in ([11,9],[9,11],[11,0],[12,10],[22,20],(50,48)):
+            self.assertTrue(plausible_game(game),game)
+        for game in ([11,10],[13,10],[10,8],[9,9],[85,83],[52,50],[11],[11,9,2],[11,'9'],[11.0,9],[True,11],[11,-2],None,'11:9'):
+            self.assertFalse(plausible_game(game),game)
+    def test_most_wins_need_two_and_are_ordered_by_wins_losses_games_and_points(self):
+        clean,close=[[11,2]]*3,[[11,9]]*3
+        matches=[played('m1','2026-11-28','p1','a'),played('m2','2026-11-28','p1','b'),played('m3','2026-11-29','p1','c'),
+                 played('m4','2026-11-28','p2','a',(3,1)),played('m5','2026-11-28','p2','b'),played('m6','2026-11-29','p2','c'),
+                 played('m7','2026-11-28','p4','a',games=close),played('m8','2026-11-28','p4','b',games=close),
+                 played('m9','2026-11-28','p6','a',games=clean),lost('m10','2026-11-28','b','p6',games=[[2,11]]*3),
+                 played('m11','2026-11-28','p3','a'),played('m12','2026-11-28','p3','b'),played('m13','2026-11-29','c','p3'),
+                 played('m14','2026-11-29','p5','c')]
+        digest=weekly_digest({'matches':matches},limit=10)
+        self.assertEqual(digest['most_wins'],[
+            {'player':'p1','won':3,'lost':0,'games':[9,0]},
+            {'player':'p2','won':3,'lost':0,'games':[9,1]},   # level on wins and losses: the games difference
+            {'player':'p6','won':2,'lost':0,'games':[6,0]},   # level on games too: the points difference
+            {'player':'p4','won':2,'lost':0,'games':[6,0]},
+            {'player':'p3','won':2,'lost':1,'games':[6,3]}])  # one win (p5, c) is not a list entry
+        self.assertEqual([r['player'] for r in weekly_digest({'matches':matches})['most_wins']],['p1','p2','p6'])
+    def test_the_order_of_the_input_does_not_change_the_digest(self):
+        five=lambda last:[[11,9],[9,11],[11,9],[9,11],last]
+        matches=[played(f'm{i}','2026-11-28',f'p{i}',f'q{i}',(3,2),five([12,10])) for i in range(6)]+[played(f'n{i}','2026-11-29',f'p{i}',f'r{i}') for i in range(6)]
+        context={m['id']:('2026-11-01','Men',50,10) for m in matches}
+        self.assertEqual(weekly_digest({'matches':matches},context),weekly_digest({'matches':matches[::-1]},context))
+    def test_both_pages_carry_the_digest_and_a_site_without_results_has_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            (root/'data'/'catalog.json').write_text(json.dumps({'matches':[],'doubles':[],'fixtures':[],'meta':{}}))
+            self.assertNotIn('digest',read(build_site(root))['meta'])
+            catalog=ranked_catalog()
+            catalog['matches']+=[played('up','2025-03-02','p2','p1',(3,2),[[11,9],[9,11],[11,9],[9,11],[12,10]]),played('again','2025-03-03','p2','p3')]
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable=read(build_site(root))
+            hosted=read((root/'dist'/'index.html').read_text())
+            # The hosted page holds no matches, so the digest is all it knows of the week.
+            self.assertEqual(hosted['matches'],[])
+            self.assertEqual(hosted['meta']['digest'],portable['meta']['digest'])
+            self.assertEqual(hosted['meta']['digest'],{'from':'2025-02-25','to':'2025-03-03','matches':4,'events':1,'players':3,
+                'best_wins':[{'player':'p2','position':10,'beaten':4,'category':'Men','event':'e1','score':[3,2]}],
+                'closest':[{'winner':'p2','loser':'p1','event':'e1','score':[3,2],'games':[[11,9],[9,11],[11,9],[9,11],[12,10]]}],
+                'most_wins':[{'player':'p2','won':3,'lost':1,'games':[6,2]}]})
 
 def position(player,category,date,rank):
     return {'id':f'r-{date}-{category}-{player}','player_id':player,'category':category,'date':date,'rank':rank,'points':1.0,'source_url':'https://app.ttscore.io/test'}

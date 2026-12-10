@@ -92,6 +92,55 @@ check(render('home',dated,'en').html.includes('<p class="fresh-note">Results thr
 check(render('home',dated).html.includes('Αποτελέσματα έως 15 Νοε 2026 · έλεγχος πηγής 20 Νοε 2026 · κατάταξη 1 Οκτ 2026')&&render('about',dated,'en').html.includes('Results through 15 Nov 2026'),'Freshness is shown in Greek and on About');
 dated.meta.data_through={results:'2026-11-15'};
 check(render('home',dated,'en').html.includes('<p class="fresh-note">Results through 15 Nov 2026</p>')&&!render('home',sample,'en').html.includes('fresh-note'),'Only the dates the build knows are shown');
+// The week's digest: the build chooses the week and the rows (weekly_digest in build.py); the page lays them out.
+const weekly=structuredClone(sample);
+weekly.meta={...weekly.meta,digest:{from:'2026-11-23',to:'2026-11-29',matches:1204,events:1,players:159,
+ best_wins:[{player:'p1',position:104,beaten:55,category:'Men',event:'ttscore-777',score:[3,1]}],
+ closest:[{winner:'p2',loser:'p1',event:'ttscore-777',score:[3,2],games:[[11,9],[7,11],[11,8],[2,11],[22,20]]}],
+ most_wins:[{player:'p1',won:7,lost:0,games:[21,0]}]}};
+const weekEn=render('home',weekly,'en').html,weekEl=render('home',weekly).html;
+const digestPart=(html,from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
+check(weekEn.includes('<h3 id="digest-title">Latest week of play</h3><span class="smalltext">23 Nov 2026 – 29 Nov 2026</span>')&&weekEn.includes('<p class="digest-counts"><b>1,204</b> singles matches · <b>1</b> competition · <b>159</b> athletes</p>'),'Home heads the digest with its week and what was played in it');
+check(weekEn.indexOf('id="digest-title"')>0&&weekEn.indexOf('id="digest-title"')<weekEn.indexOf('Latest competitions'),'The digest comes before the list of competitions');
+const bestPart=digestPart(weekEn,'Wins over a higher-ranked opponent','Closest matches');
+check(bestPart.includes('<a class="listname" href="#player/p1">Γιώργος Παίκτης</a>')&&bestPart.includes('<div class="rank-group-head"><strong>Men</strong></div>')&&bestPart.includes('<b>#104</b> beat <b>#55</b> · <a class="digest-event" href="#event/ttscore-777">')&&bestPart.includes('<div class="digest-value"><b>3–1</b></div>'),'A win over a higher-ranked opponent names its ranking list, the winner, both positions, the competition and the score');
+check(!bestPart.includes('#player/p2')&&!bestPart.includes('Player Two'),'The beaten opponent is shown as a position, never by name');
+const closePart=digestPart(weekEn,'Closest matches','Most wins');
+check(closePart.includes('<a class="listname" href="#player/p2">Player Two</a> <span class="smallmuted">–</span> <a class="listname" href="#player/p1">Γιώργος Παίκτης</a>')&&closePart.includes('11–9, 7–11, 11–8, 2–11, 22–20 · <a class="digest-event" href="#event/ttscore-777">')&&closePart.includes('<b>22–20</b>'),'A close match names the winner first, every game and the final game it was decided in');
+check(digestPart(weekEn,'Most wins','The seven days').includes('<div class="listmeta">games 21–0</div></div><div class="digest-value"><b>7–0</b></div>'),'Most wins shows matches won and lost and the games behind them');
+check(weekEl.includes('Η τελευταία αγωνιστική εβδομάδα')&&weekEl.includes('<b>1.204</b> αγώνες απλού · <b>1</b> διοργάνωση · <b>159</b> αθλητές')&&weekEl.includes('<b>#104</b> νίκησε το <b>#55</b>')&&weekEl.includes('σετ 21–0')&&weekEl.includes('Οι πιο αμφίρροπες αναμετρήσεις')&&weekEl.includes('23 Νοε 2026 – 29 Νοε 2026'),'The digest is shown in Greek');
+for(const [name,value] of [['class="digest-counts"',1],['class="digest-row"',3],['<section class="white-panel"><h3>',3]])check(digestPart(weekEn,'<section class="digest"','Latest competitions').split(name).length-1===value,'The digest holds one line of counts and one row in each of three panels: '+name);
+const thin=structuredClone(weekly);thin.meta.digest={from:'2026-11-29',to:'2026-11-29',matches:1,events:2,players:2,best_wins:[{player:'p1',position:9,beaten:2,category:'Men'}],closest:[],most_wins:[]};
+const thinHome=render('home',thin,'en').html,thinPart=digestPart(thinHome,'<section class="digest"','Latest competitions');
+check(thinPart.includes('<b>1</b> singles match · <b>2</b> competitions · <b>2</b> athletes')&&thinPart.includes('<b>#9</b> beat <b>#2</b></div></div><div class="digest-value"><b></b></div>'),'One match is counted in the singular, and a row without a score or a competition leaves them out');
+const twoLists=structuredClone(weekly);twoLists.meta.digest.best_wins=[{player:'p2',position:30,beaten:12,category:'Γυναίκες'},{player:'p1',position:60,beaten:5,category:'Άνδρες'},{player:'p2',position:90,beaten:10,category:'Άνδρες'},{player:'p1',position:8,beaten:3}];
+const listsPart=digestPart(render('home',twoLists,'en').html,'Wins over a higher-ranked opponent','Closest matches');
+check([...listsPart.matchAll(/<strong>([^<]*)<\/strong><\/div>|<b>#(\d+)<\/b> beat/g)].map(m=>m[1]===undefined?m[2]:m[1]).join()==='Άνδρες,60,90,Γυναίκες,30,,8','Best wins are grouped by ranking list, the men\'s list first, in the order the build gave within each');
+check(!thinPart.includes('Closest matches')&&!thinPart.includes('Most wins')&&!thinPart.includes('undefined'),'A list with no rows gets no panel');
+thin.meta.digest={from:'2026-11-29',to:'2026-11-29',matches:3,players:6};
+check(render('home',thin,'en').html.includes('<p class="digest-counts"><b>3</b> singles matches · <b>6</b> athletes</p><div class="digest-grid"></div>'),'A week without list rows still says what was played; a count the build left out is not shown');
+thin.meta.digest.matches=0;
+check(!render('home',thin,'en').html.includes('digest')&&!render('home',sample,'en').html.includes('digest'),'Without a week of results there is no digest');
+// The build and the page must agree on the digest's shape, so the hosted page as built is rendered here.
+const builtPath=path.join(root,'dist','index.html');
+assert(fs.existsSync(builtPath),'dist/index.html is missing: run scripts/build.py before the frontend checks');
+const built=JSON.parse(fs.readFileSync(builtPath,'utf8').match(/id="site-data">([\s\S]*?)<\/script>/)[1]),builtDigest=built.meta.digest;
+check(built.matches.length===0&&builtDigest&&builtDigest.matches>0,'The hosted page as built holds no matches and carries the digest');
+const builtHome=render('home',built,'en').html,builtPart=digestPart(builtHome,'<section class="digest"','Latest competitions');
+const builtName=id=>'>'+built.players.find(p=>p.id===id).name.replace(/&/g,'&amp;')+'</a>';
+check(builtPart.includes(`<b>${builtDigest.matches.toLocaleString('en-US')}</b> singles match`)&&!/undefined|NaN|>—</.test(builtPart),'The built digest renders with every field filled');
+for(const r of builtDigest.best_wins)check(builtPart.includes(builtName(r.player))&&builtPart.includes(`<strong>${r.category}</strong>`)&&builtPart.includes(`<b>#${r.position}</b> beat <b>#${r.beaten}</b>`)&&builtPart.includes(`<b>${r.score.join('–')}</b>`),'Built best win of '+r.player);
+for(const r of builtDigest.closest)check(builtPart.includes(builtName(r.winner)+' <span class="smallmuted">–</span> <a class="listname" href="#player/'+r.loser+'"')&&builtPart.includes(r.games.map(g=>g.join('–')).join(', '))&&r.games.length===r.score[0]+r.score[1],'Built close match won by '+r.winner);
+for(const r of builtDigest.most_wins)check(builtPart.includes(builtName(r.player))&&builtPart.includes(`games ${r.games.join('–')}`)&&builtPart.includes(`<b>${r.won}–${r.lost}</b>`),'Built most wins of '+r.player);
+check(builtDigest.best_wins.length+builtDigest.closest.length+builtDigest.most_wins.length===builtPart.split('class="digest-row"').length-1,'Every row the build chose is on the page');
+// The ranking panel names each senior list's climbers: the top 100's largest gains since the previous list.
+const climbing=structuredClone(sample);
+climbing.players.push({id:'p3',name:'Third Player'},{id:'p4',name:'Fourth Player'},{id:'p5',name:'Fifth Player'},{id:'p6',name:'Sixth Player'},{id:'p7',name:'Seventh Player'});
+climbing.rankings=[['p1',15,20],['p2',3,2],['p3',40,52],['p4',101,300],['p5',9,0],['p6',60,65],['p7',70,80]].map(([player_id,rank,previous_rank])=>({id:'c-'+player_id,player_id,category:'Men',date:'2026-02-03',rank,points:50,previous_rank,source_url:'https://app.ttscore.io/test'}));
+const climbHome=render('home',climbing,'en').html,climbPart=digestPart(climbHome,'<div class="rank-climb">','</section>');
+check(climbPart.includes('Biggest climbers in the top 100')&&[...climbPart.matchAll(/class="rank-climb-row" href="#player\/(p\d)"/g)].map(m=>m[1]).join()==='p3,p7,p1','The ranking panel lists the three largest gains inside the top 100, the largest first');
+check(climbPart.includes('<span class="listname ellipsis">Third Player</span><span class="move up" title="Up 12 places since the previous list (#52)">')&&climbPart.includes('<span class="rank-num">#40</span>'),'A climber is shown with the places gained and the position reached');
+check(render('home',climbing).html.includes('Μεγαλύτερη άνοδος στις 100 πρώτες θέσεις')&&!render('home',sample,'en').html.includes('rank-climb'),'The climbers are labelled in Greek, and left out when no list has a previous one');
 const refreshed=structuredClone(sample);refreshed.meta={...refreshed.meta,provenance:{coverage:{event_catalog:{count:1,seasons:['2025-26']},batch:{attempted:19,eligible:19,pending:0,deferred:[],as_of:'2026-11-27',kind:'refresh'}}}};
 check(render('about',refreshed,'en').html.includes('19/19 competitions in progress or new checked in the latest refresh'),'About describes a refresh as a refresh');
 delete refreshed.meta.provenance.coverage.batch.kind;

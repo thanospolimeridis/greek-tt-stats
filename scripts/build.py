@@ -125,6 +125,120 @@ def club_players(data):
     return dict(table)
 
 
+DIGEST_DAYS = 7
+DIGEST_ROWS = 3
+DIGEST_LIST_ROWS = 2  # best wins put forward for each ranking list
+# A game that ran past this many points is taken for a typing error at the source
+# (one sheet reads 83–85) and is not put forward as a highlight. Its match page shows it as recorded.
+DIGEST_GAME_LIMIT = 50
+ISO_DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
+
+
+def plausible_game(game):
+    """Whether a game score can stand as a highlight: two whole numbers, won at 11 or
+    more, two clear, exactly two once past 11, and within DIGEST_GAME_LIMIT."""
+    if not isinstance(game, (list, tuple)) or len(game) != 2 or any(type(v) is not int for v in game):
+        return False
+    high, low = max(game), min(game)
+    return 11 <= high <= DIGEST_GAME_LIMIT and low >= 0 and high-low >= 2 and (high == 11 or high-low == 2)
+
+
+def weekly_digest(data, context=None, days=DIGEST_DAYS, limit=DIGEST_ROWS, per_list=DIGEST_LIST_ROWS):
+    """Highlights of the latest week of play, for the home page.
+
+    The week is the seven days that end on the newest completed singles match, so the
+    same data always gives the same digest; the build never reads the clock. A row
+    that does not fit (no date, no winner among its two players) is left out, never
+    guessed. Three lists:
+
+    best_wins  wins over an opponent placed higher in the official ranking in force
+               on the match day (see match_ranks): the `per_list` best of each
+               ranking list, by the opponent's position, with no athlete and no
+               opponent twice. Each list is taken on its own, because a position
+               among 500 and one among 2,000 do not compare. The opponent is carried
+               as a position only: a list of notable wins must not double as a list
+               of notable defeats.
+    closest    the `limit` matches that went to the final game and ran longest in
+               it, by the points of that game, then of the whole match.
+    most_wins  the `limit` athletes with the most wins in the week, two at least,
+               ordered by wins, losses, games difference and points difference.
+
+    Ties end on the match or player id, so the order never depends on the input order.
+    Returns None when there is no dated completed single.
+    """
+    from collections import defaultdict
+    from datetime import date, timedelta
+    played = []
+    for m in data.get('matches', []):
+        day, first, second = m.get('date'), m.get('player1_id'), m.get('player2_id')
+        if (m.get('status') != 'completed' or not isinstance(day, str) or not ISO_DAY.fullmatch(day)
+                or not isinstance(first, str) or not isinstance(second, str) or not first or not second
+                or first == second or m.get('winner_id') not in (first, second)):
+            continue
+        try:
+            played.append((date.fromisoformat(day), m))
+        except ValueError:
+            continue
+    if not played:
+        return None
+    end = max(day for day, _ in played)
+    start = end-timedelta(days=days-1)
+    context = context or {}
+    count, players, events = 0, set(), set()
+    tally = defaultdict(lambda: [0, 0, 0, 0, 0, 0])  # won, lost, games for and against, points for and against
+    wins, close = [], []
+    for day, m in played:
+        if day < start:
+            continue
+        winner, flip = m['winner_id'], m['winner_id'] == m['player2_id']
+        loser = m['player1_id'] if flip else m['player2_id']
+        count += 1
+        players.update((winner, loser))
+        if m.get('event_id'):
+            events.add(m['event_id'])
+        # Scores and games are turned to the winner's side.
+        scores = [m.get('score2'), m.get('score1')] if flip else [m.get('score1'), m.get('score2')]
+        scored = all(type(v) is int and v >= 0 for v in scores)
+        games = m.get('games')
+        games = [list(reversed(g)) if flip else list(g) for g in games] if isinstance(games, list) and all(plausible_game(g) for g in games) else []
+        # A game list that does not tell the same result as the score is not used.
+        if not scored or [sum(a > b for a, b in games), sum(b > a for a, b in games)] != scores:
+            games = []
+        for player, won in ((winner, True), (loser, False)):
+            row = tally[player]
+            row[0 if won else 1] += 1
+            if scored:
+                row[2] += scores[0 if won else 1]
+                row[3] += scores[1 if won else 0]
+            for mine, theirs in games:
+                row[4] += mine if won else theirs
+                row[5] += theirs if won else mine
+        shown = {'event': m.get('event_id'), **({'score': scores} if scored else {})}
+        entry = context.get(m.get('id'))
+        if entry:
+            _, category, one, two = entry
+            mine, theirs = (two, one) if flip else (one, two)
+            if type(mine) is int and type(theirs) is int and 0 < theirs < mine:
+                key = (str(category), theirs, -mine, -day.toordinal(), str(m.get('id')))
+                wins.append((key, winner, loser, {'player': winner, 'position': mine, 'beaten': theirs, 'category': category, **shown}))
+        if games and len(games) == (m.get('best_of') or 5):
+            key = (-sum(games[-1]), -sum(map(sum, games)), -day.toordinal(), str(m.get('id')))
+            close.append((key, {'winner': winner, 'loser': loser, **shown, 'games': games}))
+    best, seen = [], defaultdict(lambda: (set(), set()))
+    for key, winner, loser, row in sorted(wins, key=lambda item: item[0]):
+        winners, losers = seen[key[0]]
+        if len(winners) < per_list and winner not in winners and loser not in losers:
+            winners.add(winner)
+            losers.add(loser)
+            best.append(row)
+    most = sorted(((player, row) for player, row in tally.items() if row[0] >= 2),
+                  key=lambda item: (-item[1][0], item[1][1], item[1][3]-item[1][2], item[1][5]-item[1][4], item[0]))
+    return {'from': start.isoformat(), 'to': end.isoformat(), 'matches': count, 'events': len(events), 'players': len(players),
+            'best_wins': best,
+            'closest': [row for _, row in sorted(close, key=lambda item: item[0])[:limit]],
+            'most_wins': [{'player': player, 'won': row[0], 'lost': row[1], 'games': [row[2], row[3]]} for player, row in most[:limit]]}
+
+
 def partition_results(data, dist, context=None, squads=None):
     """Build static route files; shared rows are copied, never inferred or aggregated."""
     from collections import defaultdict
@@ -281,6 +395,9 @@ def build_site(root=ROOT):
     version=read_version(root)
     if version:data['meta']['version']=version
     context,squads=match_ranks(data),club_players(data)
+    # Highlights of the latest week of play; both pages carry them, as the hosted one holds no matches.
+    digest=weekly_digest(data,context)
+    if digest:data['meta']['digest']=digest
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),
                  **({'club_players':squads} if squads else {})})
