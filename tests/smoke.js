@@ -179,6 +179,32 @@ const switcher=render('home');switcher.click('lang-switch');
 check(switcher.context.document.documentElement.lang==='en','HTML language switched');
 check(switcher.html.includes('Competitions'),'Actual rerender in English');
 check(render('club/c1',sample,'en').html.includes('Team fixture statistics'),'Club statistics rendered');
+// What a club label rests on. The label is read from a ranking list, and the source shows a list with
+// the club it holds when the list is asked for, so the list's date does not date the club: the profile
+// names the list instead of printing a bare date, and a club's athletes are not headed as a roster.
+{
+const labelled=structuredClone(sample);labelled.players[0].club_as_of='2026-10-01';
+labelled.clubs.push({id:'c3',name:'Quiet Club'});labelled.players.push({id:'p3',name:'No Club',club_as_of:'2026-10-01'},{id:'p4',name:'Quiet One',club_id:'c3',club_as_of:'2026-10-30'});
+const chipEn=render('player/p1',labelled,'en').html,chipEl=render('player/p1',labelled,'el').html;
+check(chipEn.includes('<span>♧ Test Club · ranking list of 1 Oct 2026</span>')&&!chipEn.includes('Test Club · 1 Oct 2026'),'The profile names the ranking list the club was read from, not a bare date');
+check(chipEn.includes('</div><p class="chip-note">The club is the one the source showed on that list when it was collected; it is not a membership record.</p>'),'Under the chips the profile says what the club label is');
+check(chipEl.includes('<span>♧ Test Club · λίστα κατάταξης 1 Οκτ 2026</span>')&&chipEl.includes('<p class="chip-note">Το σωματείο είναι αυτό που έδειχνε η πηγή σε αυτή τη λίστα όταν συλλέχθηκε· δεν είναι μητρώο μελών.</p>'),'The Greek profile says the same of the club');
+const clubless=render('player/p3',labelled,'en').html,undated=render('player/p1',sample,'en').html;
+check(clubless.includes('<span>♧ —</span>')&&!clubless.includes('chip-note')&&!clubless.includes('ranking list of'),'An athlete without a club is given no list and no note');
+check(undated.includes('<span>♧ Test Club</span>')&&!undated.includes('chip-note'),'A club without the date of its list stands alone');
+const fielded={...labelled,club_players:{c1:[['ttscore-777','p1',2,1]]}};
+const listedEn=render('club/c1',fielded,'en').html,listedEl=render('club/c1',fielded,'el').html;
+check(listedEn.includes('<h3>Athletes listed with this club on ranking lists · 1</h3>')&&!listedEn.includes('latest imported snapshot'),'A club\'s athletes are headed as those the ranking lists name with it, not as a roster');
+check(listedEn.includes('</div><p class="source-note listed-note">The club the source showed for each athlete on a ranking list when that list was collected (the profile names the list). Not a membership record. The athletes here are the same for every season chosen above; who played for the club in a season is under &quot;Players in team matches&quot;, from match sheets.</p><div class="white-panel">'),'The note says the list is neither a membership record nor a roster of the season chosen');
+check(listedEl.includes('<h3>Αθλητές με αυτό το σωματείο στις λίστες κατάταξης · 1</h3>')&&listedEl.includes('<p class="source-note listed-note">Το σωματείο που έδειχνε η πηγή για κάθε αθλητή σε λίστα κατάταξης όταν αυτή συλλέχθηκε (τη λίστα ονομάζει το προφίλ του). Δεν είναι μητρώο μελών. Οι αθλητές εδώ είναι οι ίδιοι για κάθε περίοδο που επιλέγεται παραπάνω· ποιοι αγωνίστηκαν για το σωματείο σε μια περίοδο δείχνει, από τα φύλλα αγώνα, η ενότητα «Αθλητές σε ομαδικούς αγώνες».</p>')&&!listedEl.includes('στιγμιότυπο'),'The Greek club page says the same');
+check(listedEn.includes('<h3>Players in team matches · 1</h3>'),'The section the note names is on the page');
+const unfieldedEn=render('club/c1',labelled,'en').html,unfieldedEl=render('club/c1',labelled,'el').html;
+check(unfieldedEn.includes('id="club-season"')&&!unfieldedEn.includes('<h3>Players in team matches')&&unfieldedEn.includes('Not a membership record. The athletes here are the same for every season chosen above.</p>')&&!unfieldedEn.includes('who played for the club'),'With no team-players section for the season chosen, the note does not send the reader to one');
+check(unfieldedEl.includes('Δεν είναι μητρώο μελών. Οι αθλητές εδώ είναι οι ίδιοι για κάθε περίοδο που επιλέγεται παραπάνω.</p>')&&!unfieldedEl.includes('ποιοι αγωνίστηκαν'),'The Greek note does the same');
+const quietClub=render('club/c3',labelled,'en').html;
+check(!quietClub.includes('id="club-season"')&&quietClub.includes('Not a membership record.</p>')&&!quietClub.includes('season chosen above'),'A club with no season to choose is not told about one');
+check(!render('club/c2',{...labelled,players:labelled.players.filter(p=>p.club_id!=='c2')},'en').html.includes('listed-note'),'A club no athlete is listed with carries no note');
+}
 const unsafe=structuredClone(sample);unsafe.players[0].name='<img src=x onerror=alert(1)>';
 check(!render('player/p1',unsafe).html.includes('<img src=x'),'Names are HTML escaped');
 // Players opens on the men's list; "All players" follows official positions, then imported matches.
@@ -222,6 +248,19 @@ check(order(months,'Woman First')&&absent(months,'Man First')&&months.html.inclu
 months.click('roster-tab-1');months.change('roster-month','2026-10-01');months.context.location.hash='#home';months.handlers.hashchange();months.context.location.hash='#players';months.handlers.hashchange();
 check(months.html.includes('Άνδρες · 30 Oct 2026'),'Coming back to Athletes opens the latest snapshot again');
 check(render('players',history,'el').html.includes('>Οκτώβριος · 30</option>'),'Greek month names stand alone');
+// A past list's clubs are what the source showed when the list was collected, so the list says so.
+{
+const pastClubs=render('players',history,'en');
+check(!pastClubs.html.includes('roster-note'),'The latest list carries no note about its clubs');
+pastClubs.change('roster-year','2025');
+check(pastClubs.html.includes('</div><p class="source-note roster-note">Clubs on a past list are the ones the source showed when the list was collected, after its date: they do not say which club an athlete was with on that date. Each athlete&#39;s profile lists clubs by season, from match sheets.</p><div class="player-list is-roster">')&&pastClubs.html.includes('Old Club'),'A past list says its clubs are those shown when it was collected, not those of its date');
+pastClubs.search('nobody');check(!pastClubs.html.includes('roster-note'),'A past list with no row to show carries no note');pastClubs.search('');
+pastClubs.click('roster-latest');check(!pastClubs.html.includes('roster-note'),'Back on the latest list the note is gone');
+pastClubs.click('roster-tab-0');check(!pastClubs.html.includes('roster-note'),'All athletes together are no past list');
+const pastClubsEl=render('players',history,'el');pastClubsEl.change('roster-year','2025');
+check(pastClubsEl.html.includes('<p class="source-note roster-note">Τα σωματεία σε παλαιότερη λίστα είναι αυτά που έδειχνε η πηγή όταν συλλέχθηκε η λίστα, μετά την ημερομηνία της: δεν λένε σε ποιο σωματείο ήταν ο αθλητής εκείνη την ημερομηνία. Σωματεία ανά περίοδο, από τα φύλλα αγώνα, δίνει το προφίλ κάθε αθλητή.</p>'),'The Greek past list says the same');
+check(!render('rankings',history,'en').html.includes('Old Club'),'The Rankings page shows no club beside a position');
+}
 // Movement since the category's previous list, on the Rankings table and the Athletes list.
 const moves=structuredClone(listed);
 moves.rankings=[['a',1,3],['b',2,2],['c',3,0],['d',4,undefined]].map(([player_id,rank,previous_rank])=>({id:'mv-'+player_id,player_id,category:'Άνδρες',date:'2026-10-30',rank,points:1,source_url:'https://app.ttscore.io/test',...(previous_rank===undefined?{}:{previous_rank})}));
@@ -1162,6 +1201,7 @@ async function hostedChecks(){
  check(rosterHosted.html.includes('class="rank-num">15<')&&rosterHosted.html.includes('value="2026-01-03"'),'Hosted Athletes page lists the inline latest snapshot and offers every month');
  rosterHosted.change('roster-month','2026-01-03');await flush();
  check(rosterHosted.html.includes('class="rank-num">20<')&&!rosterHosted.html.includes('class="rank-num">15<'),'A past month on the Athletes page loads that date\'s snapshot file');
+ check(rosterHosted.html.includes('class="source-note roster-note"'),'A past list loaded from its own file says what its clubs are');
  rosterHosted.click('roster-tab-1');
  check(rosterHosted.html.includes('class="rank-num">15<')&&!rosterHosted.html.includes('class="rank-num">20<'),'Choosing the tab again returns to the latest snapshot');
  // Feedback form: absent until the form service's key is set; with it, every page links to the form.

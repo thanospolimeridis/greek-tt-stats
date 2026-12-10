@@ -268,6 +268,11 @@ summary{cursor:pointer;color:var(--accent)}
 .detail-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .detail-chips span{font-size:12px;color:var(--muted);background:var(--surface-2);padding:7px 10px;border-radius:var(--r-sm)}
 .detail-chips .tag{font-size:11.5px;padding:7px 10px}
+/* What a club label rests on: a line under a profile's chips, above a club's listed athletes and above a past ranking list. */
+.detailhead .chip-note{font-size:12px;line-height:1.5;margin-top:-4px;max-width:62ch}
+.detailhead .chip-note+.proof{margin-top:8px}
+.listed-note{margin:-6px 2px 12px}
+.roster-note{margin:0 2px 12px}
 .results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}
 .metric{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;background:var(--surface);border:1px solid var(--line);padding:16px 20px;border-radius:var(--r-lg)}
 .metric span{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
