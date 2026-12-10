@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.12.2 — 2026-12-10
+
+- Show an athlete's club as the newest ranking list names it: the profile, the club pages and every other place the club appears now agree with each other and follow new lists
+
 ## 1.12.1 — 2026-12-10
 
 - Say what an athlete's club label rests on: the profile names the ranking list it was read from, a club's athletes are no longer headed as a roster, and a past ranking list notes that its clubs are not those of its date
