@@ -4,6 +4,15 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.18.0 — 2026-12-11
+
+- Add most singles wins in the archive and unbeaten seasons to the records page
+- List unbeaten league campaigns on the records page
+- Add the archive in numbers to the records page
+- Add reigns at number one to the records page
+- Prefix the unbeaten-campaign test helpers so they cannot shadow others
+- Say on the records page that its lists now draw on the ranking lists and league tables too
+
 ## 1.17.0 — 2026-12-11
 
 - Group athletes and clubs under one menu item with a switch on their pages
