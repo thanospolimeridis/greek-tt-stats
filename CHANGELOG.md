@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.14.2 — 2026-12-11
+
+- Open the Competitions list on the current season and drop "All seasons" from its picker
+
 ## 1.14.1 — 2026-12-10
 
 - Show one ranking category at a time, and stop repeating a chosen tab's category and date on every Athletes row
