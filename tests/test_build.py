@@ -610,6 +610,166 @@ class CareerAndUnbeatenRecordTests(unittest.TestCase):
         # No result with a season: no season is marked, and the key is left out.
         self.assertNotIn('ongoing',record_tables({'matches':streak('p1','loose',2),'events':events}))
 
+
+# Unbeaten league campaigns: the source's league tables (standings), checked against the archive's fixtures.
+from build import add_unbeaten_teams, unbeaten_teams
+
+LEAGUE_EVENTS=[{'id':'L1','season':'2023-24','end_date':'2024-04-30'},{'id':'L2','season':'2024-25','end_date':'2025-04-30'},
+         {'id':'L3','season':'2025-26','end_date':'2026-05-31'},{'id':'L4','end_date':'2024-04-30'},{'id':'L5','season':'2026-27','end_date':'2027-05-30'}]
+
+def league_standing(event,group,slot,club,wins,losses=0,disqualified=0,as_of='2026-11-20',team=None,category='ΑΝΔΡΕΣ'):
+    return {'id':f'ttscore-standing-{group}-{slot}','event_id':event,'group_id':group,'category':category,'slot':slot,
+            'club_name':(team or club).upper(),'team_name':team or club.upper(),'club_id':club,'wins':wins,'losses':losses,
+            'disqualified':disqualified,'points':2*wins+losses,'as_of':as_of}
+
+def league_fixture(ident,event,group,home,away,score=(4,1),date='2024-03-01',status='completed'):
+    return {'id':ident,'event_id':event,'home_club_id':home,'away_club_id':away,'home_score':score[0],'away_score':score[1],
+            'date':date,'status':status,'source_url':f'https://app.ttscore.io/tournament_groups_league.php?group={group}&customer=24'}
+
+def league_group(event,group,wins,others=(),date='2024-03-01'):
+    """A group's table and the fixtures that tell it: `wins` maps a club to the clubs it beat."""
+    table,games,slot=[],[],0
+    clubs=sorted({c for c in wins}|{c for beaten in wins.values() for c in beaten}|set(others))
+    lost={c:sum(beaten.count(c) for beaten in wins.values()) for c in clubs}
+    for club in clubs:
+        slot+=1
+        table.append(league_standing(event,group,slot,club,len(wins.get(club,[])),lost[club]))
+    for club,beaten in sorted(wins.items()):
+        games+=[league_fixture(f'f-{event}-{group}-{club}-{i}',event,group,club,other,(4,i%4),date) for i,other in enumerate(beaten)]
+    return table,games
+
+def league_data(*leagues,events=LEAGUE_EVENTS,newest='2026-11-22'):
+    table=[row for t,_ in leagues for row in t]
+    games=[g for _,f in leagues for g in f]+[league_fixture('newest','L9','1','x','y',date=newest)]
+    return {'standings':table,'fixtures':games,'events':events}
+
+class UnbeatenTeamTests(unittest.TestCase):
+    def test_a_finished_group_lists_its_teams_without_a_defeat_by_wins(self):
+        data=league_data(league_group('L1','10',{'a':['b','c','d'],'b':['c'],'c':['d']}),league_group('L2','20',{'e':['f','g'],'f':['g']}))
+        self.assertEqual(unbeaten_teams(data),{'':[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',3],[2,'e','E','L2','ΑΝΔΡΕΣ','2024-25',2]],
+                                               '2023-24':[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',3]],'2024-25':[[1,'e','E','L2','ΑΝΔΡΕΣ','2024-25',2]]})
+
+    def test_a_group_is_finished_only_when_the_archive_and_the_table_reach_past_its_end(self):
+        group=league_group('L1','10',{'a':['b','c']})
+        self.assertTrue(unbeaten_teams(league_data(group,newest='2024-04-30')))
+        # The archive's newest fixture is before the competition's end date: the group may still be playing.
+        self.assertEqual(unbeaten_teams(league_data(group,newest='2024-04-29')),{})
+        # The table was read on or before the end date, so it may not be the final one.
+        for read in ('2024-04-30','2024-01-01'):
+            early=[{**row,'as_of':read} if row['club_id']=='c' else row for row in group[0]]
+            self.assertEqual(unbeaten_teams(league_data((early,group[1]))),{},read)
+        # A competition with no usable end date is never finished.
+        for end in (None,'','2024-4-30','soon',20240430):
+            events=[{**LEAGUE_EVENTS[0],'end_date':end}]
+            self.assertEqual(unbeaten_teams(league_data(group,events=events)),{},end)
+        # The current season, still to end, lists nothing however its table reads today.
+        self.assertEqual(unbeaten_teams(league_data(league_group('L5','50',{'a':['b','c']},date='2026-11-01'))),{})
+
+    def test_a_defeat_or_a_disq_keeps_a_team_out(self):
+        beaten=league_group('L1','10',{'a':['b','c'],'b':['a']})
+        self.assertEqual(unbeaten_teams(league_data(beaten)),{})
+        table,games=league_group('L1','10',{'a':['b','c'],'d':['b']})
+        disq=[{**row,'disqualified':1} if row['club_id']=='a' else row for row in table]
+        self.assertEqual([r[1] for r in unbeaten_teams(league_data((disq,games)))['']],['d'])
+        # A row without a win is no campaign.
+        self.assertEqual(unbeaten_teams(league_data(league_group('L1','10',{},others=['a','b']))),{})
+
+    def test_a_row_the_fixtures_do_not_bear_out_is_left_out(self):
+        table,games=league_group('L1','10',{'a':['b','c','d'],'e':['b']})
+        listed=lambda table,games:[r[1] for r in unbeaten_teams(league_data((table,games))).get('',[])]
+        self.assertEqual(listed(table,games),['a','e'])
+        # More wins in the table than in the archive, or fewer.
+        self.assertEqual(listed([{**r,'wins':4} if r['club_id']=='a' else r for r in table],games),['e'])
+        self.assertEqual(listed(table,games+[league_fixture('extra','L1','10','a','b')]),['e'])
+        # A fixture the archive holds as lost or drawn, unfinished or unreadable.
+        for odd in ({'home_score':1,'away_score':4},{'home_score':2,'away_score':2},{'status':'scheduled'},{'home_score':None},{'away_score':'1'},{'home_score':True}):
+            self.assertEqual(listed(table,[{**g,**odd} if g['id']=='f-L1-10-a-0' else g for g in games]),['e'],odd)
+        # No fixture at all in the group, or only fixtures of the same group number in another competition.
+        self.assertEqual(listed(table,[g for g in games if g['home_club_id']!='a']),['e'])
+        self.assertEqual(listed(table,[{**g,'event_id':'L2'} if g['home_club_id']=='a' else g for g in games]),['e'])
+        # Fixtures carry clubs, not teams: a club with two teams in the group cannot be checked.
+        twice=table+[league_standing('L1','10',9,'a',0,4,team='A B')]
+        self.assertEqual(listed(twice,games),['e'])
+
+    def test_ties_share_a_place_and_a_tie_is_listed_whole_or_not_at_all(self):
+        groups=[league_group('L1',str(10+i),{f'c{i}':[f'x{i}',f'y{i}']}) for i in range(5)]+[league_group('L2','99',{'top':['u','v','w']})]
+        lists=unbeaten_teams(league_data(*groups),rows=3,cap=4)
+        self.assertEqual(lists[''],[[1,'top','TOP','L2','ΑΝΔΡΕΣ','2024-25',3]])
+        lists=unbeaten_teams(league_data(*groups),rows=3,cap=6)
+        self.assertEqual([r[:2] for r in lists['']],[[1,'top'],[2,'c0'],[2,'c1'],[2,'c2'],[2,'c3'],[2,'c4']])
+        self.assertEqual(lists['2023-24'],[[1,f'c{i}',f'C{i}','L1','ΑΝΔΡΕΣ','2023-24',2] for i in range(5)])
+
+    def test_a_competition_without_a_season_counts_for_the_whole_archive_only(self):
+        lists=unbeaten_teams(league_data(league_group('L4','40',{'a':['b']})))
+        self.assertEqual(lists,{'':[[1,'a','A','L4','ΑΝΔΡΕΣ','',1]]})
+
+    def test_the_order_of_the_input_changes_nothing(self):
+        groups=[league_group('L1',str(10+i),{f'c{i}':[f'x{i}'] if i%2 else [f'x{i}',f'y{i}']}) for i in range(6)]
+        groups+=[league_group('L2',str(20+i),{f'd{i}':[f'z{i}',f'w{i}']}) for i in range(3)]
+        data=league_data(*groups)
+        straight=json.dumps(unbeaten_teams(data))
+        flipped={kind:rows[::-1] for kind,rows in data.items()}
+        self.assertEqual(json.dumps(unbeaten_teams(flipped)),straight)
+        # Within a tie the newer season comes first, then each group in its order.
+        self.assertEqual([r[1] for r in json.loads(straight)['']],['d0','d1','d2','c0','c2','c4','c1','c3','c5'])
+
+    def test_rows_that_do_not_fit_are_left_out_without_raising(self):
+        self.assertEqual(unbeaten_teams({}),{})
+        self.assertEqual(unbeaten_teams({'standings':[],'fixtures':[],'events':[]}),{})
+        table,games=league_group('L1','10',{'a':['b','c']})
+        good=table[0]
+        odd=[{},None,'row',7,{**good,'event_id':None},{**good,'event_id':'nowhere'},{**good,'group_id':'1x'},{**good,'group_id':10},
+             {**good,'group_id':'١٠'},{**good,'club_id':''},{**good,'club_id':None},{**good,'team_name':''},{**good,'category':None},
+             {**good,'wins':'2'},{**good,'wins':True},{**good,'wins':2.0},{**good,'losses':None},{**good,'losses':False},{**good,'disqualified':'0'}]
+        for row in odd:
+            data=league_data(([row,*table[1:]],games))
+            self.assertEqual(unbeaten_teams(data),{},row)
+        strange=[None,{},'f',{**games[0],'source_url':None},{**games[0],'source_url':7},{**games[0],'id':'g9','event_id':None},
+                 {**games[0],'id':'g8','date':None,'home_club_id':None}]
+        lists=unbeaten_teams({'standings':table+[None,'row'],'fixtures':games+strange+[league_fixture('newest','L9','1','x','y',date='2026-11-22')],
+                              'events':LEAGUE_EVENTS+[None,{},{'id':7}]})
+        self.assertEqual(lists[''],[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',2]])
+
+    def test_the_records_gain_the_list_and_a_season_with_no_other_list_gains_a_page(self):
+        data=league_data(league_group('L1','10',{'a':['b']}),league_group('L3','30',{'c':['d']},date='2026-05-01'))
+        self.assertIsNone(add_unbeaten_teams(None,{}))
+        singles={'format':'records-v1','seasons':['2024-25'],'tables':{'':{'wins':[[1,'p1','2024-25',3]]},'2024-25':{'wins':[[1,'p1','2024-25',3]]}}}
+        self.assertIs(add_unbeaten_teams(singles,{}),singles)
+        merged=add_unbeaten_teams(singles,data)
+        self.assertEqual(merged['seasons'],['2025-26','2024-25','2023-24'])
+        self.assertEqual(list(merged['tables']),['','2025-26','2024-25','2023-24'])
+        self.assertEqual(merged['tables']['2024-25'],{'wins':[[1,'p1','2024-25',3]]})
+        self.assertEqual(merged['tables']['']['unbeaten_teams'],[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',1],[1,'c','C','L3','ΑΝΔΡΕΣ','2025-26',1]][::-1])
+        self.assertEqual(merged['format'],'records-v1')
+        # The singles' records are left as they were.
+        self.assertEqual(singles['seasons'],['2024-25'])
+        self.assertNotIn('unbeaten_teams',singles['tables'][''])
+        # Without any singles, the league tables alone give the page.
+        alone=add_unbeaten_teams(None,data)
+        self.assertEqual(alone,{'format':'records-v1','seasons':['2025-26','2023-24'],
+                                'tables':{'':{'unbeaten_teams':merged['tables']['']['unbeaten_teams']},
+                                          '2025-26':{'unbeaten_teams':[[1,'c','C','L3','ΑΝΔΡΕΣ','2025-26',1]]},
+                                          '2023-24':{'unbeaten_teams':[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',1]]}}})
+
+    def test_the_build_carries_the_list_to_both_pages(self):
+        from unittest import mock
+        table,games=league_group('L1','10',{'a':['b','c']})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            catalog={'matches':[],'doubles':[],'fixtures':games+[league_fixture('newest','L1','11','b','c',date='2024-05-02')],'players':[],'events':LEAGUE_EVENTS[:1],'meta':{},
+                     'clubs':[{'id':c,'name':c.upper()} for c in 'abc']}
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            with mock.patch('build.standings.load',return_value={'rows':table,'manifest':{},'sha256':'0'*64,'inputs':[]}):
+                portable=read(build_site(root))
+            hosted=read((root/'dist'/'index.html').read_text())
+            self.assertEqual(portable['records'],{'format':'records-v1','seasons':['2023-24'],
+                'tables':{'':{'unbeaten_teams':[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',2]]},'2023-24':{'unbeaten_teams':[[1,'a','A','L1','ΑΝΔΡΕΣ','2023-24',2]]}}})
+            paths=hosted['meta']['partitions']['records']
+            self.assertEqual(list(paths),['','2023-24'])
+            self.assertEqual(json.loads((root/'dist'/paths['']).read_text())['records'],portable['records'])
+
 def position(player,category,date,rank):
     return {'id':f'r-{date}-{category}-{player}','player_id':player,'category':category,'date':date,'rank':rank,'points':1.0,'source_url':'https://app.ttscore.io/test'}
 

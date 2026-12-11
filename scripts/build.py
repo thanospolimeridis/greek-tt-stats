@@ -584,6 +584,99 @@ def with_record(records, key, rows):
     if not rows:
         return records
     return {**(records or {'format': RECORDS_FORMAT, 'seasons': [], 'tables': {'': {}}}), key: rows}
+FIXTURE_GROUP = re.compile(r'[?&]group=([0-9]+)')  # fixtureGroup of src/app.js: the source's group in a fixture's address
+
+
+def unbeaten_teams(data, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """Teams that went through a league group without a defeat, by wins: {'' or season: list}.
+
+    The numbers are the source's own table (data['standings'], see standings.py); a
+    row is [place, club, team, competition, category, season, wins]. It names a club
+    and a team as the table gives them, never an athlete. Defeats are not counted
+    here, only their absence.
+
+    A group is finished when its competition's end date is on or before the newest
+    dated fixture in the archive and before the day each row of its table was read
+    (`as_of`): the archive's results reach the end, and the table was read after it.
+    The clock is never read. A team is listed when its row has wins, no defeat and
+    no Disq, and the completed fixtures the archive holds for its club in that group
+    give the same wins and nothing else. Fixtures carry clubs, not teams, so a club
+    with two teams in one group cannot be checked; neither can a club whose fixtures
+    in the group are missing, unfinished or unreadable. A row that cannot be checked
+    or does not add up is left out, never guessed.
+
+    `''` covers the whole archive and a season the groups of its competitions; a
+    competition without a usable season counts for the whole archive only. Places
+    and ties are as top_places gives them; within a tie the order is the newer
+    season, then competition, group and the table's slot, so the same data always
+    gives the same lists. Returns {} when no team qualifies.
+    """
+    from collections import defaultdict
+    named = lambda value: isinstance(value, str) and bool(value)
+    count = lambda value: type(value) is int and value >= 0
+    day = lambda value: isinstance(value, str) and bool(RECORD_DAY.fullmatch(value))
+    events = {e.get('id'): e for e in data.get('events', []) if isinstance(e, dict) and named(e.get('id'))}
+    fixtures = [f for f in data.get('fixtures', []) if isinstance(f, dict)]
+    newest = max((f['date'] for f in fixtures if f.get('status') == 'completed' and day(f.get('date'))), default='')
+    # Per competition, group and club: fixtures won, fixtures not won, fixtures that cannot be read.
+    tally = defaultdict(lambda: [0, 0, 0])
+    for f in fixtures:
+        found = FIXTURE_GROUP.search(f.get('source_url') or '') if isinstance(f.get('source_url'), str) else None
+        event, sides = f.get('event_id'), (f.get('home_club_id'), f.get('away_club_id'))
+        if not found or not named(event):
+            continue
+        scores = (f.get('home_score'), f.get('away_score'))
+        readable = f.get('status') == 'completed' and all(map(named, sides)) and sides[0] != sides[1] and all(map(count, scores))
+        for club, mine, theirs in ((sides[0], *scores), (sides[1], *scores[::-1])):
+            if named(club):
+                tally[(event, found[1], club)][0 if readable and mine > theirs else 1 if readable else 2] += 1
+    groups = defaultdict(list)
+    for row in data.get('standings', []):
+        if isinstance(row, dict) and named(row.get('event_id')) and named(row.get('group_id')) and row['group_id'].isascii() and row['group_id'].isdigit():
+            groups[(row['event_id'], row['group_id'])].append(row)
+    scored = defaultdict(list)
+    for (event, group), table in groups.items():
+        end = events.get(event, {}).get('end_date')
+        if not day(end) or not day(newest) or end > newest or not all(day(r.get('as_of')) and r['as_of'] > end for r in table):
+            continue
+        clubs = [r.get('club_id') for r in table]
+        season = events[event].get('season')
+        season = season if named(season) else ''
+        for row in table:
+            club, wins = row.get('club_id'), row.get('wins')
+            if (not named(club) or clubs.count(club) != 1 or not named(row.get('team_name')) or not named(row.get('category'))
+                    or type(wins) is not int or wins < 1 or row.get('losses') != 0 or row.get('disqualified') != 0
+                    or type(row['losses']) is not int or type(row['disqualified']) is not int):
+                continue
+            if tally.get((event, group, club)) != [wins, 0, 0]:
+                continue
+            slot = row.get('slot') if type(row.get('slot')) is int else 0
+            order = (season, event, -int(group), -slot)
+            item = (order, ((wins,), [club, row['team_name'], event, row['category'], season, wins]))
+            scored[''].append(item)
+            if season:
+                scored[season].append(item)
+    # top_places keeps the order of a tie as given: newest season first, then the rest as above.
+    ordered = {scope: [entry for _, entry in sorted(items, key=lambda item: item[0], reverse=True)] for scope, items in scored.items()}
+    lists = {scope: top_places(items, rows, cap) for scope, items in sorted(ordered.items())}
+    return {scope: listed for scope, listed in lists.items() if listed}
+
+
+def add_unbeaten_teams(records, data, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """The records object with the unbeaten league teams added as the optional key
+    'unbeaten_teams' of each table. A season with no other list gets a table, so it
+    has a page; `seasons` stays newest first and `tables` starts with the whole
+    archive. Records without such a team come back as they are, None included."""
+    lists = unbeaten_teams(data, rows, cap)
+    if not lists:
+        return records
+    records = records or {'format': RECORDS_FORMAT, 'seasons': [], 'tables': {'': {}}}
+    tables = {scope: dict(kinds) for scope, kinds in records['tables'].items()}
+    tables.setdefault('', {})
+    for scope, listed in lists.items():
+        tables.setdefault(scope, {})['unbeaten_teams'] = listed
+    seasons = sorted((scope for scope in tables if scope), reverse=True)
+    return {**records, 'seasons': seasons, 'tables': {scope: tables[scope] for scope in ['', *seasons]}}
 
 
 def partition_results(data, dist, context=None, squads=None):
@@ -752,6 +845,7 @@ def build_site(root=ROOT):
     records=record_tables(data)
     # Reigns at number one, from the ranking lists: an optional key, for the whole archive only.
     records=with_record(records,'reigns',ranking_reigns(data))
+    records=add_unbeaten_teams(records,data)
     if records:data['records']=records
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),

@@ -103,6 +103,8 @@ Object.assign(dictionary.el,{rec_career:"Περισσότερες νίκες α�
 Object.assign(dictionary.en,{rec_career:"Most singles wins in the archive",rec_career_note:"Every win in completed singles, all seasons and competitions together. Only the matches in the archive count.",rec_perfect:"Seasons without a defeat in singles",recPerfectSeason:"Without a defeat in singles in the season",recPerfectSoFar:"Without a defeat in singles in the season so far",rec_perfect_note:"Athletes who won every completed singles match they played in a season, across its imported competitions, with at least 10 wins. A match the archive does not hold as completed is not counted. The archive's newest season may still be in play, so it is marked so far.",recSoFar:"so far"});
 Object.assign(dictionary.el,{rec_reigns:"Περισσότερες λίστες κατάταξης στη σειρά στην πρώτη θέση",rec_reigns_note:"Διαδοχικές επίσημες λίστες κατάταξης μιας κατηγορίας με τον ίδιο αθλητή στην πρώτη θέση, όπως στις Κατατάξεις. Οι λίστες δεν βγαίνουν σε τακτά διαστήματα, γι' αυτό η σειρά μετριέται σε λίστες και όχι σε εβδομάδες ή μήνες. Κάθε αθλητής εμφανίζεται μία φορά σε κάθε κατηγορία, με τη μεγαλύτερη σειρά του σε αυτήν· οι ηλικιακές κατηγορίες είναι όψεις της ίδιας κατάταξης, γι' αυτό ένας αθλητής μπορεί να είναι πρώτος σε περισσότερες από μία. Η νεότερη λίστα κάθε κατηγορίας μπορεί ακόμη να αλλάξει στην πηγή. Το σωματείο είναι αυτό της νεότερης λίστας του αθλητή, όπως σε όλο τον ιστότοπο· δεν δείχνει με ποιο σωματείο ήταν στη διάρκεια της σειράς.",recList:"λίστα",recLists:"λίστες",recReignOn:"στην πρώτη θέση και στη νεότερη λίστα"});
 Object.assign(dictionary.en,{rec_reigns:"Most ranking lists in a row at number one",rec_reigns_note:"Consecutive official ranking lists of one category with the same athlete first, as on the Rankings page. The lists do not come out at regular intervals, so a run is counted in lists, not in weeks or months. Each athlete appears once in each category, with their longest run there; the age categories are views of one ranking, so an athlete can be first in more than one. A category's newest list can still change at the source. The club is the one on the athlete's newest list, as across the site; it does not say which club they were with during the run.",recList:"list",recLists:"lists",recReignOn:"still first on the newest list"});
+Object.assign(dictionary.el,{rec_unbeaten_teams:"Αήττητες πορείες σε πρωτάθλημα",rec_unbeaten_teams_note:"Ομάδες που ολοκλήρωσαν έναν όμιλο πρωταθλήματος χωρίς ήττα, με τις περισσότερες νίκες πρώτες. Νίκες–ήττες όπως τις δημοσιεύει το TTScore στη βαθμολογία, για ομίλους διοργανώσεων που είχαν τελειώσει όταν διαβάστηκε η βαθμολογία. Μια ομάδα εμφανίζεται μόνο όταν οι συναντήσεις του ομίλου στο αρχείο δίνουν τις ίδιες νίκες· μια ομάδα με Disq δεν εμφανίζεται."});
+Object.assign(dictionary.en,{rec_unbeaten_teams:"Unbeaten league campaigns",rec_unbeaten_teams_note:"Teams that completed a league group without a defeat, most wins first. Wins–defeats as TTScore publishes them in the standings, for groups of competitions that had ended when the standings were read. A team is listed only where the group's fixtures in the archive give the same wins; a team with a Disq is not listed."});
 const state={phaseFilter:'all',lang:(()=>{try{return localStorage.getItem('tt_lang')==='en'?'en':'el'}catch{return 'el'}})(), query:'', season:'all',type:'all',rankCategory:'all',rankDate:'latest',page:0,h2hQuery1:'',h2hQuery2:'',detailTab:'matches',withResults:true,eventTab:'',eventPlayer:'',eventCategory:'all',profileKind:'all',clubSeason:'',rosterCat:'',rosterSort:'',rosterDate:'',rosterShown:0,rosterKey:'',chartRange:'all',chartCat:''};
 const t=k=>(dictionary[state.lang][k]||k);
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -905,6 +907,23 @@ function reignList(rows){
  }).join('');
  return `<section class="white-panel record-reigns"><h3>${esc(t('rec_reigns'))}</h3><ol class="record-list" role="list">${items}</ol><p class="source-note">${esc(t('rec_reigns_note'))}</p></section>`;
 }
+// Unbeaten league campaigns (unbeaten_teams in build.py): teams that went through a league group of a
+// finished competition without a defeat, by wins. A row is [place, club, team, competition, category,
+// season, wins] and carries the team and category itself, because the hosted page holds no standings.
+// It names a club's team as the source's table gives it, never an athlete. Within a place, newest season first.
+function unbeatenTeamsList(rows,season){
+ if(!Array.isArray(rows))return '';
+ const str=v=>typeof v==='string'?v:'',num=v=>Number(v).toLocaleString(state.lang==='el'?'el-GR':'en-US');
+ const placed=rows.filter(r=>Array.isArray(r)&&r.length>6&&Number.isInteger(r[0])&&str(r[1])&&str(r[2])&&str(r[3])&&Number.isInteger(r[6])&&r[6]>0)
+  .sort((a,b)=>a[0]-b[0]||str(b[5]).localeCompare(str(a[5]))||a[2].localeCompare(b[2],'el')||String(getEvent(a[3]).name).localeCompare(String(getEvent(b[3]).name),'el'));
+ if(!placed.length)return '';
+ const items=placed.map(r=>{
+  const shared=placed.filter(o=>o[0]===r[0]).length>1;
+  const meta=[link('#event/'+encodeURIComponent(r[3]),getEvent(r[3]).name,'digest-event'),esc(str(r[4])),!season&&str(r[5])?link(recordsHref(r[5]),r[5],'digest-event'):''].filter(Boolean).join(' · ');
+  return `<li class="record-row"><span class="record-place">${esc(r[0])}${shared?'=':''}</span><div class="digest-main">${link('#club/'+encodeURIComponent(r[1]),r[2],'listname')}<div class="listmeta">${meta}</div></div><div class="digest-value"><b>${esc(num(r[6]))}</b>–0</div></li>`;
+ }).join('');
+ return `<section class="white-panel"><h3>${esc(t('rec_unbeaten_teams'))}</h3><ol class="record-list record-teams" role="list">${items}</ol><p class="source-note">${esc(t('rec_unbeaten_teams_note'))}</p></section>`;
+}
 function recordsPage(){
  const tables=recordTables(),season=hashRoute().id,held=key=>Object.prototype.hasOwnProperty.call(tables,key);
  if(season&&!(recordSeasonKnown(season)&&tables&&held(season)))return notFound();
@@ -912,7 +931,7 @@ function recordsPage(){
  if(!tables||!held(''))return `<main class="container main">${head}${empty('recordsEmpty')}</main>`;
  const seasons=(Array.isArray(db.records.seasons)?db.records.seasons:[]).filter(s=>typeof s==='string'&&s&&held(s));
  const chips=seasons.length?`<nav class="record-seasons" aria-label="${esc(t('season'))}">${['',...seasons].map(s=>`<a class="chip ${s===season?'active':''}" href="${esc(recordsHref(s))}"${s===season?' aria-current="page"':''}>${esc(s||t('allSeasons'))}</a>`).join('')}</nav>`:'';
- const lists=tables[season]||{},panels=RECORD_LISTS.map(kind=>recordList(kind,lists[kind],season)).join('')+(season?'':reignList(db.records.reigns));
+ const lists=tables[season]||{},panels=RECORD_LISTS.map(kind=>recordList(kind,lists[kind],season)).join('')+(season?'':reignList(db.records.reigns))+unbeatenTeamsList(lists.unbeaten_teams,season);
  // A run can span seasons, so a season's page says where the runs are and does not list its own.
  const elsewhere=season?`<p class="source-note">${esc(t('recRunsElsewhere'))} ${link('#records',t('allSeasons'))}</p>`:'';
  return `<main class="container main">${head}${chips}${panels?`<div class="records-grid">${panels}</div>`:empty('recordsEmpty')}${elsewhere}<p class="source-note">${esc(t('recordsNote'))}</p></main>`;
