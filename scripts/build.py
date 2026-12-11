@@ -456,6 +456,72 @@ def write_records(records, dist):
     return {scope: 'records/'+name for scope in records['tables']}
 
 
+def ranking_reigns(data, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """The longest reigns at number one of the official ranking lists, for the records page.
+
+    A category's lists are the dates it has rows for, oldest first. They do not come out at
+    even intervals, so a reign is counted in lists, never in weeks or months. An athlete
+    reigns while they are first on consecutive lists of one category: a list of the category
+    on which they are not first ends it, whoever is first there and even if no row says who.
+    Athletes level at first on a list both hold it. An athlete is listed once per category,
+    with the longest of their reigns there (the newer of two as long); the categories are
+    views of one ranking, so one athlete can head several of them at once and be listed for each.
+
+    Row: [place, player, category, lists, from, to, still], `still` being True when the
+    reign runs to the category's own newest list. That list is live (the source keeps
+    changing it under one date: import_rankings --follow-latest), so the page says "on the
+    newest list", never "today". The positions are those of the Rankings page; no club is
+    carried, as a past list gives an athlete's present club and must not date one.
+
+    A row without a named category and an ISO date is on no list. One that is, but has no
+    named player or a rank that is not a whole number >= 1, still makes its list one of the
+    category's (so a reign never runs across it silently) and puts no one first. The same
+    athlete, category and date given twice is one row, first if any of them says so. Places
+    and ties are as top_places gives them; within a tie the order is by player id, then
+    category, so the same data in any order give the same list. Returns [] when no list
+    has anyone first.
+    """
+    from collections import defaultdict
+    named = lambda value: isinstance(value, str) and bool(value)
+    dates, first = defaultdict(set), defaultdict(set)
+    for row in data.get('rankings') or []:
+        if not isinstance(row, dict):
+            continue
+        category, day, player, rank = row.get('category'), row.get('date'), row.get('player_id'), row.get('rank')
+        if not named(category) or not isinstance(day, str) or not RECORD_DAY.fullmatch(day):
+            continue
+        dates[category].add(day)
+        if named(player) and type(rank) is int and rank == 1:
+            first[category, day].add(player)
+    longest = {}  # (player, category) -> (lists, from, to, still)
+    for category in sorted(dates):
+        published = sorted(dates[category])
+        reigning = {}  # player -> (lists, from) of the reign that reaches this list
+        for day in published:
+            reigning = {player: (reigning[player][0]+1, reigning[player][1]) if player in reigning else (1, day)
+                        for player in first.get((category, day), ())}
+            for player, (lists, start) in reigning.items():
+                held = longest.get((player, category))
+                if held is None or (lists, start) > held[:2]:
+                    longest[player, category] = (lists, start, day, day == published[-1])
+    scored = [((lists,), [player, category, lists, start, end, still])
+              for (player, category), (lists, start, end, still) in sorted(longest.items())]
+    return top_places(scored, rows, cap)
+
+
+def with_record(records, key, rows):
+    """Add a list of the whole archive to the records object as an optional key.
+
+    An older page reads only the keys it knows and passes the new one over, so the format
+    stays RECORDS_FORMAT. A list with no row adds nothing. When record_tables found nothing
+    to list, the object is made around the new list, with an empty whole-archive table, so
+    the file is still written and the #records route still loads it (see write_records).
+    """
+    if not rows:
+        return records
+    return {**(records or {'format': RECORDS_FORMAT, 'seasons': [], 'tables': {'': {}}}), key: rows}
+
+
 def partition_results(data, dist, context=None, squads=None):
     """Build static route files; shared rows are copied, never inferred or aggregated."""
     from collections import defaultdict
@@ -620,6 +686,8 @@ def build_site(root=ROOT):
     # The records page's lists: inline in the portable page; the hosted page, which holds no matches,
     # loads them on that route as one file, the same for every visitor (see write_records).
     records=record_tables(data)
+    # Reigns at number one, from the ranking lists: an optional key, for the whole archive only.
+    records=with_record(records,'reigns',ranking_reigns(data))
     if records:data['records']=records
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),
