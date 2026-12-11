@@ -202,6 +202,17 @@ const switcher=render('home');switcher.click('lang-switch');
 check(switcher.context.document.documentElement.lang==='en','HTML language switched');
 check(switcher.html.includes('Competitions'),'Actual rerender in English');
 check(render('club/c1',sample,'en').html.includes('Team fixture statistics'),'Club statistics rendered');
+// Athletes and clubs share one menu item; the Athletes and Clubs pages switch between the two, and the
+// Competitions page carries no switch.
+{
+const nav=html=>(html.split('aria-label="Main navigation">')[1]||'').split('</nav>')[0];
+const clubsPage=render('clubs',sample,'en').html,playersPage=render('players',sample,'en').html,clubPage=render('club/c1',sample,'en').html;
+check(!nav(clubsPage).includes('href="#clubs"')&&(nav(clubsPage).match(/class="navlink/g)||[]).length===6,'The menu has one item for athletes and clubs');
+check(nav(clubsPage).includes('<a href="#players" class="navlink active ">Players</a>')&&nav(clubPage).includes('<a href="#players" class="navlink active ">Players</a>')&&nav(render('player/p1',sample,'en').html).includes('<a href="#players" class="navlink active ">'),'That item is marked on athlete and club pages alike');
+check(clubsPage.includes('<a class="seg-btn " href="#players" >Players</a><a class="seg-btn active" href="#clubs" aria-current="page">Clubs</a>')&&playersPage.includes('<a class="seg-btn active" href="#players" aria-current="page">Players</a><a class="seg-btn " href="#clubs" >Clubs</a>'),'The Athletes and Clubs pages switch between each other');
+check(!render('events',sample,'en').html.includes('class="seg-btn'),'The Competitions page has no switch');
+check(render('clubs',sample).html.includes('>Σωματεία</a></div>')&&!nav(render('clubs',sample).html).includes('>Σωματεία<'),'In Greek too');
+}
 // What a club label rests on. The label is read from a ranking list, and the source shows a list with
 // the club it holds when the list is asked for, so the list's date does not date the club: the profile
 // names the list instead of printing a bare date, and a club's athletes are not headed as a roster.
