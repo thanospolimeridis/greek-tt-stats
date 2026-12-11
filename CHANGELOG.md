@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.17.0 — 2026-12-11
+
+- Group athletes and clubs under one menu item with a switch on their pages
+
 ## 1.16.0 — 2026-12-11
 
 - Show the four soonest scheduled competitions on the home page
