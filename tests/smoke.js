@@ -1007,6 +1007,57 @@ async function hostedChecks(){
    check(builtReigns.every(r=>drawn.some(d=>parseInt(d[0],10)===r[0]&&decodeURIComponent(d[1])===r[1]&&d[3].split(' · ')[0]===shown(r[2])&&d[5].startsWith('<b>'+r[3].toLocaleString('en-US')+'</b>')&&d[4].includes('reign-still')===r[6]&&(!r[6]||d[4].endsWith(still)))),'The built reigns show each row\'s place, athlete, category, count and whether it runs on');
   }
  }
+ // The archive in numbers at the top of the records page (archive_numbers in build.py): counts with
+ // no names, as a row of stat tiles. The page works out the shares; everything about it is checked here.
+ {
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const main=html=>html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const strip=html=>{const at=html.indexOf('<section class="record-numbers"');return at<0?'':html.slice(at,html.indexOf('</section>',at)+10)};
+  const plain=v=>(v||'').replace(/<[^>]+>/g,'');
+  const tiles=part=>[...part.matchAll(/<div class="number-tile[^"]*"><dt>(.*?)<\/dt><dd class="number-value">(.*?)<\/dd>(?:<dd class="number-sub">(.*?)<\/dd>)?<\/div>/g)].map(m=>[plain(m[1]),plain(m[2]),plain(m[3])]);
+  const numbers={'':{games:319369,points:5660888,past_ten:37789,best_of_five:[53362,22292,13833],from_two_down:[2320,65523]},
+   '2025-26':{games:47303,points:840086,past_ten:5677,best_of_five:[7752,3314,2134],from_two_down:[358,9611]}};
+  const counted=structuredClone(sample);
+  counted.records={format:'records-v1',seasons:['2025-26','2024-25'],tables:{'':{wins:[[1,'p1','2025-26',3]]},'2025-26':{wins:[[1,'p1','2025-26',3]]},'2024-25':{wins:[[1,'p2','2024-25',2]]}},numbers};
+  const all=main(render('records',counted,'en').html);
+  check(JSON.stringify(tiles(strip(all)))===JSON.stringify([['Games','319,369',''],['Points','5,660,888','17.7 a game'],['Games past 10–10','11.8%','37,789 games'],
+   ['Turned around from 0–2','3.5%','2,320 of 65,523 best-of-five matches at 2–0'],['Best-of-five matches','3–0 60%3–1 25%3–2 15%','89,487 matches']]),'The archive in numbers gives each count and share in English');
+  check(strip(all).includes('<h3 id="record-numbers-title">The archive in numbers</h3>')&&strip(all).includes('not every match ever played')&&all.indexOf('<nav class="record-seasons"')<all.indexOf('<section class="record-numbers"')&&all.indexOf('<section class="record-numbers"')<all.indexOf('<div class="records-grid">'),'The strip stands after the season chips and above the lists, and says what it counts');
+  check(all.split('<section class="white-panel">').length-1===1&&!/\b(Γιώργος|Player Two|p1|p2)\b/.test(strip(all)),'The strip is no list and names no one');
+  const greek=main(render('records',counted,'el').html);
+  check(JSON.stringify(tiles(strip(greek)))===JSON.stringify([['Σετ','319.369',''],['Πόντοι','5.660.888','17,7 ανά σετ'],['Σετ πέρα από το 10–10','11,8%','37.789 σετ'],
+   ['Ανατροπές από 0–2','3,5%','2.320 από 65.523 αγώνες στα τρία νικηφόρα σετ με 2–0'],['Αγώνες στα τρία νικηφόρα σετ','3–0 60%3–1 25%3–2 15%','89.487 αγώνες']])&&strip(greek).includes('>Το αρχείο σε αριθμούς</h3>'),'The archive in numbers in Greek, with Greek number formats');
+  const season=main(render('records/2025-26',counted,'en').html);
+  check(strip(season).includes('>The season in numbers</h3>')&&JSON.stringify(tiles(strip(season)).map(t=>t[1]))===JSON.stringify(['47,303','840,086','12.0%','3.7%','3–0 59%3–1 25%3–2 16%']),'A season page gives that season\'s own figures, its whole shares adding up to 100');
+  check(!strip(main(render('records/2024-25',counted,'en').html))&&main(render('records/2024-25',counted,'en').html).includes('record-row'),'A season the build gave no figures for shows its lists without a strip');
+  // Whole shares always add up to 100, each within one point of the exact share.
+  const shares=five=>{const c=structuredClone(counted);c.records.numbers={'':{games:1000,points:18000,best_of_five:five}};const v=tiles(strip(main(render('records',c,'en').html))).find(t=>t[0]==='Best-of-five matches');return v?[...v[1].matchAll(/(\d+)%/g)].map(m=>Number(m[1])):null};
+  for(const five of [[1,1,1],[2,1,0],[0,0,7],[1,2,4],[333,333,334],[5,5,1],[1,0,0],[999,1,1],[1,1,998]]){
+   const got=shares(five),total=five.reduce((a,b)=>a+b,0);
+   check(got&&got.reduce((a,b)=>a+b,0)===100&&got.every((v,i)=>Math.abs(v-five[i]*100/total)<1),`Best-of-five shares of ${five} add up to 100`);
+  }
+  // An older file, a missing or odd count: no strip, or no tile, never a broken one.
+  const odd=v=>{const c=structuredClone(counted);c.records.numbers=v;return main(render('records',c,'en').html)};
+  for(const [label,value] of [['no figures',undefined],['figures of another shape','x'],['a scope of another shape',{'':[1,2]}],['no games',{'':{games:0,points:0}}],['games not counted',{'':{games:-1,points:10}}],['a fraction',{'':{games:1.5,points:10}}],['points as text',{'':{games:10,points:'100'}}],['only a season',{'2025-26':numbers['2025-26']}],['an inherited key',Object.create({'':numbers['']})]]){
+   const page=odd(value);
+   check(!strip(page)&&page.includes('record-row')&&!/undefined|NaN/.test(page),'With '+label+' the records page shows its lists and no strip');
+  }
+  for(const [label,extra,shown] of [['more games past 10–10 than games',{past_ten:11},2],['a result list of two',{best_of_five:[1,2]},2],['no best-of-five match',{best_of_five:[0,0,0]},2],['more turned than led',{from_two_down:[3,2]},2],['no lead of 2–0',{from_two_down:[0,0]},2],['a count as text',{past_ten:'1',from_two_down:['1',2]},2],['every figure',{past_ten:1,best_of_five:[1,1,1],from_two_down:[1,2]},5]]){
+   const page=odd({'':{games:10,points:180,...extra}});
+   check(tiles(strip(page)).length===shown&&!/undefined|NaN|Infinity/.test(page),'With '+label+' the strip gives '+shown+' tiles');
+  }
+  check(!strip(main(render('records',{...counted,records:{...counted.records,format:'records-v0'}},'en').html)),'A file of another format shows no strip');
+  // The figures as built, whatever this week's data are: the strip shows the counts the build made, or none.
+  const paths=(built.meta.partitions||{}).records,file=paths&&JSON.parse(fs.readFileSync(path.join(root,'dist',paths['']),'utf8')).records;
+  const fromDist=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'dist',url),'utf8'))});
+  for(const scope of ['',...((file&&file.seasons)||[]).slice(0,1)]){
+   const want=file&&file.numbers&&file.numbers[scope];
+   const view=render('records'+(scope?'/'+encodeURIComponent(scope):''),built,'en',fromDist);await flush();
+   const got=tiles(strip(main(view.html)));
+   check(want?got.length>=2&&got[0][1]===want.games.toLocaleString('en-US')&&got[1][1]===want.points.toLocaleString('en-US')&&!/undefined|NaN|Infinity/.test(strip(main(view.html))):!got.length,`The built figures of ${scope||'the whole archive'} are the ones the strip shows`);
+   if(want)check(Object.entries(want).every(([key,v])=>['games','points','past_ten','best_of_five','from_two_down'].includes(key)&&[].concat(v).every(n=>Number.isInteger(n)&&n>=0)),`The built figures of ${scope||'the whole archive'} are whole counts only`);
+  }
+ }
  const hosted=structuredClone(sample);
  hosted.meta={...hosted.meta,verified_results:123,table_counts:{doubles:4},event_match_counts:{'ttscore-777':1},
   partitions:{player:{p1:'records/p1.json',p2:'records/p2.json'},event:{'ttscore-777':'records/e1.json'},club:{c1:'records/c1.json'}}};

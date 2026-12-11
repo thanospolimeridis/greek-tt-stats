@@ -227,6 +227,22 @@ summary{cursor:pointer;color:var(--accent)}
 .reign-still{color:var(--accent);font-weight:650}
 /* Unbeaten league campaigns: the team links to its club; a long competition name wraps under it. */
 .record-teams .listmeta{overflow-wrap:anywhere}
+/* The archive in numbers, above the records lists: a row of stat tiles that wraps on a narrow screen. */
+.record-numbers{margin:0 0 22px}
+.record-numbers h3{margin:0 0 10px}
+.number-tiles{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.number-tile{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px}
+.number-tile.number-wide{flex:2 1 250px}
+.number-tile dt{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.3}
+.number-tile dd{margin:0}
+.number-value{color:var(--text);font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.number-sub{color:var(--muted);font-size:12px;line-height:1.45}
+.number-sub b{color:var(--text-2);font-weight:700}
+.number-split{display:flex;flex-wrap:wrap;gap:0 16px}
+.number-part{white-space:nowrap}
+.number-score{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:0}
+.record-numbers .source-note{margin:10px 0 0}
+@media (max-width:520px){.number-tile{padding:12px 13px}.number-value{font-size:21px}}
 .rank-climb{padding:9px 0 2px}
 .rank-climb-row{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:baseline;column-gap:10px;padding:3px 0}
 .rank-climb-row .listname{font-size:13px;font-weight:600}

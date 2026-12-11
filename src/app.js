@@ -105,6 +105,8 @@ Object.assign(dictionary.el,{rec_reigns:"Περισσότερες λίστες �
 Object.assign(dictionary.en,{rec_reigns:"Most ranking lists in a row at number one",rec_reigns_note:"Consecutive official ranking lists of one category with the same athlete first, as on the Rankings page. The lists do not come out at regular intervals, so a run is counted in lists, not in weeks or months. Each athlete appears once in each category, with their longest run there; the age categories are views of one ranking, so an athlete can be first in more than one. A category's newest list can still change at the source. The club is the one on the athlete's newest list, as across the site; it does not say which club they were with during the run.",recList:"list",recLists:"lists",recReignOn:"still first on the newest list"});
 Object.assign(dictionary.el,{rec_unbeaten_teams:"Αήττητες πορείες σε πρωτάθλημα",rec_unbeaten_teams_note:"Ομάδες που ολοκλήρωσαν έναν όμιλο πρωταθλήματος χωρίς ήττα, με τις περισσότερες νίκες πρώτες. Νίκες–ήττες όπως τις δημοσιεύει το TTScore στη βαθμολογία, για ομίλους διοργανώσεων που είχαν τελειώσει όταν διαβάστηκε η βαθμολογία. Μια ομάδα εμφανίζεται μόνο όταν οι συναντήσεις του ομίλου στο αρχείο δίνουν τις ίδιες νίκες· μια ομάδα με Disq δεν εμφανίζεται."});
 Object.assign(dictionary.en,{rec_unbeaten_teams:"Unbeaten league campaigns",rec_unbeaten_teams_note:"Teams that completed a league group without a defeat, most wins first. Wins–defeats as TTScore publishes them in the standings, for groups of competitions that had ended when the standings were read. A team is listed only where the group's fixtures in the archive give the same wins; a team with a Disq is not listed."});
+Object.assign(dictionary.el,{numTitle:"Το αρχείο σε αριθμούς",numTitleSeason:"Η περίοδος σε αριθμούς",numGames:"Σετ",numPoints:"Πόντοι",numPerGame:"{n} ανά σετ",numPastTen:"Σετ πέρα από το 10–10",numGamesCount:"{n} σετ",numBestOfFive:"Αγώνες στα τρία νικηφόρα σετ",numMatchesCount:"{n} αγώνες",numFromTwoDown:"Ανατροπές από 0–2",numFromTwoDownOf:"{n} από {of} αγώνες στα τρία νικηφόρα σετ με 2–0",numNote:"Μετρήθηκαν οι ολοκληρωμένοι αγώνες απλού του αρχείου και τα σκορ των σετ τους, όχι κάθε αγώνας που έχει γίνει. Ένα σκορ σετ που δεν στέκει, όπως ένα σετ πάνω από 50 πόντους (λάθος πληκτρολόγησης στην πηγή), δεν μετράει στα σετ και στους πόντους· ο αγώνας του μετράει για το αποτέλεσμά του."});
+Object.assign(dictionary.en,{numTitle:"The archive in numbers",numTitleSeason:"The season in numbers",numGames:"Games",numPoints:"Points",numPerGame:"{n} a game",numPastTen:"Games past 10–10",numGamesCount:"{n} games",numBestOfFive:"Best-of-five matches",numMatchesCount:"{n} matches",numFromTwoDown:"Turned around from 0–2",numFromTwoDownOf:"{n} of {of} best-of-five matches at 2–0",numNote:"Counted over the archive's completed singles and their game scores, not every match ever played. A game score that cannot stand, such as a game above 50 points (a typing error at the source), is left out of the games and points; its match still counts for its result."});
 const state={phaseFilter:'all',lang:(()=>{try{return localStorage.getItem('tt_lang')==='en'?'en':'el'}catch{return 'el'}})(), query:'', season:'all',type:'all',rankCategory:'all',rankDate:'latest',page:0,h2hQuery1:'',h2hQuery2:'',detailTab:'matches',withResults:true,eventTab:'',eventPlayer:'',eventCategory:'all',profileKind:'all',clubSeason:'',rosterCat:'',rosterSort:'',rosterDate:'',rosterShown:0,rosterKey:'',chartRange:'all',chartCat:''};
 const t=k=>(dictionary[state.lang][k]||k);
 const esc=v=>String(v===undefined||v===null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -934,7 +936,34 @@ function recordsPage(){
  const lists=tables[season]||{},panels=RECORD_LISTS.map(kind=>recordList(kind,lists[kind],season)).join('')+(season?'':reignList(db.records.reigns))+unbeatenTeamsList(lists.unbeaten_teams,season);
  // A run can span seasons, so a season's page says where the runs are and does not list its own.
  const elsewhere=season?`<p class="source-note">${esc(t('recRunsElsewhere'))} ${link('#records',t('allSeasons'))}</p>`:'';
- return `<main class="container main">${head}${chips}${panels?`<div class="records-grid">${panels}</div>`:empty('recordsEmpty')}${elsewhere}<p class="source-note">${esc(t('recordsNote'))}</p></main>`;
+ return `<main class="container main">${head}${chips}${recordNumbers(season)}${panels?`<div class="records-grid">${panels}</div>`:empty('recordsEmpty')}${elsewhere}<p class="source-note">${esc(t('recordsNote'))}</p></main>`;
+}
+// The archive in numbers, at the top of the records page: counts over the completed singles, with
+// no names. The build counts (archive_numbers in build.py) and leaves out a scope or a figure too
+// small to tell anything; the page works out the shares. A file without the counts, or with a count
+// that is not a whole number, shows no strip or no tile, never a broken one.
+// Whole percentages that add up to 100: each share rounded down, the points left over to the largest remainders.
+const wholeShares=counts=>{const total=counts.reduce((a,b)=>a+b,0),raw=counts.map(c=>c*100/total),out=raw.map(Math.floor);
+ raw.map((v,i)=>[v-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,100-out.reduce((a,b)=>a+b,0)).forEach(([,i])=>out[i]++);return out;};
+function recordNumbers(season){
+ const all=db.records&&db.records.numbers,n=all&&typeof all==='object'&&Object.prototype.hasOwnProperty.call(all,season)?all[season]:null;
+ const whole=v=>Number.isInteger(v)&&v>=0,counts=(v,size)=>Array.isArray(v)&&v.length===size&&v.every(whole);
+ if(!n||typeof n!=='object'||!whole(n.games)||!n.games||!whole(n.points))return '';
+ const locale=state.lang==='el'?'el-GR':'en-US',num=v=>Number(v).toLocaleString(locale);
+ const pct=(part,of,digits)=>new Intl.NumberFormat(locale,{style:'percent',minimumFractionDigits:digits,maximumFractionDigits:digits}).format(part/of);
+ const fill=(key,values)=>esc(t(key)).replace(/\{(\w+)\}/g,(m,k)=>k in values?`<b>${esc(values[k])}</b>`:m);
+ // A score such as 2–0 is kept on one line.
+ const keep=html=>html.replace(/\d+–\d+/g,score=>`<span class="number-part">${score}</span>`);
+ const tile=(label,value,sub,wide)=>`<div class="number-tile${wide?' number-wide':''}"><dt>${keep(esc(t(label)))}</dt><dd class="number-value">${value}</dd>${sub?`<dd class="number-sub">${keep(sub)}</dd>`:''}</div>`;
+ const perGame=new Intl.NumberFormat(locale,{minimumFractionDigits:1,maximumFractionDigits:1}).format(n.points/n.games);
+ const tiles=[tile('numGames',esc(num(n.games))),tile('numPoints',esc(num(n.points)),fill('numPerGame',{n:perGame}))];
+ if(whole(n.past_ten)&&n.past_ten<=n.games)tiles.push(tile('numPastTen',esc(pct(n.past_ten,n.games,1)),fill('numGamesCount',{n:num(n.past_ten)})));
+ const down=n.from_two_down;
+ if(counts(down,2)&&down[1]&&down[0]<=down[1])tiles.push(tile('numFromTwoDown',esc(pct(down[0],down[1],1)),fill('numFromTwoDownOf',{n:num(down[0]),of:num(down[1])})));
+ const five=n.best_of_five,played=counts(five,3)?five.reduce((a,b)=>a+b,0):0;
+ if(played){const shares=wholeShares(five);
+  tiles.push(tile('numBestOfFive',`<span class="number-split">${['3–0','3–1','3–2'].map((score,i)=>`<span class="number-part"><span class="number-score">${score}</span> ${esc(pct(shares[i],100,0))}</span>`).join('')}</span>`,fill('numMatchesCount',{n:num(played)}),true));}
+ return `<section class="record-numbers" aria-labelledby="record-numbers-title"><h3 id="record-numbers-title">${esc(t(season?'numTitleSeason':'numTitle'))}</h3><dl class="number-tiles">${tiles.join('')}</dl><p class="source-note">${esc(t('numNote'))}</p></section>`;
 }
 function coverageRecord(event){
  const c=db.meta.provenance?.coverage||{},id=event.id.replace(/^ttscore-/,'');
