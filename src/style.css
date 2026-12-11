@@ -246,6 +246,9 @@ summary{cursor:pointer;color:var(--accent)}
 .tag.kind-team_league{background:var(--kind-league-soft);color:var(--kind-league-text)}
 .tag.kind-team_cup{background:var(--kind-cup-soft);color:var(--kind-cup-text)}
 .tag.kind-unchecked{background:var(--kind-unchecked-soft);color:var(--kind-unchecked-text)}
+/* Scheduled competitions: no type is known before their results, so an outline in the unchecked grey */
+.event-badge.is-planned{background:transparent;border:1.5px dashed var(--kind-unchecked);color:var(--kind-unchecked-text)}
+.tag.is-planned{background:var(--kind-unchecked-soft);color:var(--kind-unchecked-text)}
 
 /* Detail pages: header, metrics, tabs */
 .title-detail{font-size:clamp(24px,3.2vw,36px);letter-spacing:-.02em;margin-bottom:12px}

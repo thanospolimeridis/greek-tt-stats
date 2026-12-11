@@ -419,6 +419,38 @@ check(!kindList.html.includes('Queued D'),'Competitions without results are hidd
 kindList.handlers.change({target:{id:'results-only',checked:false}});
 check(kindList.html.includes('Queued D')&&kindList.html.includes('Not yet checked'),'Unchecked competitions stay visible on request and are not guessed');
 check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Team cups with knockout views are not labelled individual');
+// Scheduled competitions: the source check found them not yet started and they have no results. They are
+// listed apart, above the season's list, soonest first, as of that check; the results-only box and the
+// type counts do not count them.
+{
+const sched=structuredClone(kinds);
+sched.events.push({id:'ttscore-7',name:'Future Open',season:'2025-26',start_date:'2025-12-19',end_date:'2025-12-20',region:'Pefki'},
+ {id:'ttscore-8',name:'Soon Champs',season:'2025-26',start_date:'2025-12-12',end_date:'2025-12-13'},
+ {id:'ttscore-9',name:'Unfinished Finals',season:'2025-26',start_date:'2025-12-01',end_date:'2025-12-20'},
+ {id:'ttscore-10',name:'Played Early',season:'2025-26',start_date:'2025-12-13'},
+ {id:'ttscore-11',name:'Older Scheduled',season:'2024-25',start_date:'2024-12-12'});
+sched.meta.event_match_counts['ttscore-10']=4;
+sched.meta.provenance.coverage.batch={as_of:'2025-12-06',deferred:[{event:'7',reason:'not_started_by_cutoff'},{event:'8',reason:'not_started_by_cutoff'},
+ {event:'9',reason:'not_finished_by_cutoff'},{event:'10',reason:'not_started_by_cutoff'},{event:'11',reason:'not_started_by_cutoff'}]};
+const list=render('events',sched,'en'),planned=html=>{const head=html.split('Competition list')[0],at=head.indexOf('class="list-head"');return at<0?'':head.slice(at)},main=html=>html.split('Competition list')[1]||'';
+check(planned(list.html).includes('>Scheduled</span>')&&planned(list.html).indexOf('Soon Champs')>0&&planned(list.html).indexOf('Soon Champs')<planned(list.html).indexOf('Future Open'),'Scheduled competitions show by default, apart and soonest first');
+check(planned(list.html).includes('Not yet started when the source was checked on 6 Dec 2025. Their results are added at a later check.')&&planned(list.html).includes('class="tag is-planned">Scheduled</span>')&&!planned(list.html).includes('Not yet checked'),'They are said to be scheduled as of the source check, not given a guessed type');
+check(!list.html.includes('Unfinished Finals')&&!planned(list.html).includes('Played Early')&&main(list.html).includes('Played Early')&&!main(list.html).includes('Future Open'),'Only not-started competitions without results are scheduled, and none is listed twice');
+check(!list.html.includes('Older Scheduled'),'Scheduled competitions follow the chosen season');
+check(list.html.includes('Not yet checked</button>')===false&&list.html.includes('Not yet checked · 1</button>'),'The type counts leave scheduled competitions out');
+list.handlers.change({target:{id:'results-only',checked:false}});
+check(main(list.html).includes('Unfinished Finals')&&!main(list.html).includes('Soon Champs')&&planned(list.html).includes('Soon Champs')&&list.html.includes('Not yet checked · 3</button>'),'Unticking results-only adds the others, not the scheduled ones a second time');
+list.handlers.input({target:{id:'search-events',value:'pefki',matches(){return true}}});
+check(planned(list.html).includes('Future Open')&&!planned(list.html).includes('Soon Champs'),'Search reaches scheduled competitions');
+list.handlers.input({target:{id:'search-events',value:'',matches(){return true}}});
+list.handlers.click({target:{closest(sel){return sel==='[data-kind]'?{getAttribute(){return 'individual'}}:null}}});
+check(!list.html.includes('Soon Champs')&&list.html.includes('Open A'),'A type filter hides scheduled competitions, whose type is not known yet');
+check(render('events',sched).html.includes('Προγραμματισμένες')&&render('events',sched).html.includes('Δεν είχαν ξεκινήσει όταν ελέγχθηκε η πηγή, στις 6 Δεκ 2025'),'Scheduled competitions in Greek');
+const page=render('event/ttscore-8',sched,'en').html;
+check(page.includes('Scheduled · 2025-26')&&page.includes('class="tag is-planned">Scheduled</span>')&&page.includes('Not started by the reference date (6 Dec 2025)'),'The event page says it is scheduled and dates the check');
+check(render('event/ttscore-10',sched,'en').html.includes('Not yet checked · 2025-26'),'A not-started competition that has results is not called scheduled');
+check(render('event/ttscore-9',sched,'en').html.includes('Not finished by the reference date.'),'Other deferrals keep their wording, undated');
+}
 // The Competitions list shows one season at a time, opening on the newest; the About coverage table keeps all seasons.
 {
 const twoSeasons=structuredClone(kinds);twoSeasons.events.push({id:'ttscore-6',name:'Older Open',season:'2024-25'});
