@@ -412,6 +412,18 @@ check(!kindList.html.includes('Queued D'),'Competitions without results are hidd
 kindList.handlers.change({target:{id:'results-only',checked:false}});
 check(kindList.html.includes('Queued D')&&kindList.html.includes('Not yet checked'),'Unchecked competitions stay visible on request and are not guessed');
 check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Team cups with knockout views are not labelled individual');
+// The Competitions list shows one season at a time, opening on the newest; the About coverage table keeps all seasons.
+{
+const twoSeasons=structuredClone(kinds);twoSeasons.events.push({id:'ttscore-6',name:'Older Open',season:'2024-25'});
+twoSeasons.meta.event_match_counts['ttscore-6']=4;twoSeasons.meta.provenance.coverage.events[6]={phases:['groups']};
+const bySeason=render('events',twoSeasons,'en');
+check(bySeason.html.includes('<select class="control" id="season-filter"><option value="2025-26" selected>2025-26</option><option value="2024-25" >2024-25</option></select>')&&!bySeason.html.includes('All seasons'),'Competitions open on the newest season and offer no all-seasons choice');
+check(bySeason.html.includes('Open A')&&!bySeason.html.includes('Older Open'),'Only the chosen season is listed');
+bySeason.change('season-filter','2024-25');
+check(bySeason.html.includes('Older Open')&&!bySeason.html.includes('Open A')&&bySeason.html.includes('<option value="2024-25" selected>'),'An older season is one choice away');
+bySeason.change('season-filter','all');
+check(bySeason.html.includes('Open A')&&!bySeason.html.includes('Older Open'),'A season that does not exist falls back to the newest');
+}
 const scoped=structuredClone(sample);scoped.events.push({id:'ttscore-5',name:'Solo Open',season:'2025-26'});
 scoped.meta.provenance={coverage:{events:{5:{phases:['groups']},777:{phases:['league']}},leagues:{}}};
 scoped.matches.push({...sample.matches[0],id:'m3',event_id:'ttscore-5',winner_id:'p2',score1:1,score2:3});
