@@ -450,6 +450,15 @@ const page=render('event/ttscore-8',sched,'en').html;
 check(page.includes('Scheduled · 2025-26')&&page.includes('class="tag is-planned">Scheduled</span>')&&page.includes('Not started by the reference date (6 Dec 2025)'),'The event page says it is scheduled and dates the check');
 check(render('event/ttscore-10',sched,'en').html.includes('Not yet checked · 2025-26'),'A not-started competition that has results is not called scheduled');
 check(render('event/ttscore-9',sched,'en').html.includes('Not finished by the reference date.'),'Other deferrals keep their wording, undated');
+// Home: the four soonest scheduled competitions, above the latest ones, with a link to all of them.
+const home=render('home',sched,'en').html,panel=(home.split('Latest competitions')[0].split('Scheduled competitions</h3>')[1]||'');
+check(panel.includes('All scheduled · 3 →')&&panel.indexOf('Older Scheduled')>0&&panel.indexOf('Older Scheduled')<panel.indexOf('Soon Champs')&&panel.indexOf('Soon Champs')<panel.indexOf('Future Open'),'The home page lists scheduled competitions soonest first, above the latest ones');
+check(panel.includes('Not yet started when the source was checked on 6 Dec 2025.')&&!panel.includes('Played Early')&&!panel.includes('Unfinished Finals'),'The home panel is dated by the check and holds only scheduled competitions');
+const many=structuredClone(sched);
+for(const [n,day] of [[12,'2025-12-27'],[13,'2026-01-10'],[14,'2026-01-17']]){many.events.push({id:'ttscore-'+n,name:'Later '+n,season:'2025-26',start_date:day});many.meta.provenance.coverage.batch.deferred.push({event:String(n),reason:'not_started_by_cutoff'});}
+const manyPanel=(render('home',many,'en').html.split('Latest competitions')[0].split('Scheduled competitions</h3>')[1]||'');
+check(manyPanel.includes('All scheduled · 6 →')&&(manyPanel.match(/class="event-row"/g)||[]).length===4&&manyPanel.includes('Later 12')&&!manyPanel.includes('Later 13'),'The home panel shows four and counts the rest');
+check(render('home',sched).html.includes('Προγραμματισμένες διοργανώσεις')&&!render('home',kinds,'en').html.includes('Scheduled competitions'),'The home panel is in Greek too, and absent when nothing is scheduled');
 }
 // The Competitions list shows one season at a time, opening on the newest; the About coverage table keeps all seasons.
 {

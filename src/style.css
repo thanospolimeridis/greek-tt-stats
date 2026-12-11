@@ -183,6 +183,7 @@ summary{cursor:pointer;color:var(--accent)}
 .home-grid.single{grid-template-columns:minmax(0,1fr)}
 .home-grid .section-header{margin-top:0}
 .home-grid .source-note{margin:10px 2px 0}
+.home-planned{margin-bottom:28px}
 .home-ranks{padding:20px 20px 10px}
 .digest{margin-bottom:34px}
 .digest>.section-header{margin:0 0 6px}
