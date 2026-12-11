@@ -858,7 +858,8 @@ function eventCoverageNote(event){
 function coverageDetails(){
  const coverage=db.meta.provenance?.coverage;if(!coverage)return '';
  const el=state.lang==='el',batch=coverage.batch;
- const filtered=db.events.filter(e=>(state.season==='all'||e.season===state.season)&&searchHit(e,state.query));
+ // Like the Competitions list, one season at a time, opening on the current one.
+ const season=eventSeason(),filtered=db.events.filter(e=>(season==='all'||e.season===season)&&searchHit(e,state.query));
  const page=paginate(filtered);
  const deferred=new Map((batch?.deferred||[]).map(e=>['ttscore-'+e.event,e]));
  const summary=Object.entries(db.meta.season_coverage||{}).map(([season,c])=>{
@@ -876,7 +877,7 @@ function coverageDetails(){
  <div class="link-row"><a class="text-link" href="coverage.json" download>${esc(t('coverageReport'))} (JSON)</a><a class="text-link" href="provenance.json" download>${esc(t('provenanceReport'))} (JSON)</a>${db.meta.ranking_history&&db.meta.partitions?`<a class="text-link" href="ranking-history-provenance.json" download>${esc(t('rankingHistoryReport'))} (JSON)</a>`:''}${db.meta.league_standings&&db.meta.partitions?`<a class="text-link" href="standings-provenance.json" download>${esc(t('standingsReport'))} (JSON)</a>`:''}</div>
  ${dataTable(['season','checked','deferred','withResults','results','doubles'],summary)}
  <p>${el?'Στιγμιότυπα κατάταξης':'Ranking snapshots'}: ${Object.entries((coverage.rankings||[]).reduce((m,r)=>{(m[r.category]=m[r.category]||[]).push(r);return m},{})).map(([c,rs])=>{const ds=rs.map(r=>r.date).sort();return `${esc(c)} · ${datefmt(ds[0])} – ${datefmt(ds[ds.length-1])} (${rs.length})`}).join('; ')}</p>
- <div class="filters"><label for="season-filter">${esc(t('season'))}</label><select id="season-filter" class="control"><option value="all">${esc(t('allSeasons'))}</option>${seasons.map(v=>`<option value="${esc(v)}" ${v===state.season?'selected':''}>${esc(v)}</option>`).join('')}</select><label class="sr-only" for="search-events">${esc(t('search'))}</label><input id="search-events" type="search" class="control" value="${esc(state.query)}" placeholder="${esc(t('search'))}"></div>
+ <div class="filters"><label for="season-filter">${esc(t('season'))}</label><select id="season-filter" class="control">${seasons.map(v=>`<option value="${esc(v)}" ${v===season?'selected':''}>${esc(v)}</option>`).join('')}</select><label class="sr-only" for="search-events">${esc(t('search'))}</label><input id="search-events" type="search" class="control" value="${esc(state.query)}" placeholder="${esc(t('search'))}"></div>
  ${dataTable(['events','results','doubles','fixtures','status'],rows)}${page.controls}</div>`;
 }
 // How to report a mistake or ask for removal, and the reviewed identity corrections in this build.

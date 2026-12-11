@@ -394,6 +394,13 @@ const coveragePage=render('about',coverageSample,'en');
 check(coveragePage.html.includes('1/2 additional competitions checked'),'Batch progress is explicit');
 check(coveragePage.html.includes('Not finished by the reference date'),'Deferred competitions are distinguished from imported events');
 check(coveragePage.html.includes('does not establish complete history'),'Traversal is not labelled historical completeness');
+{
+// The coverage list on About shows one season at a time, opening on the newest, like the Competitions list.
+const aboutSeasons=render('about',coverageSample,'en'),list=html=>html.split('id="season-filter"')[1]||'';
+check(list(aboutSeasons.html).startsWith(' class="control"><option value="2026-27" selected>2026-27</option>')&&!aboutSeasons.html.includes('All seasons')&&list(aboutSeasons.html).includes('Deferred Competition')&&!list(aboutSeasons.html).includes('Α1 ΑΝΔΡΩΝ 2025-26'),'The About coverage list opens on the newest season with no all-seasons choice');
+aboutSeasons.change('season-filter','2025-26');
+check(list(aboutSeasons.html).includes('<option value="2025-26" selected>')&&!list(aboutSeasons.html).includes('Deferred Competition'),'An older season is one choice away on About too');
+}
 check(['Privacy and personal data','GDPR Article 6(1)(f)','parent or guardian','Hellenic Data Protection Authority','Request a correction or removal'].every(v=>coveragePage.html.includes(v)),'About carries the privacy notice with a removal route');
 check(['Προσωπικά δεδομένα','γονέας ή κηδεμόνας','Αίτημα διόρθωσης ή αφαίρεσης'].every(v=>render('about',coverageSample).html.includes(v)),'Privacy notice is available in Greek');
 check(['home','events','players','clubs','rankings'].every(route=>!render(route,coverageSample).html.includes('class="statusbox"')),'No partial-coverage box on pages that list results');
