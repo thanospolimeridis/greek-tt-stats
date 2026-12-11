@@ -920,6 +920,65 @@ async function hostedChecks(){
   const odd=structuredClone(athletes);odd.records.tables['']={career:'none',perfect:[[1,'p1','2026-27'],null,'row']};
   check(!/Most singles wins in the archive|Seasons without a defeat|undefined/.test(main(render('records',odd,'en').html)),'A list that is not a list, or rows that are short, get no panel');
  }
+ // Reigns at number one on the records page (reignList in src/app.js), from ranking_reigns in build.py:
+ // [place, player, category, lists, from, to, still], on the whole-archive page only. The panel and its
+ // rows have classes of their own, so the checks above count the lists of record_tables alone.
+ {
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const main=html=>html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const panel=html=>{const at=html.indexOf('<section class="white-panel record-reigns">');return at<0?'':html.slice(at,html.indexOf('</section>',at))};
+  const rows=part=>[...part.matchAll(/<li class="record-row reign-row"><span class="record-place">([^<]*)<\/span><div class="digest-main"><a class="listname" href="#player\/([^"]*)">([^<]*)<\/a><div class="listmeta">(.*?)<\/div><div class="listmeta">(.*?)<\/div><\/div><div class="digest-value">(.*?)<\/div><\/li>/g)].map(m=>m.slice(1));
+  const part=html=>'<span class="record-part">'+html+'</span>',still=' · <span class="reign-still">still first on the newest list</span>';
+  const reigned=structuredClone(sample);
+  reigned.players.push({id:'p3',name:'Third <i>Player</i>',club_id:'c2'});
+  // p2 is kept with Other Club, but their newest list names Test Club: the row follows the list, as the rest of the site does.
+  reigned.rankings.push({id:'r3',player_id:'p2',category:'Women',date:'2026-02-03',rank:1,points:50,club_id:'c1',source_url:'https://app.ttscore.io/test'});
+  const reigns=[[1,'p1','Νέοι Άνδρες',1234,'2022-01-31','2025-05-01',false],[2,'p3','Men',29,'2024-01-31','2026-11-30',true],[2,'p2','Women',29,'2024-01-31','2026-11-30',true],
+   [2,'p2','Γυναίκες',29,'2024-01-31','2026-11-30',false],[5,'p1','Men',1,'2026-11-30','2026-11-30',true],'odd',[6,'p2'],[7,'p2','Men','x','2026-01-01','2026-01-01',false],[8,'p2','Men',3,'2026-1-1','2026-01-01',false]];
+  reigned.records={format:'records-v1',seasons:['2025-26'],tables:{'':{deciders:[[1,'p1',3]]},'2025-26':{deciders:[[1,'p1',3]]}},reigns};
+  const all=main(render('records',reigned,'en').html),reignPart=panel(all);
+  check(reignPart.includes('<h3>Most ranking lists in a row at number one</h3>')&&reignPart.includes('so a run is counted in lists, not in weeks or months')&&reignPart.includes('newest list can still change at the source')&&!/today/i.test(reignPart),'The reigns panel says what it counts, in lists, and calls the newest list the newest list');
+  check(JSON.stringify(rows(reignPart))===JSON.stringify([
+   ['1','p1','Γιώργος Παίκτης','Νέοι Άνδρες · Test Club',part('31 Jan 2022')+' – '+part('1 May 2025'),'<b>1,234</b> lists'],
+   ['2=','p2','Player Two','Γυναίκες · Test Club',part('31 Jan 2024')+' – '+part('30 Nov 2026'),'<b>29</b> lists'],
+   ['2=','p2','Player Two','Women · Test Club',part('31 Jan 2024')+' – '+part('30 Nov 2026')+still,'<b>29</b> lists'],
+   ['2=','p3','Third &lt;i&gt;Player&lt;/i&gt;','Men · Other Club',part('31 Jan 2024')+' – '+part('30 Nov 2026')+still,'<b>29</b> lists'],
+   ['5','p1','Γιώργος Παίκτης','Men · Test Club',part('30 Nov 2026')+still,'<b>1</b> list']]),'A reign names the athlete, the category, the club of the athlete\'s newest list and the dates; level rows share a place and go by name, then category; a row that does not fit is left out');
+  check(all.split('<section class="white-panel">').length-1===1&&all.split('class="record-row"').length-1===1&&all.split('<ol class="record-list" role="list">').length-1===2,'The reigns panel stands beside the other lists and is not counted among them');
+  const season=main(render('records/2025-26',reigned,'en').html);
+  check(!season.includes('record-reigns')&&!season.includes('reign-row')&&season.includes('<h2>Records · 2025-26</h2>'),'A season\'s page lists no reigns');
+  const greek=panel(main(render('records',reigned,'el').html));
+  check(greek.includes('<h3>Περισσότερες λίστες κατάταξης στη σειρά στην πρώτη θέση</h3>')&&greek.includes('<b>1.234</b> λίστες')&&greek.includes('<b>1</b> λίστα')&&greek.includes('<span class="reign-still">στην πρώτη θέση και στη νεότερη λίστα</span>')&&greek.includes(part('31 Ιαν 2022'))&&greek.includes('μετριέται σε λίστες και όχι σε εβδομάδες ή μήνες'),'Greek reigns panel');
+  const only={format:'records-v1',seasons:[],tables:{'':{}},reigns:reigns.slice(0,1)};
+  const alone=main(render('records',{...reigned,records:only},'en').html);
+  check(rows(panel(alone)).length===1&&!alone.includes('No record can be listed'),'Reigns alone make a records page');
+  for(const [label,records] of [['no reigns',{...only,reigns:undefined}],['an empty list of reigns',{...only,reigns:[]}],['reigns that are not a list',{...only,reigns:'none'}],['only rows that do not fit',{...only,reigns:reigns.slice(5)}],['lists of another format',{...only,format:'records-v0'}]]){
+   const bare=main(render('records',{...reigned,records},'en').html);
+   check(!bare.includes('record-reigns')&&bare.includes('No record can be listed from the results imported so far.'),'A copy with '+label+' lists no reigns and says there is no record');
+  }
+  // The hosted page loads them with the other lists, in the one file.
+  const lean=structuredClone(reigned);delete lean.records;lean.matches=[];
+  const file='records/records-0123456789abcdef01234567.json';
+  lean.meta={...lean.meta,partitions:{player:{},event:{},club:{},records:{'':file,'2025-26':file}}};
+  const loading=render('records',lean,'en',async()=>({ok:true,json:async()=>({matches:[],doubles:[],fixtures:[],records:reigned.records})}));
+  await flush();
+  check(panel(main(loading.html))===reignPart,'Once loaded, the hosted page shows the reigns the portable one does');
+  // The page as built, whatever this week's lists are: the reigns may be missing or short, so only their shape is held.
+  const builtPaths=(built.meta.partitions||{}).records,builtFile=builtPaths&&builtPaths['']?JSON.parse(fs.readFileSync(path.join(root,'dist',builtPaths['']),'utf8')):{};
+  const builtReigns=(builtFile.records||{}).reigns;
+  if(builtReigns!==undefined){
+   const whole=v=>Number.isInteger(v)&&v>0,text=v=>typeof v==='string'&&v.length>0,isoDay=/^\d{4}-\d{2}-\d{2}$/,newest=built.meta.ranking_dates||{};
+   const shown=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   check(Array.isArray(builtReigns)&&builtReigns.length>0&&builtReigns.length<=20&&builtReigns.every(r=>Array.isArray(r)&&r.length===7&&whole(r[0])&&text(r[1])&&text(r[2])&&whole(r[3])&&isoDay.test(r[4])&&isoDay.test(r[5])&&r[4]<=r[5]&&typeof r[6]==='boolean'),'Built reigns: every row has the shape the page reads');
+   check(builtReigns.every((r,i)=>r[0]===1+builtReigns.filter(o=>o[3]>r[3]).length&&(!i||builtReigns[i-1][0]<=r[0])),'Built reigns: a place is one more than the reigns that are longer, and level reigns share it');
+   check(builtReigns.every(r=>Array.isArray(newest[r[2]])&&newest[r[2]].filter(d=>d>=r[4]&&d<=r[5]).length===r[3]&&r[6]===(r[5]===newest[r[2]][0])),'Built reigns: a reign counts its category\'s lists from its first date to its last, and runs on exactly when it reaches the newest one');
+   check(new Set(builtReigns.map(r=>r[1]+'\n'+r[2])).size===builtReigns.length,'Built reigns: an athlete is listed once in a category');
+   const view=render('records',built,'en',async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'dist',url),'utf8'))}));await flush();
+   const drawn=rows(panel(main(view.html)));
+   check(drawn.length===builtReigns.length&&!/undefined|NaN/.test(panel(main(view.html))),'The built reigns render one row for each the build chose');
+   check(builtReigns.every(r=>drawn.some(d=>parseInt(d[0],10)===r[0]&&decodeURIComponent(d[1])===r[1]&&d[3].split(' · ')[0]===shown(r[2])&&d[5].startsWith('<b>'+r[3].toLocaleString('en-US')+'</b>')&&d[4].includes('reign-still')===r[6]&&(!r[6]||d[4].endsWith(still)))),'The built reigns show each row\'s place, athlete, category, count and whether it runs on');
+  }
+ }
  const hosted=structuredClone(sample);
  hosted.meta={...hosted.meta,verified_results:123,table_counts:{doubles:4},event_match_counts:{'ttscore-777':1},
   partitions:{player:{p1:'records/p1.json',p2:'records/p2.json'},event:{'ttscore-777':'records/e1.json'},club:{c1:'records/c1.json'}}};

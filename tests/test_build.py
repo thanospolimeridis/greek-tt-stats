@@ -772,3 +772,105 @@ class ClubPlayerTests(unittest.TestCase):
             self.assertEqual(part('c1')['club_players'],{'c1':[['e1','p1',2,1],['e2','p1',1,1]]})
             self.assertEqual(part('c2')['fixtures'],[fixture])
             self.assertEqual(portable,build_site(root))
+
+# Reigns at number one on the records page: consecutive lists of one category with the athlete first.
+from build import ranking_reigns, with_record
+
+def first_on(player,category,dates,rank=1):
+    return [position(player,category,date,rank) for date in dates]
+
+class ReignTests(unittest.TestCase):
+    MONTHS=[f'2025-{m:02d}-01' for m in range(1,13)]
+
+    def test_a_reign_is_counted_in_consecutive_lists_of_its_category(self):
+        d=self.MONTHS
+        rows=(first_on('a','Men',d[0:3])+first_on('b','Men',d[3:4])+first_on('a','Men',d[4:6])
+              +first_on('b','Men',d[0:3],rank=2)+first_on('a','Men',d[3:4],rank=2))
+        # Lists come out unevenly: two lists a day apart and one a year later are three lists.
+        rows+=first_on('c','Boys',['2024-01-01','2024-01-02','2025-01-02'])
+        self.assertEqual(ranking_reigns({'rankings':rows}),
+                         [[1,'a','Men',3,d[0],d[2],False],[1,'c','Boys',3,'2024-01-01','2025-01-02',True],[3,'b','Men',1,d[3],d[3],False]])
+
+    def test_a_list_without_the_athlete_first_breaks_the_reign(self):
+        d=self.MONTHS
+        rows=first_on('a','Men',d[0:2]+d[3:5])
+        # Nobody is first on the third list: only a second place is known, so a's reign stops there.
+        rows.append(position('x','Men',d[2],2))
+        self.assertEqual(ranking_reigns({'rankings':rows}),[[1,'a','Men',2,d[3],d[4],True]])
+        # A row that cannot say who is first still makes its date a list of the category.
+        for odd in ({'rank':'1'},{'rank':None},{'player_id':''},{'player_id':7}):
+            gap=first_on('a','Men',d[0:2]+d[3:5])+[{**position('a','Men',d[2],1),**odd}]
+            self.assertEqual(ranking_reigns({'rankings':gap}),[[1,'a','Men',2,d[3],d[4],True]],odd)
+        # A date of another category is not a list of this one.
+        other=first_on('a','Men',d[0:2])+first_on('z','Women',d[0:3])
+        self.assertEqual(ranking_reigns({'rankings':other}),[[1,'z','Women',3,d[0],d[2],True],[2,'a','Men',2,d[0],d[1],True]])
+
+    def test_still_marks_a_reign_that_reaches_its_own_categorys_newest_list(self):
+        d=self.MONTHS
+        rows=first_on('a','Men',d[0:4])+first_on('b','Men',d[4:5])+first_on('g','Girls',d[0:2])
+        self.assertEqual([r[1:3]+r[6:] for r in ranking_reigns({'rankings':rows})],[['a','Men',False],['g','Girls',True],['b','Men',True]])
+
+    def test_each_athlete_is_listed_once_per_category_with_the_longest_reign_there(self):
+        d=self.MONTHS
+        rows=first_on('a','Men',d[0:2])+first_on('b','Men',d[2:3])+first_on('a','Men',d[3:5])+first_on('b','Men',d[5:6])+first_on('a','Men',d[6:7])
+        rows+=first_on('a','Boys',d[0:7])
+        # Of two reigns as long, the newer one is listed; a's reign in Boys is another row.
+        self.assertEqual(ranking_reigns({'rankings':rows}),
+                         [[1,'a','Boys',7,d[0],d[6],True],[2,'a','Men',2,d[3],d[4],False],[3,'b','Men',1,d[5],d[5],False]])
+
+    def test_athletes_level_at_first_both_hold_it_and_ties_share_a_place(self):
+        d=self.MONTHS
+        rows=first_on('a','Men',d[0:3])+first_on('b','Men',d[1:3])+first_on('c','Women',d[0:2])
+        self.assertEqual(ranking_reigns({'rankings':rows}),[[1,'a','Men',3,d[0],d[2],True],[2,'b','Men',2,d[1],d[2],True],[2,'c','Women',2,d[0],d[1],True]])
+        # A tie that would carry the list past its cap is left out whole.
+        many=[row for i in range(5) for row in first_on(f'p{i}',f'C{i}',d[0:2])]+first_on('top','Men',d[0:3])
+        self.assertEqual(ranking_reigns({'rankings':many},rows=3,cap=4),[[1,'top','Men',3,d[0],d[2],True]])
+        self.assertEqual(len(ranking_reigns({'rankings':many},rows=3,cap=6)),6)
+
+    def test_a_row_given_twice_counts_once_and_any_order_gives_the_same_list(self):
+        import random
+        d=self.MONTHS
+        rows=first_on('a','Men',d[0:4])+first_on('b','Men',d[4:6])+first_on('b','Men',d[0:4],rank=2)+first_on('c','Boys',d[0:5])
+        once=ranking_reigns({'rankings':rows})
+        # The same list in the history and in the current file, and a duplicate that disagrees: first wins.
+        twice=rows+first_on('a','Men',d[0:4])+[position('b','Men',d[4],3),position('c','Boys',d[2],4)]
+        self.assertEqual(ranking_reigns({'rankings':twice}),once)
+        shuffler=random.Random(7)
+        for _ in range(5):
+            shuffler.shuffle(twice)
+            self.assertEqual(json.dumps(ranking_reigns({'rankings':twice}),ensure_ascii=False),json.dumps(once,ensure_ascii=False))
+
+    def test_rows_that_do_not_fit_are_left_out_without_raising(self):
+        d=self.MONTHS
+        good=first_on('a','Men',d[0:2])
+        odd=[None,'row',7,[],{},{'rank':1},{**good[0],'category':''},{**good[0],'category':None},{**good[0],'date':'2025-1-1'},
+             {**good[0],'date':None},{**good[0],'date':'٢٠٢٥-٠١-٠١'},{**good[0],'player_id':['a']},{**good[0],'rank':True},
+             {**good[0],'rank':1.0},{**good[0],'rank':0},{**good[0],'rank':-1}]
+        for row in odd:
+            self.assertEqual(ranking_reigns({'rankings':[row]}),[],row)
+        self.assertEqual(ranking_reigns({'rankings':odd+good}),[[1,'a','Men',2,d[0],d[1],True]])
+        for data in ({},{'rankings':None},{'rankings':[]}):
+            self.assertEqual(ranking_reigns(data),[])
+
+    def test_the_reigns_reach_the_records_file_even_when_no_other_list_has_a_row(self):
+        self.assertIsNone(with_record(None,'reigns',[]))
+        tables={'format':'records-v1','seasons':[],'tables':{'':{'deciders':[[1,'p1',1]]}}}
+        self.assertIs(with_record(tables,'reigns',[]),tables)
+        self.assertEqual(with_record(tables,'reigns',[[1,'a','Men',2,'2025-01-01','2025-02-01',True]]),
+                         {**tables,'reigns':[[1,'a','Men',2,'2025-01-01','2025-02-01',True]]})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            catalog={'matches':[],'doubles':[],'fixtures':[],'players':[],'clubs':[],'events':[],'meta':{},
+                     'rankings':first_on('a','Men',self.MONTHS[0:3])+first_on('b','Men',self.MONTHS[3:4])}
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable=read(build_site(root))['records']
+            expected={'format':'records-v1','seasons':[],'tables':{'':{}},
+                      'reigns':[[1,'a','Men',3,'2025-01-01','2025-03-01',False],[2,'b','Men',1,'2025-04-01','2025-04-01',True]]}
+            self.assertEqual(portable,expected)
+            hosted=read((root/'dist'/'index.html').read_text())
+            self.assertNotIn('records',hosted)
+            paths=hosted['meta']['partitions']['records']
+            self.assertEqual(list(paths),[''])
+            self.assertEqual(json.loads((root/'dist'/paths['']).read_text())['records'],expected)
