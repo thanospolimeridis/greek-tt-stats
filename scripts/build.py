@@ -337,6 +337,60 @@ def best_run(runs):
     return best if best and best['won'] > 1 else None
 
 
+PERFECT_WINS = 10  # an unbeaten season is listed from this many wins; the page's note (rec_perfect_note in src/app.js) says so
+
+
+def career_and_unbeaten(played, season_of):
+    """The career and unbeaten-season lists of record_tables, before places are given.
+
+    `played` holds each athlete's completed singles as record_tables gathers them: only
+    rows with a winner among their two players, whatever their score says. `season_of`
+    gives a competition's season. Returns (career, unbeaten, newest):
+
+    career    every win the archive holds, all seasons together, and those of a competition
+              without a season too: [((wins,), [player, wins])]
+    unbeaten  {season: [((wins,), [player, season, wins])]}, and under '' every season
+              together: the seasons in which an athlete won every completed singles match
+              they played, from PERFECT_WINS wins up. The season is the competition's, as in
+              the wins list. A result of a competition without a season is in no season, so
+              it neither adds a win to one nor ends one.
+    newest    the newest season that holds a result, or None.
+
+    `newest` is the season the page calls not over, so its unbeaten athletes are marked
+    "so far". It is read from the results, never from the clock or a competition's
+    end_date. The source's end dates do not always cover the results: in 2023-24, results
+    are dated after the end of every competition of the season, so a rule from end dates
+    would have called that season over while its results were still coming in. The newest
+    season is never over too early: in the nine seasons up to 2026-27, no season had a
+    result dated after the next season's first. A competition that is only scheduled
+    holds no result, so it cannot take the mark from the season still being played.
+    The cost is that a finished season stays "so far" through the summer, until the next
+    season's first result arrives.
+
+    Within a list the order is by player id, then the newer season, so that top_places
+    keeps ties in that order whatever the order of the input.
+    """
+    career, unbeaten, seasons = [], {'': []}, set()
+    for player in sorted(played):
+        tally = {}  # season -> [won, lost]
+        for m in played[player]:
+            event = m.get('event_id')
+            season = season_of.get(event) if isinstance(event, str) else None
+            if season:
+                tally.setdefault(season, [0, 0])[0 if m.get('winner_id') == player else 1] += 1
+        seasons.update(tally)
+        won = sum(m.get('winner_id') == player for m in played[player])
+        if won:
+            career.append(((won,), [player, won]))
+        for season in sorted(tally, reverse=True):
+            wins, lost = tally[season]
+            if not lost and wins >= PERFECT_WINS:
+                row = ((wins,), [player, season, wins])
+                unbeaten.setdefault(season, []).append(row)
+                unbeaten[''].append(row)
+    return career, unbeaten, max(seasons, default=None)
+
+
 def top_places(scored, rows=RECORD_ROWS, cap=RECORD_CAP):
     """Give places to the rows of one list of records: [(value, row)] -> [[place, *row]].
 
@@ -372,6 +426,13 @@ def record_tables(data, rows=RECORD_ROWS, cap=RECORD_CAP):
                rule (the two scores add up to best_of): [place, player, wins]
     comebacks  most best-of-five matches won 3-2 after losing the first two games:
                [place, player, wins]
+    career     most singles wins in the whole archive, for the whole archive only:
+               [place, player, wins]
+    perfect    the seasons an athlete won every completed singles match they played,
+               from PERFECT_WINS wins, ranked by wins: [place, player, season, wins]
+
+    `ongoing` names the newest season that holds a result, which the page marks "so
+    far" (career_and_unbeaten says why); it is left out when no result has a season.
 
     `tables['']` covers the whole archive and `tables[season]` one season of it.
     `seasons` names the seasons that have a list, newest first. Places and ties are
@@ -430,15 +491,18 @@ def record_tables(data, rows=RECORD_ROWS, cap=RECORD_CAP):
     everywhere = sorted((item for scored in by_season.values() for item in scored), key=lambda item: item[1][0])
     whole = {'wins': top_places(everywhere, rows, cap), 'runs': top_places(runs, rows, cap),
              'deciders': most('deciders', ''), 'comebacks': most('comebacks', '')}
+    career, unbeaten, newest = career_and_unbeaten(played, season_of)
+    whole.update(career=top_places(career, rows, cap), perfect=top_places(unbeaten[''], rows, cap))
     tables = {'': {kind: listed for kind, listed in whole.items() if listed}}
     for season, scored in by_season.items():
         one = {'wins': top_places(scored, rows, cap), 'deciders': most('deciders', season), 'comebacks': most('comebacks', season)}
+        one['perfect'] = top_places(unbeaten.get(season, []), rows, cap)
         if any(one.values()):
             tables[season] = {kind: listed for kind, listed in one.items() if listed}
     seasons = [season for season in tables if season]
     if not tables[''] and not seasons:
         return None
-    return {'format': RECORDS_FORMAT, 'seasons': seasons, 'tables': tables}
+    return {'format': RECORDS_FORMAT, 'seasons': seasons, 'tables': tables, **({'ongoing': newest} if newest else {})}
 
 
 def write_records(records, dist):

@@ -219,6 +219,8 @@ summary{cursor:pointer;color:var(--accent)}
 .record-part{white-space:nowrap}
 @media (max-width:820px){.records-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px),(min-width:821px) and (max-width:1040px){.record-row .digest-value .record-part{display:block}.record-sep{display:none}}
+/* Records page, seasons without a defeat: a row of the newest season, which may still be in play, says "so far" */
+.record-sofar{font-style:italic;white-space:nowrap}
 .rank-climb{padding:9px 0 2px}
 .rank-climb-row{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:baseline;column-gap:10px;padding:3px 0}
 .rank-climb-row .listname{font-size:13px;font-weight:600}

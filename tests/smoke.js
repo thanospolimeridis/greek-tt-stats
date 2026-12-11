@@ -867,6 +867,10 @@ async function hostedChecks(){
   const whole=v=>Number.isInteger(v)&&v>0,text=v=>typeof v==='string'&&v.length>0,isoDay=/^\d{4}-\d{2}-\d{2}$/;
   const shapes={wins:r=>r.length===4&&text(r[2])&&whole(r[3]),runs:r=>r.length===6&&whole(r[2])&&whole(r[3])&&r[3]>1&&r[3]>=r[2]&&isoDay.test(r[4])&&isoDay.test(r[5])&&r[4]<=r[5],deciders:r=>r.length===3&&whole(r[2]),comebacks:r=>r.length===3&&whole(r[2])};
   const value={wins:r=>[r[3]],runs:r=>[r[2],r[3]],deciders:r=>[r[2]],comebacks:r=>[r[2]]};
+  // Most wins in the archive and seasons without a defeat (career_and_unbeaten in build.py): the first is of the whole
+  // archive only, a season lists its own unbeaten athletes, and the season still in play is one the file holds.
+  Object.assign(shapes,{career:r=>r.length===3&&whole(r[2]),perfect:r=>r.length===4&&text(r[2])&&whole(r[3])&&r[3]>=10});Object.assign(value,{career:r=>[r[2]],perfect:r=>[r[3]]});
+  check(Object.entries(builtRecords.tables).every(([scope,lists])=>!scope||!('career' in lists)&&(lists.perfect||[]).every(r=>r[2]===scope))&&(!('ongoing' in builtRecords)||builtRecords.seasons.includes(builtRecords.ongoing)||(builtRecords.tables[''].perfect||[]).every(r=>r[2]!==builtRecords.ongoing)),'Built career wins are of the whole archive only, a season lists its own unbeaten athletes, and the season in play is named as the file names seasons');
   let builtRows=0;
   for(const [scope,lists] of Object.entries(builtRecords.tables))for(const [kind,list] of Object.entries(lists)){
    builtRows+=list.length;
@@ -888,6 +892,33 @@ async function hostedChecks(){
    const profile=render('player/'+encodeURIComponent(id),built,'en',fromDist);await flush();
    check(JSON.stringify(longestRun(formPart(profile.html)))===JSON.stringify([span(from,to),days,won]),'The profile of '+id+' shows the run the records page lists for them');
   }
+ }
+
+ // Most singles wins in the archive and seasons without a defeat (career_and_unbeaten in build.py), drawn
+ // from lists as the build writes them. records.ongoing names the archive's newest season, which may still be in play.
+ {
+  const main=html=>html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const panel=(html,title)=>{const at=html.indexOf(`<section class="white-panel"><h3>${title}</h3>`);return at<0?'':html.slice(at,html.indexOf('</section>',at))};
+  const rows=part=>[...part.matchAll(/<li class="record-row"><span class="record-place">([^<]*)<\/span><div class="digest-main"><a class="listname" href="#player\/([^"]*)">([^<]*)<\/a>(?:<div class="listmeta">(.*?)<\/div>)?<\/div><div class="digest-value">(.*?)<\/div><\/li>/g)].map(m=>m.slice(1));
+  const athletes=structuredClone(sample);
+  athletes.players.push({id:'p3',name:'Third Player'});
+  athletes.records={format:'records-v1',seasons:['2026-27','2025-26'],ongoing:'2026-27',tables:{
+   '':{career:[[1,'p1',1234],[2,'p2',12],[2,'p3',12]],perfect:[[1,'p2','2025-26',34],[2,'p1','2026-27',12],[3,'p3','2025-26',11]]},
+   '2026-27':{wins:[[1,'p1','2026-27',12]],perfect:[[1,'p1','2026-27',12]]},
+   '2025-26':{perfect:[[1,'p2','2025-26',34],[2,'p3','2025-26',11]]}}};
+  const allMain=main(render('records',athletes,'en').html),season=href=>`<a class="digest-event" href="#records/${href}">${href}</a>`;
+  check(JSON.stringify(rows(panel(allMain,'Most singles wins in the archive')))===JSON.stringify([['1','p1','Γιώργος Παίκτης',undefined,'<b>1,234</b> wins'],['2=','p2','Player Two',undefined,'<b>12</b> wins'],['2=','p3','Third Player',undefined,'<b>12</b> wins']])&&allMain.includes('Every win in completed singles, all seasons and competitions together. Only the matches in the archive count.'),'Career wins name the athlete and count the wins, and say what they count');
+  check(JSON.stringify(rows(panel(allMain,'Seasons without a defeat in singles')))===JSON.stringify([['1','p2','Player Two',season('2025-26'),'<b>34</b> wins'],['2','p1','Γιώργος Παίκτης',season('2026-27')+' · <span class="record-sofar">so far</span>','<b>12</b> wins'],['3','p3','Third Player',season('2025-26'),'<b>11</b> wins']]),'An unbeaten season links its season, and the season that may still be in play says so far');
+  check(allMain.includes('with at least 10 wins. A match the archive does not hold as completed is not counted. The archive&#39;s newest season may still be in play, so it is marked so far.')&&allMain.indexOf('Most singles wins in the archive')<allMain.indexOf('Seasons without a defeat in singles'),'The unbeaten seasons say what they count and what they leave out');
+  const playing=main(render('records/2026-27',athletes,'en').html),over=main(render('records/2025-26',athletes,'en').html);
+  check(JSON.stringify(rows(panel(playing,'Without a defeat in singles in the season so far')))===JSON.stringify([['1','p1','Γιώργος Παίκτης',undefined,'<b>12</b> wins']])&&!playing.includes('record-sofar')&&!playing.includes('Most singles wins in the archive'),'The season that may still be in play says so far in its heading, and a season lists no career wins');
+  check(rows(panel(over,'Without a defeat in singles in the season')).length===2&&!over.includes('so far</h3>')&&!over.includes('record-sofar'),'A season that is over has no so far');
+  const unmarked=structuredClone(athletes);delete unmarked.records.ongoing;
+  check(!main(render('records',unmarked,'en').html).includes('record-sofar')&&main(render('records/2026-27',unmarked,'en').html).includes('<h3>Without a defeat in singles in the season</h3>'),'A copy that names no season in play marks none');
+  const greek=main(render('records',athletes,'el').html);
+  check(greek.includes('<h3>Περισσότερες νίκες απλού στο αρχείο</h3>')&&greek.includes('<h3>Αγωνιστικές περίοδοι χωρίς ήττα στο απλό</h3>')&&greek.includes(' · <span class="record-sofar">ως τώρα</span>')&&greek.includes('<b>1.234</b> νίκες')&&main(render('records/2026-27',athletes,'el').html).includes('<h3>Χωρίς ήττα στο απλό στην περίοδο ως τώρα</h3>'),'Greek career wins and unbeaten seasons');
+  const odd=structuredClone(athletes);odd.records.tables['']={career:'none',perfect:[[1,'p1','2026-27'],null,'row']};
+  check(!/Most singles wins in the archive|Seasons without a defeat|undefined/.test(main(render('records',odd,'en').html)),'A list that is not a list, or rows that are short, get no panel');
  }
  const hosted=structuredClone(sample);
  hosted.meta={...hosted.meta,verified_results:123,table_counts:{doubles:4},event_match_counts:{'ttscore-777':1},

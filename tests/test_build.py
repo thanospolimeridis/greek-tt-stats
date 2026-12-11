@@ -446,20 +446,20 @@ class RecordTests(unittest.TestCase):
         # A competition without a usable season gives its results to the whole archive and to no season.
         for event in ('e9','e8',7,None,['e1']):
             self.assertEqual(record_tables({'matches':[{**good,'event_id':event}],'events':events}),
-                             {'format':'records-v1','seasons':[],'tables':{'':{'deciders':[[1,'p1',1]],'comebacks':[[1,'p1',1]]}}},event)
+                             {'format':'records-v1','seasons':[],'tables':{'':{'deciders':[[1,'p1',1]],'comebacks':[[1,'p1',1]],'career':[[1,'p1',1]]}}},event)
         # Two fit rows are counted whatever stands beside them.
         tables=record_tables({'matches':odd+[good,{**good,'id':'again','date':'2025-01-02'}],'events':events})['tables']
-        self.assertEqual(tables[''],{'wins':[[1,'p1','2024-25',2]],'runs':[[1,'p1',2,2,'2025-01-01','2025-01-02']],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]]})
+        self.assertEqual(tables[''],{'wins':[[1,'p1','2024-25',2]],'runs':[[1,'p1',2,2,'2025-01-01','2025-01-02']],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]],'career':[[1,'p1',2]]})
         # A result without a usable date is a win of its season and is on no match day.
         undated=record_tables({'matches':[{**good,'date':''},{**good,'id':'again','date':None}],'events':SEASONS})['tables']
-        self.assertEqual(undated[''],{'wins':[[1,'p1','2024-25',2]],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]]})
+        self.assertEqual(undated[''],{'wins':[[1,'p1','2024-25',2]],'deciders':[[1,'p1',2]],'comebacks':[[1,'p1',2]],'career':[[1,'p1',2]]})
 
     def test_the_order_of_the_input_changes_nothing(self):
         matches=[played(f'm{i}',f'2025-01-{1+i%9:02d}',f'p{i%7}',f'p{(i+1+i%3)%7}',(3,2) if i%2 else (3,0),FIVE if i%4==1 else None,event_id=f'e{1+i%2}') for i in range(80)]
         matches+=[played('run1','2025-02-01','z1','z2'),played('run2','2025-02-02','z1','z3'),played('run3','2025-02-01','z4','z2'),played('run4','2025-02-03','z4','z3')]
         straight=json.dumps(record_tables({'matches':matches,'events':SEASONS}))
         self.assertEqual(json.dumps(record_tables({'matches':matches[::-1],'events':SEASONS[::-1]})),straight)
-        self.assertEqual(set(json.loads(straight)['tables']['']),{'wins','runs','deciders','comebacks'})
+        self.assertEqual(set(json.loads(straight)['tables']['']),{'wins','runs','deciders','comebacks','career'})
 
     def test_the_hosted_page_loads_the_lists_as_one_file_and_the_portable_page_carries_them(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -491,6 +491,124 @@ class RecordTests(unittest.TestCase):
             self.assertNotEqual(again[''],paths[''])
             self.assertEqual([p.name for p in (root/'dist'/'records').glob('records-*.json')],[again[''].split('/')[1]])
             self.assertEqual(write_records(expected,root/'dist'),paths)
+
+# Most singles wins in the archive, and seasons without a defeat (career_and_unbeaten in build.py).
+from build import PERFECT_WINS, career_and_unbeaten
+
+def streak(player,season_event,wins,start=0,day='2025-01-{:02d}'):
+    """`wins` completed singles that `player` won in the competition `season_event`, one a day, each against a new opponent."""
+    return [played(f'{player}-{season_event}-{start+i}',day.format(1+(start+i)%28),player,f'{player}-o{start+i}',event_id=season_event) for i in range(wins)]
+
+class CareerAndUnbeatenRecordTests(unittest.TestCase):
+    def test_career_wins_count_every_season_and_are_listed_for_the_whole_archive_only(self):
+        matches=streak('p1','e1',3)+streak('p1','e2',2,start=3)+streak('p1','loose',1,start=5)+streak('p1','gone',1,start=6)
+        matches+=streak('p2','e2',4)+[lost('beaten','2025-02-01','p2','p3',event_id='e2')]
+        tables=record_tables({'matches':matches,'events':SEASONS})['tables']
+        # A competition without a season, or one the archive does not know, still adds to the career.
+        self.assertEqual(tables['']['career'],[[1,'p1',7],[2,'p2',4],[3,'p3',1]])
+        self.assertTrue(all('career' not in lists for season,lists in tables.items() if season))
+
+    def test_an_unbeaten_season_needs_the_threshold(self):
+        self.assertEqual(PERFECT_WINS,10)
+        short=record_tables({'matches':streak('p1','e1',PERFECT_WINS-1),'events':SEASONS})
+        self.assertNotIn('perfect',short['tables'][''])
+        self.assertNotIn('perfect',short['tables']['2024-25'])
+        enough=record_tables({'matches':streak('p1','e1',PERFECT_WINS),'events':SEASONS})['tables']
+        self.assertEqual(enough['']['perfect'],[[1,'p1','2024-25',10]])
+        self.assertEqual(enough['2024-25']['perfect'],[[1,'p1','2024-25',10]])
+        # The page's note names the same number, in both languages.
+        page=(Path(__file__).resolve().parents[1]/'src'/'app.js').read_text(encoding='utf-8')
+        notes=re.findall(r'rec_perfect_note:"([^"]*)"',page)
+        self.assertEqual(len(notes),2)
+        self.assertTrue(all(f' {PERFECT_WINS} ' in note for note in notes),notes)
+
+    def test_a_defeat_in_the_season_removes_it(self):
+        base=streak('p1','e1',12)+streak('p1','e2',11,start=12)
+        tables=record_tables({'matches':base,'events':SEASONS})['tables']
+        self.assertEqual(tables['']['perfect'],[[1,'p1','2024-25',12],[2,'p1','2025-26',11]])
+        for defeat in (lost('d','2025-03-01','p1','x',event_id='e1'),played('d','2025-03-01','x','p1',event_id='e1'),
+                       # A defeat counts whatever its score says: one that tells no result still ends the season.
+                       played('d','2025-03-01','x','p1',(None,None),event_id='e1'),played('d','2025-03-01','x','p1',('3','0'),best_of='5',event_id='e1')):
+            tables=record_tables({'matches':base+[defeat],'events':SEASONS})['tables']
+            self.assertEqual(tables['']['perfect'],[[1,'p1','2025-26',11]],defeat)
+            self.assertNotIn('perfect',tables['2024-25'])
+            self.assertEqual(tables['2025-26']['perfect'],[[1,'p1','2025-26',11]])
+        # A defeat in a competition without a season ends no season; one the archive does not hold as completed is not counted.
+        for defeat in (played('d','2025-03-01','x','p1',event_id='loose'),played('d','2025-03-01','x','p1',event_id='gone'),
+                       played('d','2025-03-01','x','p1',event_id='e1',status='walkover'),played('d','2025-03-01','x','p1',event_id='e1',winner_id='nobody')):
+            tables=record_tables({'matches':base+[defeat],'events':SEASONS})['tables']
+            self.assertEqual(tables['']['perfect'],[[1,'p1','2024-25',12],[2,'p1','2025-26',11]],defeat)
+
+    def test_ties_share_a_place_and_a_list_holds_whole_ties_only(self):
+        matches=streak('p2','e1',10)+streak('p1','e1',10)+streak('p1','e2',10,start=10)+streak('p3','e2',14)
+        records=record_tables({'matches':matches,'events':SEASONS})
+        # Level rows share a place; within it the order is by player, then the newer season.
+        self.assertEqual(records['tables']['']['perfect'],[[1,'p3','2025-26',14],[2,'p1','2025-26',10],[2,'p1','2024-25',10],[2,'p2','2024-25',10]])
+        self.assertEqual(records['tables']['']['career'],[[1,'p1',20],[2,'p3',14],[3,'p2',10]])
+        self.assertEqual(records['tables']['2024-25']['perfect'],[[1,'p1','2024-25',10],[1,'p2','2024-25',10]])
+        # A tie that would carry a list past its cap is left out whole.
+        capped=record_tables({'matches':matches,'events':SEASONS},rows=2,cap=3)['tables']
+        self.assertEqual(capped['']['perfect'],[[1,'p3','2025-26',14]])
+        self.assertEqual(capped['']['career'],[[1,'p1',20],[2,'p3',14]])
+        self.assertEqual(capped['2024-25']['perfect'],[[1,'p1','2024-25',10],[1,'p2','2024-25',10]])
+
+    def test_a_season_with_only_an_unbeaten_athlete_to_list_has_its_page(self):
+        # Three athletes level on ten wins are more than the list holds, but only one of them is unbeaten.
+        matches=streak('a','e1',10)+streak('b','e1',10)+streak('c','e1',10)
+        matches+=[lost('b-lost','2025-02-01','b','x1'),lost('c-lost','2025-02-01','c','x2')]
+        records=record_tables({'matches':matches,'events':SEASONS},rows=2,cap=2)
+        self.assertEqual(records['seasons'],['2024-25'])
+        self.assertEqual(records['tables']['2024-25'],{'perfect':[[1,'a','2024-25',10]]})
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(set(write_records(records,Path(folder))),{'','2024-25'})
+
+    def test_the_order_of_the_input_changes_nothing(self):
+        import random
+        matches=streak('p1','e1',12)+streak('p2','e1',12)+streak('p2','e2',10,start=12)+streak('p3','e2',11)+streak('p4','e2',13)
+        # Several results on one day, a defeat among them: the day's order must not matter.
+        matches+=[played(f'same{i}','2025-01-05','p4',f'q{i}',event_id='e2') for i in range(4)]+[lost('same-defeat','2025-01-05','p4','q9',event_id='e2')]
+        events=SEASONS+[{'id':'e3','season':'2026-27'}]
+        straight=json.dumps(record_tables({'matches':matches,'events':events}))
+        for seed in range(5):
+            shuffled,order=matches[:],events[:]
+            random.Random(seed).shuffle(shuffled);random.Random(seed).shuffle(order)
+            self.assertEqual(json.dumps(record_tables({'matches':shuffled,'events':order})),straight,seed)
+        built=json.loads(straight)
+        self.assertEqual(built['tables']['']['perfect'],[[1,'p1','2024-25',12],[1,'p2','2024-25',12],[3,'p3','2025-26',11],[4,'p2','2025-26',10]])
+        self.assertEqual(built['ongoing'],'2025-26')
+        self.assertEqual(career_and_unbeaten({},{}),([],{'':[]},None))
+
+    def test_rows_that_do_not_fit_are_left_out_without_raising(self):
+        good=streak('p1','e1',10)
+        odd=[{},{'id':'bare','status':'completed','date':'2025-01-01'},{**good[0],'id':'self','player2_id':'p1'},{**good[0],'id':'nameless','player2_id':''},
+             {**good[0],'id':'listed-event','event_id':['e1']},{**good[0],'id':'numbered-event','event_id':7},{**good[0],'id':'dict-event','event_id':{'id':'e1'}},
+             {**good[0],'id':'numbered','player1_id':7,'winner_id':7},{**good[0],'id':'listed','player2_id':['p2']},{**good[0],'id':'stranger','winner_id':'p9'}]
+        events=SEASONS+[{},{'id':7,'season':'2020-21'},{'id':'e9','season':2021},{'id':'e8','season':''},{'id':['e1'],'season':'2019-20'}]
+        records=record_tables({'matches':good+odd,'events':events})
+        self.assertEqual(records['tables']['']['perfect'],[[1,'p1','2024-25',10]])
+        # Rows of a usable shape in no season add to the career only.
+        self.assertEqual(records['tables']['']['career'],[[1,'p1',13]])
+        self.assertEqual(records['ongoing'],'2024-25')
+        only=record_tables({'matches':odd,'events':events})
+        self.assertEqual(only['tables']['']['career'],[[1,'p1',3]])
+        self.assertNotIn('perfect',only['tables'][''])
+        self.assertNotIn('ongoing',only)
+
+    def test_the_newest_season_holding_a_result_is_the_one_still_in_play(self):
+        events=SEASONS+[{'id':'e3','season':'2026-27','end_date':'2027-06-30'},{'id':'e0','season':'2023-24','end_date':'2099-01-01'}]
+        base=streak('p1','e1',10)+streak('p2','e2',10)
+        records=record_tables({'matches':base,'events':events})
+        # The newest season with a result is marked, an older one is not, whatever any end date says;
+        # a season with competitions but no result yet does not take the mark.
+        self.assertEqual(records['ongoing'],'2025-26')
+        self.assertEqual(json.dumps(record_tables({'matches':base[::-1],'events':events[::-1]})),json.dumps(records))
+        # A result in a competition without a season changes nothing.
+        self.assertEqual(record_tables({'matches':base+streak('p3','loose',3),'events':events})['ongoing'],'2025-26')
+        # Once the next season has a result, the season before it is over.
+        ahead=record_tables({'matches':base+[played('first','2026-09-26','p3','p4',event_id='e3')],'events':events})
+        self.assertEqual(ahead['ongoing'],'2026-27')
+        # No result with a season: no season is marked, and the key is left out.
+        self.assertNotIn('ongoing',record_tables({'matches':streak('p1','loose',2),'events':events}))
 
 def position(player,category,date,rank):
     return {'id':f'r-{date}-{category}-{player}','player_id':player,'category':category,'date':date,'rank':rank,'points':1.0,'source_url':'https://app.ttscore.io/test'}
