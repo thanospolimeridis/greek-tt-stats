@@ -654,3 +654,135 @@ class ClubPlayerTests(unittest.TestCase):
             self.assertEqual(part('c1')['club_players'],{'c1':[['e1','p1',2,1],['e2','p1',1,1]]})
             self.assertEqual(part('c2')['fixtures'],[fixture])
             self.assertEqual(portable,build_site(root))
+
+
+from build import NUMBERS_MIN_GAMES, archive_numbers
+
+def scored(ident,games,event='e1',first='p1',second='p2',**extra):
+    """A completed single whose score and winner follow from its game list."""
+    won=[sum(a>b for a,b in games),sum(b>a for a,b in games)]
+    return {'id':ident,'event_id':event,'date':'2025-01-10','player1_id':first,'player2_id':second,'status':'completed','best_of':5,
+            'score1':won[0],'score2':won[1],'winner_id':first if won[0]>won[1] else second,'games':games,**extra}
+
+STRAIGHT=[[11,5],[11,7],[11,9]]             # 3-0: 54 points, no game past 10-10, 2-0 after two games
+FOUR=[[11,9],[9,11],[12,10],[11,4]]         # 3-1: 77 points, one game past 10-10, never 2-0
+TURNED=[[9,11],[9,11],[11,9],[11,9],[11,9]] # 3-2 from 0-2 down: 100 points
+DECIDER=[[11,9],[11,9],[9,11],[9,11],[14,12]]  # 3-2 kept from 2-0 up: 106 points, one game past 10-10
+
+class ArchiveNumberTests(unittest.TestCase):
+    """The records page's "archive in numbers" (archive_numbers): counts with no names."""
+    def numbers(self,matches,events=SEASONS,**limits):
+        return archive_numbers({'matches':matches,'events':events},**{'min_games':1,'min_matches':1,**limits})
+
+    def test_games_points_and_results_are_counted(self):
+        numbers=self.numbers([scored('a',STRAIGHT),scored('b',FOUR),scored('c',TURNED,first='p3'),scored('d',DECIDER,second='p4')])
+        # Three of the four stood at 2-0 after two games (a 3-0 too); one of those was turned around.
+        self.assertEqual(numbers,{'':{'games':17,'points':337,'past_ten':2,'best_of_five':[1,1,2],'from_two_down':[1,3]},
+                                  '2024-25':{'games':17,'points':337,'past_ten':2,'best_of_five':[1,1,2],'from_two_down':[1,3]}})
+        # Either side may be the one that came back.
+        flipped=self.numbers([scored('c',[[b,a] for a,b in TURNED])])['']
+        self.assertEqual((flipped['best_of_five'],flipped['from_two_down']),([0,0,1],[1,1]))
+        # A best of seven counts its games but stands in no best-of-five figure, and a figure over no match is left out.
+        seven=self.numbers([scored('s',[[11,1]]*4,best_of=7)])['']
+        self.assertEqual(seven,{'games':4,'points':48,'past_ten':0})
+        # No best_of is a best of five, as elsewhere in the build.
+        self.assertEqual(self.numbers([scored('n',STRAIGHT,best_of=None)])['']['best_of_five'],[1,0,0])
+
+    def test_a_game_above_fifty_points_is_a_typing_error_its_match_still_counts(self):
+        typo=[[11,3],[11,2],[85,83]]  # one sheet reads 83-85
+        numbers=self.numbers([scored('t',typo),scored('a',STRAIGHT)])['']
+        self.assertEqual((numbers['games'],numbers['points'],numbers['past_ten']),(5,81,0))
+        self.assertEqual(numbers['best_of_five'],[2,0,0])
+        # The digest's rule: up to DIGEST_GAME_LIMIT a long game stands.
+        self.assertEqual(self.numbers([scored('l',[[11,3],[11,2],[50,48]])])['']['past_ten'],1)
+        # A typing error in the first two games still tells who won them.
+        turned=self.numbers([scored('u',[[9,11],[83,85],[11,9],[11,9],[11,9]])])['']
+        self.assertEqual((turned['games'],turned['from_two_down']),(4,[1,1]))
+
+    def test_the_parts_add_up_to_the_whole(self):
+        games=[STRAIGHT,FOUR,TURNED,DECIDER,[[11,9]]*3,[[9,11],[11,9],[11,9],[11,13],[11,6]]]
+        matches=[scored(f'm{i}',[list(g) if i%3 else [g[1],g[0]] for g in games[i%len(games)]],event=f'e{1+i%2}') for i in range(60)]
+        numbers=self.numbers(matches)
+        self.assertEqual(list(numbers),['','2025-26','2024-25'])
+        for scope,row in numbers.items():
+            # Every match here is a best of five, so its results are all of them, and a turn-around is a 3-2.
+            self.assertEqual(sum(row['best_of_five']),60 if not scope else 30,scope)
+            self.assertLessEqual(row['from_two_down'][0],min(row['from_two_down'][1],row['best_of_five'][2]),scope)
+            self.assertLessEqual(row['past_ten'],row['games'],scope)
+        # The seasons split the whole archive between them.
+        for key in ('games','points','past_ten'):
+            self.assertEqual(numbers[''][key],numbers['2025-26'][key]+numbers['2024-25'][key],key)
+        for key in ('best_of_five','from_two_down'):
+            self.assertEqual(numbers[''][key],[a+b for a,b in zip(numbers['2025-26'][key],numbers['2024-25'][key])],key)
+
+    def test_an_empty_or_small_scope_gives_no_figures(self):
+        self.assertIsNone(archive_numbers({}))
+        self.assertIsNone(archive_numbers({'matches':[],'events':[]}))
+        # Nothing that can be counted.
+        self.assertIsNone(self.numbers([scored('a',STRAIGHT,status='walkover'),{**scored('b',STRAIGHT),'games':[]}]))
+        # Too few games: no scope at all, rather than shares of a handful.
+        few=[scored(f'm{i}',STRAIGHT) for i in range(5)]
+        self.assertIsNone(archive_numbers({'matches':few,'events':SEASONS}))
+        self.assertGreater(NUMBERS_MIN_GAMES,15)
+        self.assertIsNone(self.numbers(few,min_games=16))
+        self.assertEqual(set(self.numbers(few,min_games=15)),{'','2024-25'})
+        # A season too small is left out while the whole archive is given.
+        mixed=few+[scored(f'n{i}',STRAIGHT,event='e2') for i in range(2)]
+        self.assertEqual(list(self.numbers(mixed,min_games=15)),['','2024-25'])
+        # A best-of-five figure over too few matches is left out, and the rest stays.
+        sparse=self.numbers([scored(f'f{i}',FOUR) for i in range(5)]+[scored('t',TURNED)],min_matches=6)['']
+        self.assertEqual(sparse,{'games':25,'points':485,'past_ten':5,'best_of_five':[0,5,1]})
+        self.assertNotIn('best_of_five',self.numbers(few+[scored('s',[[11,1]]*4,best_of=7)],min_matches=6)[''])
+
+    def test_rows_that_do_not_fit_are_left_out_without_raising(self):
+        good=[scored('a',STRAIGHT),scored('b',TURNED)]
+        expected=self.numbers(good)
+        odd=[{**scored('x1',STRAIGHT),'games':None},{**scored('x2',STRAIGHT),'games':'11:5|11:7|11:9'},
+             {**scored('x3',STRAIGHT),'games':[[11,5],[11,7],[11]]},{**scored('x4',STRAIGHT),'games':[[11,5],[11,7],['11','9']]},
+             {**scored('x5',STRAIGHT),'games':[[11,5],[11,7],[11,11]]},{**scored('x6',STRAIGHT),'games':[[11,5],[11,7],[True,False]]},
+             {**scored('x7',STRAIGHT),'games':[[11,5],[11,7],None]},
+             # Games that disagree with the score, and a winner who disagrees with it.
+             {**scored('x8',STRAIGHT),'score2':1},{**scored('x9',FOUR),'score1':3,'score2':0},{**scored('x10',STRAIGHT),'winner_id':'p2'},
+             {**scored('x11',STRAIGHT),'score1':'3'},{**scored('x12',STRAIGHT),'score1':None},{**scored('x13',STRAIGHT),'score1':-3},
+             {**scored('x14',STRAIGHT),'winner_id':'p9'},{**scored('x15',STRAIGHT),'player2_id':''},{**scored('x16',STRAIGHT),'player2_id':'p1'},
+             {**scored('x17',STRAIGHT),'status':'scheduled'},{'id':'x18'},{}]
+        self.assertEqual(self.numbers(odd+good),expected)
+        self.assertIsNone(self.numbers(odd))
+        # A competition with no season, or none known, counts for the whole archive only.
+        loose=self.numbers([scored('l',STRAIGHT,event='loose'),scored('u',STRAIGHT,event='unknown'),scored('n',STRAIGHT,event=None)])
+        self.assertEqual(list(loose),[''])
+        self.assertEqual(loose['']['games'],9)
+
+    def test_the_same_data_always_give_the_same_figures(self):
+        matches=[scored(f'm{i}',[STRAIGHT,FOUR,TURNED,DECIDER][i%4],event=f'e{1+i%2}',first=f'p{i%5}',second=f'q{i%3}') for i in range(40)]
+        straight=json.dumps(self.numbers(matches))
+        self.assertEqual(json.dumps(self.numbers(matches[::-1],events=SEASONS[::-1])),straight)
+        self.assertEqual(json.dumps(self.numbers(matches)),straight)
+        # Counts only: whole numbers, never a share worked out in the build.
+        for row in json.loads(straight).values():
+            for value in row.values():
+                for v in value if isinstance(value,list) else [value]:
+                    self.assertIs(type(v),int)
+
+    def test_the_figures_travel_with_the_lists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            read=lambda page:json.loads(re.search(r'id="site-data">(.*?)</script>',page,re.S)[1])
+            matches=[scored(f'm{i}',[STRAIGHT,FOUR,TURNED,DECIDER][i%4]) for i in range(NUMBERS_MIN_GAMES//3)]
+            catalog={'matches':matches,'doubles':[],'fixtures':[],'players':[],'clubs':[],'events':SEASONS,'meta':{}}
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable=read(build_site(root))
+            numbers=archive_numbers(catalog)
+            self.assertEqual(list(numbers),['','2024-25'])
+            self.assertEqual(portable['records']['numbers'],numbers)
+            self.assertEqual(portable['records']['format'],'records-v1')
+            # The hosted page loads them in the one records file, beside the lists; the routes are the lists' own.
+            hosted=read((root/'dist'/'index.html').read_text())
+            paths=hosted['meta']['partitions']['records']
+            self.assertEqual(list(paths),['','2024-25'])
+            self.assertEqual(json.loads((root/'dist'/paths['']).read_text())['records'],portable['records'])
+            # Too few games for any figure: the lists stand alone, as before.
+            catalog['matches']=matches[:30]
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            self.assertNotIn('numbers',read(build_site(root))['records'])

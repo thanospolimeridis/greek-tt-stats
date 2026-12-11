@@ -441,6 +441,81 @@ def record_tables(data, rows=RECORD_ROWS, cap=RECORD_CAP):
     return {'format': RECORDS_FORMAT, 'seasons': seasons, 'tables': tables}
 
 
+NUMBERS_MIN_GAMES = 1000   # a scope with fewer games gives no figures
+NUMBERS_MIN_MATCHES = 100  # and a best-of-five figure needs at least this many such matches
+
+
+def archive_numbers(data, min_games=NUMBERS_MIN_GAMES, min_matches=NUMBERS_MIN_MATCHES):
+    """The records page's "archive in numbers": counts over completed singles, with no names.
+
+    A match counts when it is completed, its two players are named, its winner is
+    one of them and holds the larger score, and its game list tells the same result
+    as the score. Each of its games then counts if it can stand as a score
+    (plausible_game: a game above DIGEST_GAME_LIMIT points, as one sheet's 83–85, is
+    a typing error at the source); a game that cannot is left out of the games and
+    points, and its match still counts for its result.
+
+    games          the games counted
+    points         the points of those games
+    past_ten       those of them that went past 10–10
+    best_of_five   [3–0, 3–1, 3–2]: best-of-five matches by their result
+    from_two_down  [turned, led]: best-of-five matches in which one side won the
+                   first two games, and how many of them the other side won
+
+    Counts only: the page works out the shares. `numbers['']` covers the whole
+    archive and `numbers[season]` one season, the competition's, newest first. A
+    scope with fewer than `min_games` games is left out, and so is a best-of-five
+    figure over fewer than `min_matches` matches, so the page never gives a share
+    of a handful. A row that does not fit is left out, never guessed. Returns None
+    when no scope is left.
+    """
+    from collections import defaultdict
+    named = lambda ident: isinstance(ident, str) and bool(ident)
+    season_of = {e.get('id'): e.get('season') for e in data.get('events', []) if named(e.get('id')) and named(e.get('season'))}
+    tally = defaultdict(lambda: {'games': 0, 'points': 0, 'past_ten': 0, 'best_of_five': [0, 0, 0], 'from_two_down': [0, 0]})
+    for m in data.get('matches', []):
+        first, second, winner = m.get('player1_id'), m.get('player2_id'), m.get('winner_id')
+        if m.get('status') != 'completed' or not named(first) or not named(second) or first == second or winner not in (first, second):
+            continue
+        scores, games, length = [m.get('score1'), m.get('score2')], m.get('games'), m.get('best_of') or 5
+        if not all(type(v) is int and v >= 0 for v in scores) or scores[0] == scores[1] or (winner == first) != (scores[0] > scores[1]):
+            continue
+        if not isinstance(games, list) or not games:
+            continue
+        if not all(isinstance(g, (list, tuple)) and len(g) == 2 and all(type(v) is int for v in g) and g[0] != g[1] for g in games):
+            continue
+        # A game list that does not tell the same result as the score is not used.
+        if [sum(a > b for a, b in games), sum(b > a for a, b in games)] != scores:
+            continue
+        event = m.get('event_id')
+        season = season_of.get(event) if named(event) else None
+        for scope in ('', season) if season else ('',):
+            row = tally[scope]
+            for game in games:
+                if plausible_game(game):
+                    row['games'] += 1
+                    row['points'] += sum(game)
+                    row['past_ten'] += min(game) >= 10
+            if length == 5 and max(scores) == 3:
+                row['best_of_five'][min(scores)] += 1
+                if (games[0][0] > games[0][1]) == (games[1][0] > games[1][1]):
+                    row['from_two_down'][1] += 1
+                    row['from_two_down'][0] += (games[0][0] > games[0][1]) != (scores[0] > scores[1])
+    numbers = {}
+    for scope in [''] + sorted((scope for scope in tally if scope), reverse=True):
+        row = tally.get(scope)
+        if row is None:
+            continue
+        if row['games'] < min_games:
+            continue
+        if sum(row['best_of_five']) < min_matches:
+            del row['best_of_five']
+        if row['from_two_down'][1] < min_matches:
+            del row['from_two_down']
+        numbers[scope] = row
+    return numbers or None
+
+
 def write_records(records, dist):
     """Write the records page's lists as one file for the hosted page: {route id: path}.
 
@@ -620,6 +695,9 @@ def build_site(root=ROOT):
     # The records page's lists: inline in the portable page; the hosted page, which holds no matches,
     # loads them on that route as one file, the same for every visitor (see write_records).
     records=record_tables(data)
+    # The archive in numbers, with no names: beside the lists, in the same file.
+    numbers=archive_numbers(data)
+    if records and numbers:records['numbers']=numbers
     if records:data['records']=records
     html=render({**data,'rankings':pack_rankings(data.get('rankings',[])),
                  **({'match_ranks':pack_match_ranks(context)} if context else {}),
