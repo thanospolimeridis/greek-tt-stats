@@ -781,7 +781,7 @@ async function hostedChecks(){
   const span=(from,to)=>from===to?day(from):`${day(from)} – ${day(to)}`;
   const main=html=>html.slice(html.indexOf('<main'),html.indexOf('</main>'));
   const panel=(html,title)=>{const at=html.indexOf(`<section class="white-panel"><h3>${title}</h3>`);return at<0?'':html.slice(at,html.indexOf('</section>',at))};
-  const rows=part=>[...part.matchAll(/<li class="record-row"><span class="record-place">([^<]*)<\/span><div class="digest-main"><a class="listname" href="#player\/([^"]*)">([^<]*)<\/a>(?:<div class="listmeta">(.*?)<\/div>)?<\/div><div class="digest-value">(.*?)<\/div><\/li>/g)].map(m=>m.slice(1));
+  const rows=part=>[...part.matchAll(/<li class="record-row"><span class="record-place">([^<]*)<\/span><div class="digest-main"><a class="listname" href="#(?:player|club)\/([^"]*)">([^<]*)<\/a>(?:<div class="listmeta">(.*?)<\/div>)?<\/div><div class="digest-value">(.*?)<\/div><\/li>/g)].map(m=>m.slice(1));
   // The longest run as a profile's form panel gives it: [dates, days, wins], or null when it lists none.
   const part=html=>'<span class="record-part">'+html+'</span>';
   const longestRun=part=>{const m=part.match(/Most match days in a row without a defeat in the archive[^<]*<span class="smallmuted form-span">([^<]*)<\/span><\/span><span><b>(\d+)<\/b> days? · <b>(\d+)<\/b> wins<\/span>/);return m?[m[1],Number(m[2]),Number(m[3])]:null};
@@ -867,6 +867,8 @@ async function hostedChecks(){
   const whole=v=>Number.isInteger(v)&&v>0,text=v=>typeof v==='string'&&v.length>0,isoDay=/^\d{4}-\d{2}-\d{2}$/;
   const shapes={wins:r=>r.length===4&&text(r[2])&&whole(r[3]),runs:r=>r.length===6&&whole(r[2])&&whole(r[3])&&r[3]>1&&r[3]>=r[2]&&isoDay.test(r[4])&&isoDay.test(r[5])&&r[4]<=r[5],deciders:r=>r.length===3&&whole(r[2]),comebacks:r=>r.length===3&&whole(r[2])};
   const value={wins:r=>[r[3]],runs:r=>[r[2],r[3]],deciders:r=>[r[2]],comebacks:r=>[r[2]]};
+  // Unbeaten league campaigns: [place, club, team, competition, category, season, wins]; a row links its club.
+  Object.assign(shapes,{unbeaten_teams:r=>r.length===7&&text(r[2])&&text(r[3])&&text(r[4])&&typeof r[5]==='string'&&whole(r[6])});Object.assign(value,{unbeaten_teams:r=>[r[6]]});
   let builtRows=0;
   for(const [scope,lists] of Object.entries(builtRecords.tables))for(const [kind,list] of Object.entries(lists)){
    builtRows+=list.length;
@@ -887,6 +889,32 @@ async function hostedChecks(){
   for(const [,id,days,won,from,to] of holders){
    const profile=render('player/'+encodeURIComponent(id),built,'en',fromDist);await flush();
    check(JSON.stringify(longestRun(formPart(profile.html)))===JSON.stringify([span(from,to),days,won]),'The profile of '+id+' shows the run the records page lists for them');
+  }
+  // Unbeaten league campaigns (unbeaten_teams in build.py): teams that went through a finished league group
+  // without a defeat, by wins. A row is [place, club, team, competition, category, season, wins].
+  {
+   const teams=structuredClone(recorded);
+   teams.events.push({id:'L1',name:'Β ΤΟΠΙΚΟ <ΑΝΔΡΩΝ>',season:'2022-23',type:'league'},{id:'L2',name:'Α1 ΑΝΔΡΩΝ',season:'2025-26',type:'league'},{id:'L3',name:'Α2 ΓΥΝΑΙΚΩΝ',season:'2019-20',type:'league'});
+   const top=[1,'c9','Team "<9>"','L1','ΑΝΔΡΕΣ','2022-23',1234],old=[2,'c8','Old Team','L3','ΓΥΝΑΙΚΕΣ','2019-20',18],now=[2,'c7','New Team','L2','ΑΝΔΡΕΣ','2025-26',18];
+   const odd=[null,'row',[1,'c6'],[1,'','X','L1','ΑΝΔΡΕΣ','2022-23',3],[1,'c6','','L1','ΑΝΔΡΕΣ','2022-23',3],[1,'c6','X','L1','ΑΝΔΡΕΣ','2022-23','3'],[1,'c6','X','L1','ΑΝΔΡΕΣ','2022-23',0],['1','c6','X','L1','ΑΝΔΡΕΣ','2022-23',3]];
+   const tables=teams.records.tables;
+   teams.records={format:'records-v1',seasons:['2025-26','S <1>/2','2022-23','2019-20'],tables:{...tables,
+    '':{...tables[''],unbeaten_teams:[top,old,now,...odd]},'2025-26':{...tables['2025-26'],unbeaten_teams:[now]},
+    '2022-23':{unbeaten_teams:[top]},'2019-20':{unbeaten_teams:odd}}};
+   const meta=(event,name,category,season)=>`<a class="digest-event" href="#event/${event}">${name}</a> · ${category}`+(season?` · <a class="digest-event" href="#records/${season}">${season}</a>`:'');
+   const whole=main(render('records',teams,'en').html),listed=panel(whole,'Unbeaten league campaigns');
+   check(JSON.stringify(rows(listed))===JSON.stringify([['1','c9','Team &quot;&lt;9&gt;&quot;',meta('L1','Β ΤΟΠΙΚΟ &lt;ΑΝΔΡΩΝ&gt;','ΑΝΔΡΕΣ','2022-23'),'<b>1,234</b>–0'],
+    ['2=','c7','New Team',meta('L2','Α1 ΑΝΔΡΩΝ','ΑΝΔΡΕΣ','2025-26'),'<b>18</b>–0'],['2=','c8','Old Team',meta('L3','Α2 ΓΥΝΑΙΚΩΝ','ΓΥΝΑΙΚΕΣ','2019-20'),'<b>18</b>–0']]),'Unbeaten campaigns link the club under the team name the table gives, then the competition, category and season, with wins–0; level rows share a place, newest season first, and rows that do not fit are passed over');
+   check(listed.includes('Teams that completed a league group without a defeat')&&whole.includes('<h3>Most singles wins in a season</h3>'),'The list says what it holds and stands beside the athletes\' lists');
+   const only=render('records/2022-23',teams,'en'),onlyMain=main(only.html);
+   check(!only.html.includes('404')&&onlyMain.includes('<h2>Records · 2022-23</h2>')&&onlyMain.includes('<a class="chip active" href="#records/2022-23" aria-current="page">2022-23</a>')&&JSON.stringify(rows(onlyMain))===JSON.stringify([['1','c9','Team &quot;&lt;9&gt;&quot;',meta('L1','Β ΤΟΠΙΚΟ &lt;ΑΝΔΡΩΝ&gt;','ΑΝΔΡΕΣ',''),'<b>1,234</b>–0']]),'A season with only league campaigns has its page, and a season page does not repeat the season');
+   const both=main(render('records/2025-26',teams,'en').html);
+   check(both.includes('<h3>Most singles wins in the season</h3>')&&rows(panel(both,'Unbeaten league campaigns')).length===1,'A season page shows its campaigns beside its athletes\' lists');
+   check(!main(render('records/2019-20',teams,'en').html).includes('Unbeaten league campaigns')&&main(render('records/2019-20',teams,'en').html).includes('No record can be listed'),'A list of rows that do not fit draws no panel');
+   const greek=main(render('records',teams,'el').html);
+   check(greek.includes('<h3>Αήττητες πορείες σε πρωτάθλημα</h3>')&&greek.includes('<b>1.234</b>–0')&&greek.includes('Ομάδες που ολοκλήρωσαν έναν όμιλο πρωταθλήματος χωρίς ήττα'),'Greek unbeaten league campaigns');
+   // As built: a season's campaigns are of that season, and no row names an athlete.
+   check(Object.entries(builtRecords.tables).every(([scope,lists])=>!lists.unbeaten_teams||lists.unbeaten_teams.every(r=>(!scope||r[5]===scope)&&!builtName.has(r[1]))),'Built unbeaten league campaigns of a season are of that season and name clubs only');
   }
  }
  const hosted=structuredClone(sample);
