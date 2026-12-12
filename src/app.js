@@ -1227,11 +1227,28 @@ function venueParts(region){
  let note=text.slice(at).trim();if(note.endsWith(')')&&!note.includes('('))note=note.slice(0,-1).trim();
  return {venue,note};
 }
+// Competitions that share a name within a season (the regional rounds of one championship, mostly)
+// are told apart in lists by where they are held: that is shown beside the name, not under it.
+// Only a venue that no other competition of the same name has is shown, and the pairs are worked
+// out once over the whole archive, so a search or a filter never changes how a row is named.
+let whereCache=null;
+function eventWhere(e){
+ if(!whereCache){
+  whereCache=new Map();const groups=new Map();
+  for(const x of db.events){const key=String(x.season||'')+'\u0000'+String(x.name||'');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
+  for(const group of groups.values()){
+   if(group.length<2)continue;
+   const venues=group.map(x=>venueParts(x.region).venue);
+   group.forEach((x,i)=>{if(venues[i]&&venues.indexOf(venues[i])===venues.lastIndexOf(venues[i]))whereCache.set(x.id,venues[i]);});
+  }
+ }
+ return whereCache.get(e.id)||'';
+}
 function eventRow(e){
- const n=completedByEvent.get(e.id)||0,k=eventKind(e),planned=isPlanned(e);
+ const n=completedByEvent.get(e.id)||0,k=eventKind(e),planned=isPlanned(e),where=eventWhere(e),venue=venueParts(e.region).venue;
  // The dates place a competition in its season; the season is shown only when no date is known.
  const dates=e.start_date&&e.end_date&&e.start_date!==e.end_date?`${datefmt(e.start_date)} – ${datefmt(e.end_date)}`:e.start_date||e.end_date?datefmt(e.start_date||e.end_date):esc(e.season||'—');
- return `<a class="event-row" href="#event/${encodeURIComponent(e.id)}">${planned?'<div class="event-badge is-planned" aria-hidden="true">◷</div>':`<div class="event-badge kind-${k}" aria-hidden="true">${kindIcon[k]}</div>`}<div class="event-row-main"><h3>${eventName(e)}</h3><div class="event-row-meta">${planned?plannedTag(e):kindTag(e)}<span>${dates}</span>${venueParts(e.region).venue?`<span class="ellipsis">${esc(venueParts(e.region).venue)}</span>`:''}</div></div><div class="event-row-stats">${n?`<span><b>${n}</b> ${esc(t('matchesShort'))}</span><span><b>${eventPlayers(e.id)}</b> ${esc(t('playersShort'))}</span>`:`<span class="smallmuted">${esc(t(planned?'noResultsYetShort':k==='unchecked'?'pending':'noResultsYet'))}</span>`}</div><span class="event-row-go" aria-hidden="true">›</span></a>`;
+ return `<a class="event-row" href="#event/${encodeURIComponent(e.id)}">${planned?'<div class="event-badge is-planned" aria-hidden="true">◷</div>':`<div class="event-badge kind-${k}" aria-hidden="true">${kindIcon[k]}</div>`}<div class="event-row-main"><h3>${eventName(e)}${where?` <span class="event-where">· ${esc(where)}</span>`:''}</h3><div class="event-row-meta">${planned?plannedTag(e):kindTag(e)}<span>${dates}</span>${venue&&!where?`<span class="ellipsis">${esc(venue)}</span>`:''}</div></div><div class="event-row-stats">${n?`<span><b>${n}</b> ${esc(t('matchesShort'))}</span><span><b>${eventPlayers(e.id)}</b> ${esc(t('playersShort'))}</span>`:`<span class="smallmuted">${esc(t(planned?'noResultsYetShort':k==='unchecked'?'pending':'noResultsYet'))}</span>`}</div><span class="event-row-go" aria-hidden="true">›</span></a>`;
 }
 // Won–lost with a proportion bar. The label says the same in words for screen readers.
 function winLoss(played,won){

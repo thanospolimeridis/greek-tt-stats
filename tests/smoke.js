@@ -493,6 +493,29 @@ check(!kindList.html.includes('Queued D'),'Competitions without results are hidd
 kindList.handlers.change({target:{id:'results-only',checked:false}});
 check(kindList.html.includes('Queued D')&&kindList.html.includes('Not yet checked'),'Unchecked competitions stay visible on request and are not guessed');
 check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Team cups with knockout views are not labelled individual');
+// Competitions that share a name within a season show where each is held beside the name, in place
+// of the venue under it. A venue that is missing, or that another of them has too, adds nothing.
+{
+const twins=structuredClone(sample);
+twins.events.push({id:'ttscore-21',name:'Regional Round',season:'2025-26',start_date:'2025-11-01',region:'ΑΤΤΙΚΗ ΛΗΞΗ ΔΗΛΩΣΕΩΝ 4/3'},
+ {id:'ttscore-22',name:'Regional Round',season:'2025-26',start_date:'2025-11-01',region:'Β. ΕΛΛΑΔΑ'},
+ {id:'ttscore-23',name:'Regional Round',season:'2024-25',start_date:'2024-11-01',region:'ΘΡΑΚΗ'},
+ {id:'ttscore-24',name:'Play Off',season:'2025-26',start_date:'2025-11-02',region:'ΣΕΦ'},
+ {id:'ttscore-25',name:'Play Off',season:'2025-26',start_date:'2025-11-03',region:'ΣΕΦ'},
+ {id:'ttscore-26',name:'Play Off',season:'2025-26',start_date:'2025-11-04',region:''},
+ {id:'ttscore-27',name:'Play Off',season:'2025-26',start_date:'2025-11-05',region:'ΧΙΟΣ'});
+const view=render('events',twins,'en');
+view.handlers.change({target:{id:'results-only',checked:false}});view.change('season-filter','2025-26');
+const row=id=>{const at=view.html.indexOf('href="#event/'+id+'"');return at<0?'':view.html.slice(at,view.html.indexOf('</a>',at))};
+check(row('ttscore-21').includes('<h3>Regional Round <span class="event-where">· ΑΤΤΙΚΗ</span></h3>')&&!row('ttscore-21').includes('class="ellipsis"')&&row('ttscore-22').includes('<span class="event-where">· Β. ΕΛΛΑΔΑ</span>'),'Two competitions of one name and season show where each is held beside the name, not under it');
+check(row('ttscore-27').includes('<span class="event-where">· ΧΙΟΣ</span>')&&['ttscore-24','ttscore-25'].every(id=>row(id).includes('<h3>Play Off</h3>')&&row(id).includes('<span class="ellipsis">ΣΕΦ</span>'))&&row('ttscore-26').includes('<h3>Play Off</h3>')&&!row('ttscore-26').includes('class="ellipsis"'),'A venue shared with another of them, or missing, adds nothing to the name');
+const type=value=>view.handlers.input({target:{id:'search-events',value,matches(sel){return sel.includes('#search-events')}}});
+type('ΑΤΤΙΚΗ');
+check(row('ttscore-21').includes('<span class="event-where">· ΑΤΤΙΚΗ</span>')&&!row('ttscore-22'),'A search that leaves one of them listed does not change how it is named');
+type('');view.change('season-filter','2024-25');
+check(row('ttscore-23').includes('<h3>Regional Round</h3>')&&row('ttscore-23').includes('<span class="ellipsis">ΘΡΑΚΗ</span>'),'The same name in another season is not a pair');
+check(render('event/ttscore-21',twins,'en').html.includes('<h1 class="title-detail">Regional Round</h1>')&&render('event/ttscore-21',twins,'en').html.includes('<span>⌖ ΑΤΤΙΚΗ</span>'),'The competition\'s own page keeps its name and shows the venue as before');
+}
 // Nothing is counted as zero that the archive simply does not hold: a competition without doubles or
 // team fixtures has two tiles, and a type with no competition in the season is not offered.
 {
