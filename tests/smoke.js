@@ -396,6 +396,39 @@ paging.context.location.hash='#player/p1';paging.handlers.hashchange();paging.co
 check(paging.html.includes('>Player 399<')&&paging.html.includes('<option value="name" selected>')&&scrolled===5000,'Back to Athletes restores the rows listed, the sort and the scroll position');
 steps.state=null;paging.context.location.hash='#home';paging.handlers.hashchange();paging.context.location.hash='#players';paging.handlers.hashchange();
 check(paging.html.includes('1–200 / 450')&&scrolled===0,'A new visit to Athletes starts at the top with 200 rows');
+// Every other page keeps its place the same way. Competitions: the season chosen and the scroll are
+// saved in the history entry when a link is followed, and Back restores both, at once.
+{
+const trail={state:null,replaceState(s){this.state=s}};
+const list=render('events',sample,'en',undefined,{history:trail});
+let jump=null;list.context.window.scrollTo=o=>{jump=o};
+const options=[...list.html.matchAll(/<option value="([^"]+)"[^>]*>/g)].map(m=>m[1]).filter(v=>/^\d{4}-\d{2}$/.test(v));
+const first=options[0],other=options[options.length-1],shows=season=>list.html.includes(`<option value="${season}" selected>`);
+list.change('season-filter',other);list.context.window.scrollY=1800;
+list.handlers.click({target:{closest(sel){return sel==='a[href]'?{}:null}}});
+const saved=trail.state;
+check(options.length>1&&shows(other)&&saved&&saved.place&&saved.place.hash==='#events'&&saved.place.y===1800&&saved.place.s.season===other&&!saved.roster,'Following a link saves the page\'s filters and scroll in its history entry');
+trail.state=null;list.context.location.hash='#event/ttscore-1';list.handlers.hashchange();
+check(jump&&jump.top===0&&jump.behavior==='instant','A page opened from a link starts at the top at once, without sliding there');
+trail.state=saved;list.context.location.hash='#events';jump=null;list.handlers.hashchange();
+check(shows(other)&&jump&&jump.top===1800&&jump.behavior==='instant','Back to Competitions restores the season and the scroll position');
+trail.state=null;list.context.location.hash='#home';list.handlers.hashchange();list.context.location.hash='#events';list.handlers.hashchange();
+check(shows(first)&&jump.top===0,'A new visit to Competitions starts on the newest season, at the top');
+trail.state={place:{hash:'#rankings',y:900,s:{season:other}}};list.context.location.hash='#about';list.handlers.hashchange();list.context.location.hash='#events';list.handlers.hashchange();
+check(shows(first)&&jump.top===0,'A place saved for another address is not used');
+trail.state={place:{hash:'#events',y:'far',s:{season:7,page:'x',withResults:'no',query:null}}};list.context.location.hash='#about';list.handlers.hashchange();list.context.location.hash='#events';list.handlers.hashchange();
+check(shows(first)&&jump.top===0&&list.html.includes('id="results-only" checked'),'Saved values of the wrong kind are ignored');
+trail.state={place:{hash:'#events',y:40,s:{season:'1999-00',page:99}}};list.context.location.hash='#about';list.handlers.hashchange();list.context.location.hash='#events';list.handlers.hashchange();
+check(shows(first)&&jump.top===40&&list.html.includes('class="event-row"'),'A season or page number that no longer exists falls back to what the page offers');
+// Rankings keeps its category, which a page change does not reset, and its scroll.
+const board=render('rankings',history,'en',undefined,{history:trail});
+board.context.window.scrollTo=o=>{jump=o};trail.state=null;
+board.context.window.scrollY=640;board.handlers.click({target:{closest(sel){return sel==='a[href]'?{}:null}}});
+check(trail.state.place.hash==='#rankings'&&trail.state.place.y===640&&typeof trail.state.place.s.rankCategory==='string','Rankings saves its place too');
+const held=trail.state;trail.state=null;board.context.location.hash='#player/a';board.handlers.hashchange();
+trail.state=held;board.context.location.hash='#rankings';board.handlers.hashchange();
+check(jump.top===640&&board.html.includes('Rankings'),'Back to Rankings returns to the row it was on');
+}
 const pairSample=structuredClone(sample);
 pairSample.doubles=[{id:'d1',event_id:'ttscore-777',date:'2026-02-03',side1_name:'A / B',side2_name:'C / D',winner_side:'1',score1:3,score2:0,games:[[11,5],[11,5],[11,5]],status:'completed',identity_status:'source_pair_labels_only',source_url:'https://app.ttscore.io/test'}];
 const doublesView=render('event/ttscore-777',pairSample,'en');
