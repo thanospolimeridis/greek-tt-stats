@@ -521,6 +521,10 @@ check(render('event/ttscore-7',venues,'en').html.includes('<span>⌖ Κλεισ�
 check(!render('event/ttscore-7',venues,'en').html.includes('class="results-grid')&&render('event/ttscore-10',venues,'en').html.includes('class="results-grid'),'A competition that has not started shows no tiles of zeros');
 check(render('event/ttscore-8',venues,'en').html.includes('<span>⌖ —</span><span>ΣΥΜΠΛΗΡΩΜΑΤΙΚΕΣ ΔΗΛΩΣΕΙΣ ΕΩΣ 4/12 ώρα 16.00</span>'),'A field that is only a registration note leaves no venue');
 check(render('event/ttscore-10',venues,'en').html.includes('<span>⌖ Σ.Ε.Φ.</span></div>')&&!/ΔΗΛΩΣ/.test(render('event/ttscore-10',venues,'en').html),'Once under way the note is not shown');
+venues.events.find(e=>e.id==='ttscore-10').region='ΚΛΕΙΣΤΟ ΓΥΜΝ Ν ΙΩΝΙΑΣ ΒΟΛΟΥ ΛΗΞΗ ΔΗΛ. 20.11.2025 ΩΡΑ 16.00';
+check(render('event/ttscore-10',venues,'en').html.includes('<span>⌖ ΚΛΕΙΣΤΟ ΓΥΜΝ Ν ΙΩΝΙΑΣ ΒΟΛΟΥ</span></div>'),'The abbreviated form of the note is cut too');
+venues.events.find(e=>e.id==='ttscore-10').region='ΛΟΙΠΗ ΧΩΡΑ 1ος ΟΜΙΛΟΣ';
+check(render('event/ttscore-10',venues,'en').html.includes('<span>⌖ ΛΟΙΠΗ ΧΩΡΑ 1ος ΟΜΙΛΟΣ</span></div>'),'A venue without a registration note is shown whole');
 const venueSearch=render('events',venues,'en');venueSearch.handlers.input({target:{id:'search-events',value:'δηλωσεις συμμετοχης',matches(){return true}}});
 check(planned(venueSearch.html).includes('Future Open')&&!planned(venueSearch.html).includes('Soon Champs'),'Search still reads the whole field');
 }

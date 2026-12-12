@@ -1196,10 +1196,10 @@ function listedClub(p){
 }
 function sectionSwitch(active){return `<div class="seg" role="navigation">${['players','clubs'].map(k=>`<a class="seg-btn ${active===k?'active':''}" href="#${k}" ${active===k?'aria-current="page"':''}>${esc(t(k))}</a>`).join('')}</div>`;}
 // The source's venue field often carries the registration deadline as well ("… ΛΗΞΗ ΔΗΛΩΣΕΩΝ 4/3",
-// "… ΔΗΛΩΣΕΙΣ ΣΥΜΜΕΤΟΧΗΣ Από … ώρα 23.59"). The page splits it there for display only: the venue is
+// "… ΔΗΛΩΣΕΙΣ ΣΥΜΜΕΤΟΧΗΣ Από … ώρα 23.59", "… ΛΗΞΗ ΔΗΛ. 20.11"). The page splits it there for display only: the venue is
 // shown wherever the competition is, the note only while it has not started. The stored field is
 // left exactly as the source wrote it, and search still reads all of it.
-const REGISTRATION=/(?:(?:Λ[ΗΉ]Ξ[ΗΉ]|ΣΥΜΠΛΗΡ[ΩΏ]ΜΑΤΙΚ[ΕΈ]Σ)\s+)?Δ[ΗΉ]Λ[ΩΏ]Σ?[ΕΈ](?:[ΙΊ]Σ|[ΩΏ]Ν)/iu;
+const REGISTRATION=/(?:(?:Λ[ΗΉ]Ξ[ΗΉ]|ΣΥΜΠΛΗΡ[ΩΏ]ΜΑΤΙΚ[ΕΈ]Σ)\s+)?Δ[ΗΉ]Λ[ΩΏ]Σ?[ΕΈ](?:[ΙΊ]Σ|[ΩΏ]Ν)|Λ[ΗΉ]Ξ[ΗΉ]\s+Δ[ΗΉ]Λ\./iu;
 function venueParts(region){
  const text=String(region||'').trim(),at=text.search(REGISTRATION);
  if(at<0)return {venue:text,note:''};
