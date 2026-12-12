@@ -218,14 +218,57 @@ check(classes.has('more-left')&&!classes.has('more-right'),'Scrolled to its end,
 bar.scrollWidth=300;handlers['window:resize']();
 check(!classes.has('more-left')&&!classes.has('more-right'),'A menu that fits has no fade');
 }
-// The dark theme gives every colour of the light one a value of its own.
+// The dark theme gives every colour of the light one a value of its own. It is written twice, for
+// the system's choice and for the visitor's own, and the two say the same, value for value.
 {
 const css=fs.readFileSync(path.join(root,'src','style.css'),'utf8');
-const tokens=block=>new Set([...block.matchAll(/(--[a-z0-9-]+):#/g)].map(m=>m[1]));
-const light=tokens(css.slice(css.indexOf(':root{'),css.indexOf('}',css.indexOf(':root{'))));
-const darkAt=css.indexOf('@media (prefers-color-scheme:dark){'),dark=tokens(css.slice(darkAt,css.indexOf('}',darkAt)));
-const missing=[...light].filter(name=>!dark.has(name)&&name!=='--gold');
-check(darkAt>0&&light.size>30&&!missing.length,'Every colour token has a dark value: '+missing.join(', '));
+const body=from=>css.slice(css.indexOf('{',from)+1,css.indexOf('}',from));
+const tokens=text=>new Map([...text.matchAll(/(--[a-z0-9-]+):([^;]+?)\s*(?:;|$)/g)].map(m=>[m[1],m[2].trim()]));
+const lightAt=css.indexOf(':root{'),mediaAt=css.indexOf('@media (prefers-color-scheme:dark){'),systemAt=css.indexOf(':root:not([data-theme="light"]){',mediaAt),chosenAt=css.indexOf('\n:root[data-theme="dark"]{');
+const light=tokens(body(lightAt)),system=tokens(body(systemAt)),chosen=tokens(body(chosenAt));
+const colours=[...light].filter(([,value])=>value.startsWith('#')).map(([name])=>name);
+const missing=colours.filter(name=>!system.has(name)&&name!=='--gold');
+check(mediaAt>0&&systemAt>mediaAt&&colours.length>30&&!missing.length,'Every colour token has a dark value: '+missing.join(', '));
+const differing=[...new Set([...system.keys(),...chosen.keys()])].filter(name=>system.get(name)!==chosen.get(name));
+check(chosenAt>systemAt&&system.size>40&&!differing.length&&body(systemAt).includes('color-scheme:dark')&&body(chosenAt).includes('color-scheme:dark'),'The dark theme a visitor chooses is the one the system setting gives: '+differing.join(', '));
+// The components restyled in the dark are restyled the same way under both.
+const rules=prefix=>css.split('\n').map(line=>line.trim()).filter(line=>line.startsWith(prefix+' ')).map(line=>line.slice(prefix.length+1)).sort().join('\n');
+check(rules(':root:not([data-theme="light"])').split('\n').length===4&&rules(':root:not([data-theme="light"])')===rules(':root[data-theme="dark"]'),'Both dark themes restyle the same components');
+check(!/@media \(prefers-color-scheme:dark\)\{\s*:root\{/.test(css),'A visitor who chose light is not given the system\'s dark theme');
+}
+// The light/dark button: automatic (the system's setting) unless the visitor chooses, the choice kept
+// in the browser under its own key and written on the root element; automatic removes both.
+{
+const page=(held,dark,lang='en')=>{
+ const attrs={},store={held,getItem:key=>key==='tt_lang'?lang:Object.prototype.hasOwnProperty.call(held,key)?held[key]:null,setItem(key,value){held[key]=String(value)},removeItem(key){delete held[key]}};
+ const view=render('home',sample,lang,undefined,{localStorage:store,matchMedia:query=>({matches:dark&&query==='(prefers-color-scheme: dark)'})});
+ view.context.document.documentElement.setAttribute=(name,value)=>{attrs[name]=value};view.context.document.documentElement.removeAttribute=name=>{delete attrs[name]};
+ return {view,attrs,held,mode:()=>(view.html.match(/id="theme-switch" class="lang theme" data-theme-mode="([a-z]+)"/)||[])[1],label:()=>(view.html.match(/id="theme-switch"[^>]*aria-label="([^"]*)"/)||[])[1]};
+};
+const a=page({},false);
+check(a.mode()==='auto'&&a.label()==='Change appearance (now: automatic, same as your device)'&&a.view.html.includes('</nav><button id="lang-switch" class="lang"')&&/id="lang-switch"[^>]*>[^<]*<\/button><button id="theme-switch"/.test(a.view.html),'The appearance button follows the language switch and starts on automatic');
+a.view.click('theme-switch');
+check(a.mode()==='dark'&&a.held.tt_theme==='dark'&&a.attrs['data-theme']==='dark'&&a.label()==='Change appearance (now: dark)','On a light system the first press chooses dark and keeps the choice');
+a.view.click('theme-switch');
+check(a.mode()==='light'&&a.held.tt_theme==='light'&&a.attrs['data-theme']==='light','The second press chooses light');
+a.view.click('theme-switch');
+check(a.mode()==='auto'&&!('tt_theme' in a.held)&&!('data-theme' in a.attrs),'The third press returns to automatic and removes the choice');
+const b=page({},true,'el');b.view.click('theme-switch');
+check(b.mode()==='light'&&b.held.tt_theme==='light'&&b.label()==='Αλλαγή εμφάνισης (τώρα: φωτεινή)','On a dark system the first press chooses light');
+b.view.click('theme-switch');b.view.click('theme-switch');
+check(b.mode()==='auto'&&!('tt_theme' in b.held),'And the third returns to automatic there too');
+check(page({tt_theme:'dark'},false).mode()==='dark'&&page({tt_theme:'light'},true).mode()==='light','A kept choice is used on the next visit, whatever the system says');
+check(['en','yes','auto','DARK','',' dark','{}'].every(junk=>page({tt_theme:junk},false).mode()==='auto')&&render('home',sample,'en').html.includes('data-theme-mode="auto"'),'Any other kept value means automatic');
+const kept=page({tt_follow:'{"players":["p1"],"clubs":[]}'},false);kept.view.click('theme-switch');kept.view.click('lang-switch');
+check(kept.held.tt_follow==='{"players":["p1"],"clubs":[]}'&&kept.held.tt_theme==='dark'&&kept.held.tt_lang==='el'&&kept.mode()==='dark','The choice is kept apart from the language and the followed list, and outlasts a change of language');
+const blocked=render('home',sample,'en',undefined,{localStorage:{getItem(){throw new Error('blocked')},setItem(){throw new Error('blocked')},removeItem(){throw new Error('blocked')}}});
+blocked.click('theme-switch');
+check(blocked.html.includes('data-theme-mode="dark"'),'With storage blocked the button still changes the page for this visit');
+// The page's head applies a kept choice before the stylesheet paints, and accepts only the two values.
+const template=fs.readFileSync(path.join(root,'src','template.html'),'utf8'),head=template.slice(0,template.indexOf('</head>'));
+const early=(head.match(/<script>([^<]*)<\/script>/)||[])[1]||'';
+const paint=(value,broken)=>{const set={};vm.runInNewContext(early,{localStorage:{getItem(key){if(broken)throw new Error('blocked');return key==='tt_theme'?value:null}},document:{documentElement:{setAttribute(name,v){set[name]=v}}}});return set['data-theme']};
+check(early&&head.indexOf('<script>')<head.indexOf('<style>')&&paint('dark')==='dark'&&paint('light')==='light'&&paint('en')===undefined&&paint(null)===undefined&&paint('dark',true)===undefined,'The head sets a kept light or dark choice before the styles, and nothing for any other value');
 }
 const switcher=render('home');switcher.click('lang-switch');
 check(switcher.context.document.documentElement.lang==='en','HTML language switched');
@@ -845,7 +888,7 @@ crowdHome.click('follow-all-players');
 check(followLinks(followPart(crowdHome.html))==='q8,q7,q6,q5,q4,q3','And closes again');
 const greekStore=browserStore('el',{tt_follow:'{"players":["p1","p3"],"clubs":["c2"]}'}),stripEl=followPart(openIn(greekStore,'home',followed).html);
 check(stripEl.includes('<h3 id="following-title">Ακολουθείτε</h3>')&&stripEl.includes('<h3>Αθλητές · 2</h3>')&&stripEl.includes('<h3>Σωματεία · 1</h3>')&&stripEl.includes('aria-label="Διακοπή παρακολούθησης: Γιώργος Παίκτης"')&&stripEl.includes('Χωρίς αποτελέσματα στο αρχείο')&&stripEl.includes('2 ισοπαλίες')&&stripEl.includes('δεν αποστέλλεται πουθενά')&&openIn(greekStore,'player/p2',followed).html.includes('<span aria-hidden="true">☆</span> Ακολούθηση</button>')&&openIn(greekStore,'player/p1',followed).html.includes('<span aria-hidden="true">★</span> Ακολουθείτε</button>'),'Greek follow labels');
-check(render('about',followed,'en').html.includes('it stores only your language choice and the athletes and clubs you choose to follow in your browser. That list stays there: it is sent nowhere, and the site requests nothing because of it.')&&render('about',followed,'el').html.includes('αποθηκεύει στον browser σας μόνο την επιλογή γλώσσας και τους αθλητές και τα σωματεία που επιλέγετε να ακολουθείτε. Η λίστα αυτή μένει εκεί: δεν αποστέλλεται πουθενά'),'The privacy notice says what the browser keeps and that the list is sent nowhere');
+check(render('about',followed,'en').html.includes('it stores only your language choice, your choice of light or dark appearance if you make one, and the athletes and clubs you choose to follow in your browser. That list stays there: it is sent nowhere, and the site requests nothing because of it.')&&render('about',followed,'el').html.includes('αποθηκεύει στον browser σας μόνο την επιλογή γλώσσας, την επιλογή φωτεινής ή σκοτεινής εμφάνισης, αν κάνετε μία, και τους αθλητές και τα σωματεία που επιλέγετε να ακολουθείτε. Η λίστα αυτή μένει εκεί: δεν αποστέλλεται πουθενά'),'The privacy notice says what the browser keeps and that the list is sent nowhere');
 // The built page's own summary, whatever this week's data are: every row it holds has the shape the
 // strip reads, and the strip renders it as the summary says. These checks run in the unattended
 // weekly refresh, so they ask no more of the data than the page does: an id the page does not know
