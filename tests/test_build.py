@@ -35,6 +35,20 @@ class BuildTests(unittest.TestCase):
             self.assertEqual((root/'dist'/'offline.html').read_text(),portable)
             self.assertEqual(portable,build_site(root))
             self.assertEqual(hosted,(root/'dist'/'index.html').read_text())
+    def test_the_share_image_is_published_beside_the_page_that_names_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src',root/'src')
+            (root/'data'/'catalog.json').write_text(json.dumps({'meta':{}}))
+            portable=build_site(root)
+            self.assertEqual((root/'dist'/'share-image.png').read_bytes(),(root/'src'/'share-image.png').read_bytes())
+            for page in (portable,(root/'dist'/'index.html').read_text()):
+                self.assertIn('<meta property="og:image" content="https://thanospolimeridis.github.io/greek-tt-stats/share-image.png">',page)
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">',page)
+            # A checkout without the picture still builds: the weekly update must not stop for it.
+            (root/'src'/'share-image.png').unlink();(root/'dist'/'share-image.png').unlink()
+            build_site(root)
+            self.assertFalse((root/'dist'/'share-image.png').exists())
     def test_release_version_is_stamped_into_both_pages_and_the_marker(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'data').mkdir()

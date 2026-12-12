@@ -975,6 +975,12 @@ def build_site(root=ROOT):
             temporary=report.with_suffix('.json.tmp')
             temporary.write_text(json.dumps(extra,ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8')
             temporary.replace(report)
+    # The picture a shared link shows (og:image in src/template.html), drawn from src/share-image.html.
+    share=root/'src'/'share-image.png'
+    if share.is_file():
+        temporary=dist/'share-image.png.tmp'
+        temporary.write_bytes(share.read_bytes())
+        temporary.replace(dist/'share-image.png')
     for path,content in ((root/'index.html',html),(dist/'offline.html',html),(dist/'index.html',hosted_html)):
         temporary = path.with_suffix('.html.tmp')
         temporary.write_text(content,encoding='utf-8')
