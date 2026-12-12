@@ -238,6 +238,16 @@ check(chosenAt>systemAt&&system.size>40&&!differing.length&&body(systemAt).inclu
 const rules=prefix=>css.split('\n').map(line=>line.trim()).filter(line=>line.startsWith(prefix+' ')).map(line=>line.slice(prefix.length+1)).sort().join('\n');
 check(rules(':root:not([data-theme="light"])').split('\n').length===4&&rules(':root:not([data-theme="light"])')===rules(':root[data-theme="dark"]'),'Both dark themes restyle the same components');
 check(!/@media \(prefers-color-scheme:dark\)\{\s*:root\{/.test(css),'A visitor who chose light is not given the system\'s dark theme');
+// The grey tag ("Scheduled", a competition of unchecked type) is small text on its own soft fill:
+// it keeps the 4.5:1 contrast of WCAG 1.4.3 in both themes. In light it was 4.29:1 until 1.20.1.
+const luminance=hex=>{const [r,g,b]=[1,3,5].map(at=>parseInt(hex.slice(at,at+2),16)/255).map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));return 0.2126*r+0.7152*g+0.0722*b;};
+const contrast=(a,b)=>{const [hi,lo]=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05);};
+check(Math.abs(contrast('#000000','#ffffff')-21)<1e-9&&Math.abs(contrast('#63747a','#eef1f2')-4.29)<0.005,'The contrast of two colours is worked out as WCAG defines it');
+for(const [theme,set] of [['light',light],['dark',system]]){
+ const ratio=contrast(set.get('--kind-unchecked-text'),set.get('--kind-unchecked-soft'));
+ check(ratio>=4.5,`The grey tag's text has enough contrast on its fill in the ${theme} theme: ${ratio.toFixed(2)}:1`);
+}
+check(/\.tag\.is-planned\{background:var\(--kind-unchecked-soft\);color:var\(--kind-unchecked-text\)\}/.test(css)&&/\.tag\.kind-unchecked\{background:var\(--kind-unchecked-soft\);color:var\(--kind-unchecked-text\)\}/.test(css),'The grey tags take their text and fill from the two tokens that were checked');
 }
 // The light/dark button: automatic (the system's setting) unless the visitor chooses, the choice kept
 // in the browser under its own key and written on the root element; automatic removes both.
