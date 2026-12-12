@@ -198,6 +198,21 @@ check(render('rankings',sample).html.includes('<label for="ranking-date">Ημε�
 }
 const search=render('players',sample);
 for(const query of ['γιωργος','giorgos','George']){search.search(query);check(search.html.includes('Γιώργος Παίκτης')&&!search.html.includes('Player Two'),'Greek/Latin/alias search: '+query)}
+// On a phone the menu is wider than the screen: the current page's item is brought into view, and a fade
+// marks each side that holds more items, moving as the menu is scrolled and the window resized.
+{
+const classes=new Set(),active={offsetLeft:400,offsetWidth:80};
+const bar={id:'main-nav',scrollWidth:600,clientWidth:300,scrollLeft:0,offsetLeft:0,classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)}},querySelector(sel){return sel==='.navlink.active'?active:null}};
+const view=render('events',sample,'en',undefined,{source:script});
+const handlers={},container={innerHTML:''};
+vm.runInNewContext(script,{document:{referrer:'',documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(sample)}:id==='app'?container:id==='main-nav'?bar:null},addEventListener(name,fn){handlers[name]=fn}},
+ window:{addEventListener(name,fn){handlers['window:'+name]=fn},scrollTo(){}},localStorage:{getItem(){return 'en'},setItem(){}},location:{hash:'#events'},Intl,URL,encodeURIComponent,decodeURIComponent,console},{timeout:5000});
+check(view.html.includes('id="main-nav"')&&bar.scrollLeft===290&&classes.has('more-left')&&classes.has('more-right'),'The current item is scrolled to the middle of a narrow menu, with a fade on each side');
+bar.scrollLeft=300;handlers.scroll({target:bar});
+check(classes.has('more-left')&&!classes.has('more-right'),'Scrolled to its end, the menu fades on the left only');
+bar.scrollWidth=300;handlers['window:resize']();
+check(!classes.has('more-left')&&!classes.has('more-right'),'A menu that fits has no fade');
+}
 const switcher=render('home');switcher.click('lang-switch');
 check(switcher.context.document.documentElement.lang==='en','HTML language switched');
 check(switcher.html.includes('Competitions'),'Actual rerender in English');
@@ -212,6 +227,7 @@ check(nav(clubsPage).includes('<a href="#players" class="navlink active ">Player
 check(clubsPage.includes('<a class="seg-btn " href="#players" >Players</a><a class="seg-btn active" href="#clubs" aria-current="page">Clubs</a>')&&playersPage.includes('<a class="seg-btn active" href="#players" aria-current="page">Players</a><a class="seg-btn " href="#clubs" >Clubs</a>'),'The Athletes and Clubs pages switch between each other');
 check(!render('events',sample,'en').html.includes('class="seg-btn'),'The Competitions page has no switch');
 check(render('clubs',sample).html.includes('>Σωματεία</a></div>')&&!nav(render('clubs',sample).html).includes('>Σωματεία<'),'In Greek too');
+check(!nav(clubsPage).includes('lang-switch')&&clubsPage.includes('</nav><button id="lang-switch" class="lang"'),'The language switch sits beside the menu, not in it, so it stays in view when the menu scrolls');
 }
 // What a club label rests on. The label is read from a ranking list, and the source shows a list with
 // the club it holds when the list is asked for, so the list's date does not date the club: the profile

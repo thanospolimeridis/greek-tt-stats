@@ -61,6 +61,7 @@ summary{cursor:pointer;color:var(--accent)}
 .brandtitle{font-size:15px;font-weight:800;letter-spacing:.02em;line-height:1.1;white-space:nowrap}
 .brandtitle span{color:var(--on-brand-accent)}
 .brandunder{font-size:9.5px;color:var(--on-brand-2);letter-spacing:.14em;margin-top:4px;font-weight:700}
+.top-right{display:flex;align-items:stretch;min-width:0}
 .nav{display:flex;align-items:stretch;gap:2px;min-width:0;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
 .navlink{display:flex;align-items:center;color:var(--on-brand-2);padding:0 12px;font-size:13.5px;font-weight:650;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
@@ -609,13 +610,19 @@ details.rtable{max-width:none}
  .player-list.is-roster .player-row,.player-list.is-roster .list-cols{grid-template-columns:36px 34px minmax(0,1fr) 150px 96px}
  .match-row{grid-template-columns:118px minmax(0,1fr) auto;column-gap:12px}
 }
-/* Narrow screens: the brand takes its own row and the navigation row scrolls sideways if it must. */
+/* Narrow screens: the brand and the language switch share the first row, and the menu takes
+   its own row, scrolling sideways if it must. */
 @media (max-width:820px){
  .top-inner{flex-wrap:wrap;min-height:0;padding:8px 0 0;gap:2px 12px}
  .brandunder{display:block}
- .nav{width:100%;overflow-x:auto}
+ .top-right{display:contents}
+ .lang{order:1;margin-left:auto}
+ .nav{order:2;width:100%;overflow-x:auto}
  .navlink{font-size:13.5px;flex-shrink:0;padding:9px 10px}
- .lang{margin-left:auto}
+ /* A menu wider than the screen fades out on each side that holds more items (navEdges in app.js). */
+ .nav.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+ .nav.more-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px);mask-image:linear-gradient(to right,transparent,#000 44px)}
+ .nav.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 }
 /* Phones */
 @media (max-width:700px){
