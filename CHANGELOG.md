@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.19.1 — 2026-12-12
+
+- Show no tabs, filter or count of zero on a competition that has not started
+
 ## 1.19.0 — 2026-12-12
 
 - Keep the language switch in view on phones and show that the menu scrolls sideways
