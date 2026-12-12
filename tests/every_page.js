@@ -50,7 +50,7 @@ const SAMPLE=7;        // English: the fixed pages and every seventh of the othe
 const COMPARISONS=['h2h','curves'];
 const COMPARED=10;     // comparisons: every tenth is drawn, the others are checked by address
 const HEAP_MB=3072;    // limit of each walk's own objects (at 1.20.0 they take under 800 MB)
-const MINUTES=15;      // time limit of each walk (at 1.20.0 it takes about a minute)
+const MINUTES=15;      // time limit of each walk (at 1.20.0: one minute on a laptop, two on GitHub's runner)
 // Drawing a page leaves memory behind that is given back only when the engine collects what it
 // no longer needs, and a walk whose own objects stay small is seldom made to: at 1.20.0 the
 // portable form grew to 26 GB that way, more than a GitHub runner has. So each walk collects
