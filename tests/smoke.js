@@ -446,6 +446,19 @@ check(!kindList.html.includes('Queued D'),'Competitions without results are hidd
 kindList.handlers.change({target:{id:'results-only',checked:false}});
 check(kindList.html.includes('Queued D')&&kindList.html.includes('Not yet checked'),'Unchecked competitions stay visible on request and are not guessed');
 check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Team cups with knockout views are not labelled individual');
+// Nothing is counted as zero that the archive simply does not hold: a competition without doubles or
+// team fixtures has two tiles, and a type with no competition in the season is not offered.
+{
+check(render('event/ttscore-1',kinds,'en').html.includes('<div class="results-grid cols-2">')&&!render('event/ttscore-1',kinds,'en').html.includes('<span>Doubles</span><strong>0</strong>'),'No zero doubles tile');
+check(render('event/ttscore-777',sample,'en').html.includes('<div class="results-grid">'),'A competition with team fixtures keeps its third tile');
+const fresh=render('events',kinds,'en');
+check(!fresh.html.includes('data-kind="unchecked"')&&fresh.html.includes('data-kind="individual"'),'A type with nothing to show is not offered');
+fresh.handlers.change({target:{id:'results-only',checked:false}});
+check(fresh.html.includes('data-kind="unchecked" aria-pressed="false">'),'It returns once it has competitions to show');
+fresh.handlers.click({target:{closest(sel){return sel==='[data-kind]'?{getAttribute(){return 'unchecked'}}:null}}});
+fresh.handlers.change({target:{id:'results-only',checked:true}});
+check(fresh.html.includes('data-kind="unchecked" aria-pressed="true">'),'The chosen type stays offered, so it can be seen and changed');
+}
 // Scheduled competitions: the source check found them not yet started and they have no results. They are
 // listed apart, above the season's list, soonest first, as of that check; the results-only box and the
 // type counts do not count them.
@@ -486,6 +499,20 @@ for(const [n,day] of [[12,'2025-12-27'],[13,'2026-01-10'],[14,'2026-01-17']]){ma
 const manyPanel=(render('home',many,'en').html.split('Latest competitions')[0].split('Scheduled competitions</h3>')[1]||'');
 check(manyPanel.includes('All scheduled · 6 →')&&(manyPanel.match(/class="event-row"/g)||[]).length===4&&manyPanel.includes('Later 12')&&!manyPanel.includes('Later 13'),'The home panel shows four and counts the rest');
 check(render('home',sched).html.includes('Προγραμματισμένες διοργανώσεις')&&!render('home',kinds,'en').html.includes('Scheduled competitions'),'The home panel is in Greek too, and absent when nothing is scheduled');
+// The source's venue field often carries the registration deadline too: lists show the venue alone, a
+// scheduled competition's page shows the note apart, and search still reads the whole field.
+const venues=structuredClone(sched);
+venues.events.find(e=>e.id==='ttscore-7').region='Κλειστό «Κ. Πετρόπουλος» (Πατρών 85)- ΔΗΛΩΣΕΙΣ ΣΥΜΜΕΤΟΧΗΣ Από Δευτέρα 9/11 έως Πέμπτη 19/11 ώρα 23.59';
+venues.events.find(e=>e.id==='ttscore-10').region='Σ.Ε.Φ. ΛΗΞΗ ΔΗΛΩΣΕΩΝ 9/11/2022';
+venues.events.find(e=>e.id==='ttscore-8').region='ΣΥΜΠΛΗΡΩΜΑΤΙΚΕΣ ΔΗΛΩΣΕΙΣ ΕΩΣ 4/12 ώρα 16.00';
+const listed=render('events',venues,'en').html;
+check(listed.includes('<span class="ellipsis">Κλειστό «Κ. Πετρόπουλος» (Πατρών 85)</span>')&&listed.includes('<span class="ellipsis">Σ.Ε.Φ.</span>')&&!/ΔΗΛΩΣ/.test(listed),'Lists show the venue without the registration note');
+check(render('event/ttscore-7',venues,'en').html.includes('<span>⌖ Κλειστό «Κ. Πετρόπουλος» (Πατρών 85)</span><span>ΔΗΛΩΣΕΙΣ ΣΥΜΜΕΤΟΧΗΣ Από Δευτέρα 9/11 έως Πέμπτη 19/11 ώρα 23.59</span>'),'A scheduled competition shows its registration note apart');
+check(!render('event/ttscore-7',venues,'en').html.includes('class="results-grid')&&render('event/ttscore-10',venues,'en').html.includes('class="results-grid'),'A competition that has not started shows no tiles of zeros');
+check(render('event/ttscore-8',venues,'en').html.includes('<span>⌖ —</span><span>ΣΥΜΠΛΗΡΩΜΑΤΙΚΕΣ ΔΗΛΩΣΕΙΣ ΕΩΣ 4/12 ώρα 16.00</span>'),'A field that is only a registration note leaves no venue');
+check(render('event/ttscore-10',venues,'en').html.includes('<span>⌖ Σ.Ε.Φ.</span></div>')&&!/ΔΗΛΩΣ/.test(render('event/ttscore-10',venues,'en').html),'Once under way the note is not shown');
+const venueSearch=render('events',venues,'en');venueSearch.handlers.input({target:{id:'search-events',value:'δηλωσεις συμμετοχης',matches(){return true}}});
+check(planned(venueSearch.html).includes('Future Open')&&!planned(venueSearch.html).includes('Soon Champs'),'Search still reads the whole field');
 }
 // The Competitions list shows one season at a time, opening on the newest; the About coverage table keeps all seasons.
 {
