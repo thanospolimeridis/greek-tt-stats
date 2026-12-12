@@ -4,6 +4,15 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.20.0 — 2026-12-12
+
+- Return to the same place and filters with Back, and open a new page at the top at once
+- Say that a scheduled competition is on today, or awaits results, once its dates arrive
+- Show where a competition is held beside its name when others of its season share that name
+- Let the visitor choose light or dark with a button beside the language switch
+- In the dark theme, give the selected side of a two-way switch a lighter fill and the home search box an outline
+- Go to the top at once when an athlete is picked on a competition page
+
 ## 1.19.1 — 2026-12-12
 
 - Show no tabs, filter or count of zero on a competition that has not started
