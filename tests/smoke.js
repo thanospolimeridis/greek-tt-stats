@@ -198,6 +198,7 @@ check(render('rankings',sample).html.includes('<label for="ranking-date">Ημε�
 }
 const search=render('players',sample);
 for(const query of ['γιωργος','giorgos','George']){search.search(query);check(search.html.includes('Γιώργος Παίκτης')&&!search.html.includes('Player Two'),'Greek/Latin/alias search: '+query)}
+check(!render('home',sample,'en').html.includes('Competitions in this sample')&&!render('home',sample,'en').html.includes('class="info-grid"')&&render('about',sample,'en').html.includes('<h3>Every result retains a source link and is checked before publication.</h3>'),'The notes on sources and how the site is built are on About, not on the home page');
 // On a phone the menu is wider than the screen: the current page's item is brought into view, and a fade
 // marks each side that holds more items, moving as the menu is scrolled and the window resized.
 {
