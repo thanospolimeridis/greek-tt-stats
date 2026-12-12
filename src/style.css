@@ -93,7 +93,9 @@ svg{display:block}
 h1,h2,h3,p{margin-top:0}
 h1,h2,h3{line-height:1.2;letter-spacing:-.035em}
 h1{font-size:clamp(35px,5vw,64px);font-weight:760}
-h2{font-size:28px}
+h2,.pagetitle{font-size:28px}
+/* A page's title is its one top-level heading (h1) and keeps the size and weight it had as an h2. */
+.pagetitle{font-weight:700}
 h3{font-size:18px}
 p{color:var(--muted)}
 details{font-size:13px;max-width:220px}
@@ -199,7 +201,7 @@ summary{cursor:pointer;color:var(--accent)}
 /* Page furniture */
 .main{padding:43px 0 80px}
 .paneltop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
-.paneltop h2{margin-bottom:4px}
+.paneltop h2,.paneltop .pagetitle{margin-bottom:4px}
 .paneltop p{margin:5px 0 0;font-size:13px}
 .kicker{display:block;color:var(--accent);font-weight:800;letter-spacing:.12em;font-size:11px;text-transform:uppercase;margin-bottom:8px}
 .breadcrumbs{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:23px;flex-wrap:wrap}

@@ -999,7 +999,7 @@ async function hostedChecks(){
    '2025-26':{wins:[[1,'p1','2025-26',1234],[2,'p4','2025-26',7]],comebacks:[[1,'p3',2]]},
    'S <1>/2':{wins:[[1,'p2','S <1>/2',7],[1,'p4','S <1>/2',7]],runs:'none',deciders:[]}}};
   const all=render('records',recorded,'en'),allMain=main(all.html);
-  check(all.context.document.title==='Records · Greek TT Archive'&&all.html.includes('<a href="#records" class="navlink active ">Records</a>')&&allMain.includes('<h2>Records</h2>')&&allMain.includes('says what is in the archive and no more'),'The records page is named in the title and the navigation, and says that it covers the archive only');
+  check(all.context.document.title==='Records · Greek TT Archive'&&all.html.includes('<a href="#records" class="navlink active ">Records</a>')&&allMain.includes('<h1 class="pagetitle">Records</h1>')&&allMain.includes('says what is in the archive and no more'),'The records page is named in the title and the navigation, and says that it covers the archive only');
   check(render('home',recorded,'en').html.includes('<a class="light-btn" href="#records">Records</a>')&&render('home',sample,'en').html.includes('<a class="light-btn" href="#records">Records</a>'),'The home page links to the records');
   check(allMain.includes('<nav class="record-seasons" aria-label="Season"><a class="chip active" href="#records" aria-current="page">All seasons</a><a class="chip " href="#records/2025-26">2025-26</a><a class="chip " href="#records/S%20%3C1%3E%2F2">S &lt;1&gt;/2</a></nav>'),'Seasons are links, so each has an address; the one shown is marked, and a season\'s text is escaped');
   const winsPart=panel(allMain,'Most singles wins in a season');
@@ -1014,11 +1014,11 @@ async function hostedChecks(){
   check(allMain.split('class="record-row"').length-1===10&&allMain.split('href="#player/').length-1===10&&allMain.split('<ol class="record-list" role="list">').length-1===4,'Every row of every list is on the page, and a row names one athlete and no opponent');
   check(allMain.includes('Best-of-five matches won 3–2 after losing the first two games.')&&allMain.includes('Each athlete&#39;s longest run, as on their profile.')&&allMain.includes('Only the matches in the archive count.')&&allMain.includes('Those level on a record share its place (=).')&&!allMain.includes('A run of match days without a defeat can span seasons'),'Each list says what it counts');
   const season=render('records/2025-26',recorded,'en'),seasonMain=main(season.html);
-  check(season.context.document.title==='2025-26 · Records · Greek TT Archive'&&seasonMain.includes('<a href="#records">Records</a><span>›</span><span>2025-26</span>')&&seasonMain.includes('<h2>Records · 2025-26</h2>')&&seasonMain.includes('<a class="chip active" href="#records/2025-26" aria-current="page">2025-26</a>')&&seasonMain.includes('<a class="chip " href="#records">All seasons</a>'),'A season has a page of its own, named in the title and the trail');
+  check(season.context.document.title==='2025-26 · Records · Greek TT Archive'&&seasonMain.includes('<a href="#records">Records</a><span>›</span><span>2025-26</span>')&&seasonMain.includes('<h1 class="pagetitle">Records · 2025-26</h1>')&&seasonMain.includes('<a class="chip active" href="#records/2025-26" aria-current="page">2025-26</a>')&&seasonMain.includes('<a class="chip " href="#records">All seasons</a>'),'A season has a page of its own, named in the title and the trail');
   check(JSON.stringify(rows(panel(seasonMain,'Most singles wins in the season')))===JSON.stringify([['1','p1','Γιώργος Παίκτης',undefined,'<b>1,234</b> wins'],['2','p4','Fourth Player',undefined,'<b>7</b> wins']])&&rows(panel(seasonMain,'Most wins from 0–2 down')).length===1&&seasonMain.split('class="record-row"').length-1===3,'A season lists its own wins without repeating the season on each row');
   check(!seasonMain.includes('Most match days in a row')&&seasonMain.includes('so runs and reigns are listed only for the whole archive: <a class="text-link" href="#records">All seasons</a>'),'A season lists no runs and says where they are');
   const oddSeason=main(render('records/S%20%3C1%3E%2F2',recorded,'en').html);
-  check(oddSeason.includes('<h2>Records · S &lt;1&gt;/2</h2>')&&rows(oddSeason).length===2&&oddSeason.split('<section class="white-panel">').length-1===1&&!oddSeason.includes('undefined'),'A list that is empty or not a list gets no panel');
+  check(oddSeason.includes('<h1 class="pagetitle">Records · S &lt;1&gt;/2</h1>')&&rows(oddSeason).length===2&&oddSeason.split('<section class="white-panel">').length-1===1&&!oddSeason.includes('undefined'),'A list that is empty or not a list gets no panel');
   const missing=render('records/1999-00',recorded,'en');
   check(missing.html.includes('404')&&missing.context.document.title==='404 · Greek TT Archive'&&render('records/constructor',recorded,'en').html.includes('404'),'A season the archive does not know is not found');
   const greek=render('records',recorded,'el'),greekMain=main(greek.html);
@@ -1105,7 +1105,7 @@ async function hostedChecks(){
     ['2=','c7','New Team',meta('L2','Α1 ΑΝΔΡΩΝ','ΑΝΔΡΕΣ','2025-26'),'<b>18</b>–0'],['2=','c8','Old Team',meta('L3','Α2 ΓΥΝΑΙΚΩΝ','ΓΥΝΑΙΚΕΣ','2019-20'),'<b>18</b>–0']]),'Unbeaten campaigns link the club under the team name the table gives, then the competition, category and season, with wins–0; level rows share a place, newest season first, and rows that do not fit are passed over');
    check(listed.includes('Teams that completed a league group without a defeat')&&whole.includes('<h3>Most singles wins in a season</h3>'),'The list says what it holds and stands beside the athletes\' lists');
    const only=render('records/2022-23',teams,'en'),onlyMain=main(only.html);
-   check(!only.html.includes('404')&&onlyMain.includes('<h2>Records · 2022-23</h2>')&&onlyMain.includes('<a class="chip active" href="#records/2022-23" aria-current="page">2022-23</a>')&&JSON.stringify(rows(onlyMain))===JSON.stringify([['1','c9','Team &quot;&lt;9&gt;&quot;',meta('L1','Β ΤΟΠΙΚΟ &lt;ΑΝΔΡΩΝ&gt;','ΑΝΔΡΕΣ',''),'<b>1,234</b>–0']]),'A season with only league campaigns has its page, and a season page does not repeat the season');
+   check(!only.html.includes('404')&&onlyMain.includes('<h1 class="pagetitle">Records · 2022-23</h1>')&&onlyMain.includes('<a class="chip active" href="#records/2022-23" aria-current="page">2022-23</a>')&&JSON.stringify(rows(onlyMain))===JSON.stringify([['1','c9','Team &quot;&lt;9&gt;&quot;',meta('L1','Β ΤΟΠΙΚΟ &lt;ΑΝΔΡΩΝ&gt;','ΑΝΔΡΕΣ',''),'<b>1,234</b>–0']]),'A season with only league campaigns has its page, and a season page does not repeat the season');
    const both=main(render('records/2025-26',teams,'en').html);
    check(both.includes('<h3>Most singles wins in the season</h3>')&&rows(panel(both,'Unbeaten league campaigns')).length===1,'A season page shows its campaigns beside its athletes\' lists');
    check(!main(render('records/2019-20',teams,'en').html).includes('Unbeaten league campaigns')&&main(render('records/2019-20',teams,'en').html).includes('No record can be listed'),'A list of rows that do not fit draws no panel');
@@ -1168,7 +1168,7 @@ async function hostedChecks(){
    ['5','p1','Γιώργος Παίκτης','Men · Test Club',part('30 Nov 2026')+still,'<b>1</b> list']]),'A reign names the athlete, the category, the club of the athlete\'s newest list and the dates; level rows share a place and go by name, then category; a row that does not fit is left out');
   check(all.split('<section class="white-panel">').length-1===1&&all.split('class="record-row"').length-1===1&&all.split('<ol class="record-list" role="list">').length-1===2,'The reigns panel stands beside the other lists and is not counted among them');
   const season=main(render('records/2025-26',reigned,'en').html);
-  check(!season.includes('record-reigns')&&!season.includes('reign-row')&&season.includes('<h2>Records · 2025-26</h2>'),'A season\'s page lists no reigns');
+  check(!season.includes('record-reigns')&&!season.includes('reign-row')&&season.includes('<h1 class="pagetitle">Records · 2025-26</h1>'),'A season\'s page lists no reigns');
   const greek=panel(main(render('records',reigned,'el').html));
   check(greek.includes('<h3>Περισσότερες λίστες κατάταξης στη σειρά στην πρώτη θέση</h3>')&&greek.includes('<b>1.234</b> λίστες')&&greek.includes('<b>1</b> λίστα')&&greek.includes('<span class="reign-still">στην πρώτη θέση και στη νεότερη λίστα</span>')&&greek.includes(part('31 Ιαν 2022'))&&greek.includes('μετριέται σε λίστες και όχι σε εβδομάδες ή μήνες'),'Greek reigns panel');
   const only={format:'records-v1',seasons:[],tables:{'':{}},reigns:reigns.slice(0,1)};
@@ -1363,7 +1363,7 @@ async function hostedChecks(){
   const merged=structuredClone(curves);merged.meta.identity_corrections={players:{'httf-12340':'p1'},clubs:{}};
   check(render('curves/httf-12340/p2',merged,'en').html.includes('href="#curves/p2" aria-label="Remove Γιώργος Παίκτης"'),'A merged registration number in the address opens the kept athlete');
   const greek=render('curves/p1/p2',curves,'el');
-  check(greek.html.includes('<h2>Σύγκριση κατάταξης</h2>')&&greek.html.includes('aria-label="Αφαίρεση: Player Two"')&&greek.html.includes('εκτός λίστας')&&greek.html.includes('Η γραμμή ενώνει μόνο διαδοχικές δημοσιευμένες λίστες')&&greek.html.includes('Περισσότεροι βαθμοί στο αρχείο')&&greek.context.document.title==='Γιώργος Παίκτης – Player Two · Σύγκριση κατάταξης · Greek TT Archive','Greek comparison labels');
+  check(greek.html.includes('<h1 class="pagetitle">Σύγκριση κατάταξης</h1>')&&greek.html.includes('aria-label="Αφαίρεση: Player Two"')&&greek.html.includes('εκτός λίστας')&&greek.html.includes('Η γραμμή ενώνει μόνο διαδοχικές δημοσιευμένες λίστες')&&greek.html.includes('Περισσότεροι βαθμοί στο αρχείο')&&greek.context.document.title==='Γιώργος Παίκτης – Player Two · Σύγκριση κατάταξης · Greek TT Archive','Greek comparison labels');
   // A long history: only the end of each line and a point with no line to either side keep a marker.
   const long=structuredClone(curves),months=Array.from({length:30},(_,i)=>`${2023+Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}-28`);
   long.rankings=months.flatMap((d,i)=>[pos('x'+i,'p1','Men',d,5,1000+i),...(i===10||i===12?[]:[pos('y'+i,'p2','Men',d,9,500+i)])]);
@@ -1888,6 +1888,17 @@ async function hostedChecks(){
  const tallyPrivacy=visit({route:'about',source:dated.source}).html,tallyPrivacyEl=visit({route:'about',lang:'el',source:dated.source}).html,noTallyPrivacy=visit({route:'about',source:undated.source}).html;
  check(tallyPrivacy.includes('The page also reads from GoatCounter the number of visits counted so far, to show it at the foot of the page; with that request GoatCounter again receives your IP address')&&tallyPrivacy.includes('Finland and Germany. The page also')&&tallyPrivacy.includes('details. The legal basis')&&tallyPrivacyEl.includes('Η σελίδα διαβάζει επίσης από την GoatCounter τον αριθμό των επισκέψεων')&&tallyPrivacyEl.includes('του browser σας. Νομική βάση'),'With the footer count on, the privacy notice says that the page reads it from GoatCounter');
  check(noTallyPrivacy.includes('<strong>Visit counting.</strong>')&&noTallyPrivacy.includes('Finland and Germany. The legal basis')&&!noTallyPrivacy.includes('The page also reads'),'Without the footer count the privacy notice does not mention reading it');
+ // A page has one top-level heading: its visible title, or a hidden one where the page opens with
+ // its search box (Competitions, Athletes). Drawn from the small sample: tests/every_page.js holds
+ // every page of the build to the same rule, and drawing the whole archive here costs a second each time.
+ for(const lang of ['el','en']){
+  for(const route of ['home','events','players','clubs','rankings','h2h','curves','records','about','feedback','event/'+sample.events[0].id,...sample.players.slice(0,1).map(p=>'player/'+p.id),...sample.clubs.slice(0,1).map(c=>'club/'+c.id),'nowhere']){
+   const html=render(route,sample,lang).html,count=html.split('<h1').length-1;
+   check(count===1,`The ${route} page (${lang}) has one top-level heading, not ${count}`);
+  }
+ }
+ const hiddenTitles=[['events','el','Διοργανώσεις'],['events','en','Competitions'],['players','el','Αθλητές'],['players','en','Players']];
+ for(const [route,lang,title] of hiddenTitles)check(render(route,sample,lang).html.includes(`<h1 class="sr-only">${title}</h1>`),`The ${route} page (${lang}) names itself to a screen reader`);
  console.log(`PASS: ${checks} total frontend behavior checks`);
 }
 hostedChecks().catch(error=>{console.error(error);process.exitCode=1;});
