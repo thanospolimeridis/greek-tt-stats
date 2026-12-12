@@ -4,6 +4,18 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.19.0 — 2026-12-12
+
+- Keep the language switch in view on phones and show that the menu scrolls sideways
+- Show the profile's season table and its competitions one above the other
+- Show a competition's venue without the registration note the source adds to it, and leave out counts of nothing
+- Move the notes on sources and how the site is built from the home page to About
+- Follow the visitor's light or dark system setting
+- Show a picture when a link to the site is shared
+- Describe the dark theme, the phone menu, venues, empty counts and the share picture in the README
+- Cut the abbreviated registration note from a venue too
+- Name no address for the share card
+
 ## 1.18.0 — 2026-12-11
 
 - Add most singles wins in the archive and unbeaten seasons to the records page
