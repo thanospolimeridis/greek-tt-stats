@@ -4,6 +4,14 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.20.1 — 2026-12-12
+
+- Give every page one top-level heading: the page title, or a hidden one on Competitions and Athletes
+- Say that the page was not found when an address leads nowhere, instead of that results are awaited
+- Darken the text of the grey tags in the light theme, so that "Scheduled" is easier to read
+- Draw every page of each build and stop on one that throws, is not found, shows an unfilled value or links nowhere
+- Say how long the every-page check takes on GitHub's runner: two minutes, not one
+
 ## 1.20.0 — 2026-12-12
 
 - Return to the same place and filters with Back, and open a new page at the top at once
