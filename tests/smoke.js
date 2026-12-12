@@ -18,8 +18,11 @@ function visitSlot(container){
   return at<0||end<0?null:{set innerHTML(value){container.innerHTML=html.slice(0,at+open.length)+value+html.slice(end)}};
 }
 // Where a check depends on today's date, `clock` gives the code under test a fixed one: a day
-// (taken at 09:00 UTC) or a full timestamp.
-let clock=null;
+// (taken at 09:00 UTC) or a full timestamp. Every other check must pass on any day, because this
+// file runs before each unattended weekly publish: GREEK_TT_TEST_TODAY=1999-01-01 (or 2099-01-01)
+// runs the whole file as if on that day, to find a check that would start failing with time.
+const everyday=process.env.GREEK_TT_TEST_TODAY||null;
+let clock=everyday;
 const pinned=stamp=>{const at=stamp.includes('T')?stamp:stamp+'T09:00:00Z';return class extends Date{constructor(...args){if(args.length)super(...args);else super(at)}static now(){return new Date(at).getTime()}}};
 function render(route,data=db,lang='el',fetcher,{source=script,referrer='',...extras}={}){
   const container={innerHTML:''};
@@ -467,6 +470,7 @@ trail.state={place:{hash:'#events',y:'far',s:{season:7,page:'x',withResults:'no'
 check(shows(first)&&jump.top===0&&list.html.includes('id="results-only" checked'),'Saved values of the wrong kind are ignored');
 trail.state={place:{hash:'#events',y:40,s:{season:'1999-00',page:99}}};list.context.location.hash='#about';list.handlers.hashchange();list.context.location.hash='#events';list.handlers.hashchange();
 check(shows(first)&&jump.top===40&&list.html.includes('class="event-row"'),'A season or page number that no longer exists falls back to what the page offers');
+check(!/behavior:'(?:auto|smooth)'/.test(script),'No move to the top is left to slide there');
 // Rankings keeps its category, which a page change does not reset, and its scroll.
 const board=render('rankings',history,'en',undefined,{history:trail});
 board.context.window.scrollTo=o=>{jump=o};trail.state=null;
@@ -647,7 +651,7 @@ const undated=structuredClone(sched);delete undated.events.find(e=>e.id==='ttsco
 check((render('event/ttscore-8',undated,'en').html.match(/<span class="tag is-planned">([^<]*)</)||[])[1]==='Scheduled','A competition without dates stays scheduled');
 clock='2025-12-06';
 }
-clock=null;
+clock=everyday;
 }
 const drawn=structuredClone(venues);drawn.fixtures.push({...sample.fixtures[0],id:'f7',event_id:'ttscore-7'});
 check(render('event/ttscore-7',drawn,'en').html.includes('<div class="subtabs" role="tablist">')&&render('event/ttscore-7',drawn,'en').html.includes('id="tab-fixtures"')&&!render('event/ttscore-7',drawn,'en').html.includes('class="results-grid'),'A row that arrives before the start brings the tabs back, still without tiles');
@@ -1267,6 +1271,23 @@ async function hostedChecks(){
  check(view.html.includes('>123</div>'),'Navigation preserves global counts after loading a subset');
  view.context.location.hash='#player/p2';view.handlers.hashchange();
  check(pending.length===2&&!view.html.includes('Loading results'),'Revisiting a loaded profile uses its cached result file');
+ // Back to a page whose results have to be fetched again (after a reload, say): the saved place is
+ // kept while "Loading results" shows and applied when the page itself is drawn.
+ {
+  const trail={state:null,replaceState(s){this.state=s}},waiting=[];
+  const slow=render('home',hosted,'en',url=>new Promise(resolve=>waiting.push({url,resolve})),{history:trail});
+  const jumps=[];slow.context.window.scrollTo=o=>{jumps.push(o.top)};
+  trail.state={place:{hash:'#event/ttscore-777',y:650,s:{eventTab:'matches',phaseFilter:'all'}}};
+  slow.context.location.hash='#event/ttscore-777';slow.handlers.hashchange();
+  check(slow.html.includes('Loading results')&&waiting.length===1&&!jumps.length,'While a page that Back returns to is loading, its saved place is not yet used');
+  waiting[0].resolve({ok:true,json:async()=>payload});await flush();await flush();
+  check(!slow.html.includes('Loading results')&&jumps.length===1&&jumps[0]===650,'Once it has loaded, the page is shown at the saved place');
+  trail.state=null;slow.context.location.hash='#home';slow.handlers.hashchange();
+  trail.state={place:{hash:'#player/p1',y:900,s:{}}};slow.context.location.hash='#player/p1';slow.handlers.hashchange();
+  trail.state=null;slow.context.location.hash='#about';slow.handlers.hashchange();
+  const left=jumps.length;waiting[1].resolve({ok:true,json:async()=>payload});await flush();await flush();
+  check(waiting.length===2&&jumps.length===left&&jumps[left-1]===0&&slow.html.includes('About'),'A place saved for a page that was left before it loaded is dropped');
+ }
  const failed=render('event/ttscore-777',hosted,'en',async()=>({ok:false}));await flush();
  check(failed.html.includes('Results could not be loaded')&&!failed.html.includes('No imported'),'Failed downloads cannot masquerade as missing historical results');
  const compare=render('h2h/p2/p1',hosted,'en',async()=>({ok:true,json:async()=>payload}));await flush();
