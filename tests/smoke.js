@@ -17,6 +17,10 @@ function visitSlot(container){
   const open='<span id="visit-total">',html=container.innerHTML,at=html.indexOf(open),end=html.indexOf('</span></div>',at);
   return at<0||end<0?null:{set innerHTML(value){container.innerHTML=html.slice(0,at+open.length)+value+html.slice(end)}};
 }
+// Where a check depends on today's date, `clock` gives the code under test a fixed one: a day
+// (taken at 09:00 UTC) or a full timestamp.
+let clock=null;
+const pinned=stamp=>{const at=stamp.includes('T')?stamp:stamp+'T09:00:00Z';return class extends Date{constructor(...args){if(args.length)super(...args);else super(at)}static now(){return new Date(at).getTime()}}};
 function render(route,data=db,lang='el',fetcher,{source=script,referrer='',...extras}={}){
   const container={innerHTML:''};
   const handlers={};
@@ -24,7 +28,7 @@ function render(route,data=db,lang='el',fetcher,{source=script,referrer='',...ex
     document:{referrer,documentElement:{lang:'el'},getElementById(id){return id==='site-data'?{textContent:JSON.stringify(data)}:id==='app'?container:id==='visit-total'?visitSlot(container):null},addEventListener(name,fn){handlers[name]=fn}},
     window:{addEventListener(name,fn){handlers[name]=fn},scrollTo(){}},
     localStorage:{getItem(){return lang},setItem(){}},
-    location:{hash:'#'+route},Intl,URL,encodeURIComponent,decodeURIComponent,console,fetch:fetcher,...extras
+    location:{hash:'#'+route},Intl,URL,encodeURIComponent,decodeURIComponent,console,fetch:fetcher,...(clock?{Date:pinned(clock)}:{}),...extras
   };
   vm.runInNewContext(source,context,source===script?{timeout:5000,filename:scriptUrl}:{timeout:5000});
   return {get html(){return container.innerHTML},set html(value){container.innerHTML=value},handlers,context,
@@ -506,6 +510,9 @@ check(fresh.html.includes('data-kind="unchecked" aria-pressed="true">'),'The cho
 // listed apart, above the season's list, soonest first, as of that check; the results-only box and the
 // type counts do not count them.
 {
+// The day is the source check's own (6 Dec 2025), so every competition here is still ahead
+// unless a check sets another day.
+clock='2025-12-06';
 const sched=structuredClone(kinds);
 sched.events.push({id:'ttscore-7',name:'Future Open',season:'2025-26',start_date:'2025-12-19',end_date:'2025-12-20',region:'Pefki'},
  {id:'ttscore-8',name:'Soon Champs',season:'2025-26',start_date:'2025-12-12',end_date:'2025-12-13'},
@@ -558,6 +565,23 @@ for(const lang of ['en','el']){
 const bare=render('event/ttscore-7',venues,lang).html;
 check(!bare.includes('class="subtabs"')&&!bare.includes('tabcount')&&!bare.includes('phase-filter')&&!bare.includes(lang==='en'?'>0 matches<':'>0 αγώνες<'),`A scheduled competition with nothing held shows no tabs, filter or count (${lang})`);
 check(bare.includes('<div class="empty">')&&bare.includes(lang==='en'?'Not started by the reference date (6 Dec 2025)':'Δεν είχε ξεκινήσει στην ημερομηνία αναφοράς (6 Δεκ 2025)'),`It keeps the note that nothing is imported and why (${lang})`);
+// The label follows the competition's own dates: scheduled before its first day, scheduled for today
+// from its first day to its last, results awaited after that. Where it is listed does not change.
+{
+const label=(day,id='ttscore-8',lang='en')=>{clock=day;const html=render('event/'+id,sched,lang).html;clock='2025-12-06';return (html.match(/<span class="tag is-planned">([^<]*)<\/span>/)||[])[1]};
+check(label('2025-12-11')==='Scheduled'&&label('2025-12-12')==='Scheduled for today'&&label('2025-12-13')==='Scheduled for today'&&label('2025-12-14')==='Results awaited','A scheduled competition is said to be scheduled, on today, or awaiting results, by its own dates');
+check(label('2025-12-11T21:59:00Z')==='Scheduled'&&label('2025-12-11T22:01:00Z')==='Scheduled for today','The day is the one in Greece, where midnight comes at 22:00 UTC in winter');
+check(label('2024-12-11','ttscore-11')==='Scheduled'&&label('2024-12-12','ttscore-11')==='Scheduled for today'&&label('2024-12-13','ttscore-11')==='Results awaited','A one-day competition is on today for that day only');
+check(label('2025-12-12','ttscore-8','el')==='Προγραμματισμένη για σήμερα'&&label('2025-12-20','ttscore-8','el')==='Αναμένονται αποτελέσματα'&&label('2025-12-01','ttscore-8','el')==='Προγραμματισμένη','The label is in Greek too');
+clock='2025-12-14';
+const later=render('events',sched,'en').html,page=render('event/ttscore-8',sched,'en').html;
+check(planned(later).includes('Soon Champs')&&planned(later).includes('>Results awaited</span>')&&planned(later).includes('>Scheduled</span>')&&planned(later).includes('No results yet')&&!main(later).includes('Soon Champs'),'After its dates a competition stays in the scheduled list, said to await results');
+check(page.includes('<span class="kicker">Results awaited · 2025-26</span>')&&page.includes('<div class="empty">')&&!page.includes('class="subtabs"')&&!page.includes('class="results-grid'),'Its page says the same and still shows no tabs or tiles');
+const undated=structuredClone(sched);delete undated.events.find(e=>e.id==='ttscore-8').start_date;delete undated.events.find(e=>e.id==='ttscore-8').end_date;
+check((render('event/ttscore-8',undated,'en').html.match(/<span class="tag is-planned">([^<]*)</)||[])[1]==='Scheduled','A competition without dates stays scheduled');
+clock='2025-12-06';
+}
+clock=null;
 }
 const drawn=structuredClone(venues);drawn.fixtures.push({...sample.fixtures[0],id:'f7',event_id:'ttscore-7'});
 check(render('event/ttscore-7',drawn,'en').html.includes('<div class="subtabs" role="tablist">')&&render('event/ttscore-7',drawn,'en').html.includes('id="tab-fixtures"')&&!render('event/ttscore-7',drawn,'en').html.includes('class="results-grid'),'A row that arrives before the start brings the tabs back, still without tiles');
