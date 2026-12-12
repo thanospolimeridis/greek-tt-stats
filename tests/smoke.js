@@ -519,6 +519,16 @@ const listed=render('events',venues,'en').html;
 check(listed.includes('<span class="ellipsis">Κλειστό «Κ. Πετρόπουλος» (Πατρών 85)</span>')&&listed.includes('<span class="ellipsis">Σ.Ε.Φ.</span>')&&!/ΔΗΛΩΣ/.test(listed),'Lists show the venue without the registration note');
 check(render('event/ttscore-7',venues,'en').html.includes('<span>⌖ Κλειστό «Κ. Πετρόπουλος» (Πατρών 85)</span><span>ΔΗΛΩΣΕΙΣ ΣΥΜΜΕΤΟΧΗΣ Από Δευτέρα 9/11 έως Πέμπτη 19/11 ώρα 23.59</span>'),'A scheduled competition shows its registration note apart');
 check(!render('event/ttscore-7',venues,'en').html.includes('class="results-grid')&&render('event/ttscore-10',venues,'en').html.includes('class="results-grid'),'A competition that has not started shows no tiles of zeros');
+// A scheduled competition of which the archive holds nothing has no tabs, filter or count of zero
+// either: only the note that nothing is imported. One row of any kind brings the tabs back.
+for(const lang of ['en','el']){
+const bare=render('event/ttscore-7',venues,lang).html;
+check(!bare.includes('class="subtabs"')&&!bare.includes('tabcount')&&!bare.includes('phase-filter')&&!bare.includes(lang==='en'?'>0 matches<':'>0 αγώνες<'),`A scheduled competition with nothing held shows no tabs, filter or count (${lang})`);
+check(bare.includes('<div class="empty">')&&bare.includes(lang==='en'?'Not started by the reference date (6 Dec 2025)':'Δεν είχε ξεκινήσει στην ημερομηνία αναφοράς (6 Δεκ 2025)'),`It keeps the note that nothing is imported and why (${lang})`);
+}
+const drawn=structuredClone(venues);drawn.fixtures.push({...sample.fixtures[0],id:'f7',event_id:'ttscore-7'});
+check(render('event/ttscore-7',drawn,'en').html.includes('<div class="subtabs" role="tablist">')&&render('event/ttscore-7',drawn,'en').html.includes('id="tab-fixtures"')&&!render('event/ttscore-7',drawn,'en').html.includes('class="results-grid'),'A row that arrives before the start brings the tabs back, still without tiles');
+check(render('event/ttscore-10',venues,'en').html.includes('<div class="subtabs" role="tablist">')&&render('event/ttscore-777',sample,'en').html.includes('<div class="subtabs" role="tablist">'),'A competition under way or played keeps its tabs');
 check(render('event/ttscore-8',venues,'en').html.includes('<span>⌖ —</span><span>ΣΥΜΠΛΗΡΩΜΑΤΙΚΕΣ ΔΗΛΩΣΕΙΣ ΕΩΣ 4/12 ώρα 16.00</span>'),'A field that is only a registration note leaves no venue');
 check(render('event/ttscore-10',venues,'en').html.includes('<span>⌖ Σ.Ε.Φ.</span></div>')&&!/ΔΗΛΩΣ/.test(render('event/ttscore-10',venues,'en').html),'Once under way the note is not shown');
 venues.events.find(e=>e.id==='ttscore-10').region='ΚΛΕΙΣΤΟ ΓΥΜΝ Ν ΙΩΝΙΑΣ ΒΟΛΟΥ ΛΗΞΗ ΔΗΛ. 20.11.2025 ΩΡΑ 16.00';
