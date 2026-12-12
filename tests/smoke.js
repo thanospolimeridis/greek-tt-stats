@@ -214,6 +214,15 @@ check(classes.has('more-left')&&!classes.has('more-right'),'Scrolled to its end,
 bar.scrollWidth=300;handlers['window:resize']();
 check(!classes.has('more-left')&&!classes.has('more-right'),'A menu that fits has no fade');
 }
+// The dark theme gives every colour of the light one a value of its own.
+{
+const css=fs.readFileSync(path.join(root,'src','style.css'),'utf8');
+const tokens=block=>new Set([...block.matchAll(/(--[a-z0-9-]+):#/g)].map(m=>m[1]));
+const light=tokens(css.slice(css.indexOf(':root{'),css.indexOf('}',css.indexOf(':root{'))));
+const darkAt=css.indexOf('@media (prefers-color-scheme:dark){'),dark=tokens(css.slice(darkAt,css.indexOf('}',darkAt)));
+const missing=[...light].filter(name=>!dark.has(name)&&name!=='--gold');
+check(darkAt>0&&light.size>30&&!missing.length,'Every colour token has a dark value: '+missing.join(', '));
+}
 const switcher=render('home');switcher.click('lang-switch');
 check(switcher.context.document.documentElement.lang==='en','HTML language switched');
 check(switcher.html.includes('Competitions'),'Actual rerender in English');

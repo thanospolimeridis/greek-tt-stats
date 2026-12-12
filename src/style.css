@@ -27,6 +27,33 @@
  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-synthesis:none
 }
 
+/* Dark theme: the visitor's system setting chooses it. Only tokens change, plus the few components
+   below whose light-theme contrast came from the brand colour standing out against a light page. */
+:root{color-scheme:light}
+@media (prefers-color-scheme:dark){
+ :root{
+  color-scheme:dark;
+  --bg:#0b171c;--surface:#122228;--surface-2:#16292f;--surface-3:#1d353d;--hover:#172b32;
+  --line:#243a41;--line-soft:#1b2f35;--line-strong:#36525c;
+  --text:#e4eef0;--text-2:#bdd0d4;--muted:#93aab0;--faint:#6b848b;
+  --brand:#11303c;--brand-2:#1f4250;--brand-line:#2d4e5a;--on-brand:#fff;--on-brand-2:#a8bdc4;--on-brand-accent:#8adfd2;
+  --accent:#4fd0bf;--accent-soft:#14363a;--accent-line:#2a6a63;--on-accent:#04211e;
+  --win:#5ccf98;--win-soft:#123228;--loss:#f2846f;--loss-soft:#3a1f1a;
+  --warn-bg:#2b2416;--warn-line:#57462a;--warn-text:#f1dbab;--warn-icon:#e7a944;
+  --kind-individual:#35b9ab;--kind-individual-soft:#11312f;--kind-individual-text:#6fd8cb;
+  --kind-league:#86a5e4;--kind-league-soft:#1a2742;--kind-league-text:#adc2f1;
+  --kind-cup:#e39a55;--kind-cup-soft:#3a2915;--kind-cup-text:#f2b882;
+  --kind-unchecked:#76898e;--kind-unchecked-soft:#1c2b30;--kind-unchecked-text:#a9b8bc;
+  --chart:#9cc6ea;
+  --curve-1:#56b4e9;--curve-2:#f0a040;--curve-3:#72c486;--curve-4:#d685b5;--curve-5:#b9a0f8;
+  --shadow:0 12px 35px rgba(0,0,0,.32);--shadow-sm:0 6px 18px rgba(0,0,0,.22)
+ }
+ .seg-btn.active{background:var(--surface-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
+ .hero-search .control{background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--line-strong),0 12px 34px rgba(0,0,0,.35)}
+ .hero-search .control::placeholder{color:var(--muted)}
+ .detailhead{box-shadow:inset 0 0 0 1px var(--brand-line)}
+}
+
 /* Base */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
