@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.26.0 — 2026-12-14
+
+- Recover 15 singles and two doubles from 16 historical competitions
+
 ## 1.25.0 — 2026-12-14
 
 - Exclude 29 walkover singles from played totals and repair 25 historical scores
