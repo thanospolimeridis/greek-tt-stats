@@ -142,3 +142,46 @@ walkovers for one absent player. Six singles use four existing federation
 registrations. The audit checks each against the daily entries, roster and
 known names or aliases. Event 510 increases from 11 to 17 singles.
 The league does not contribute team fixtures or team standings.
+
+## Historical corrections in v1.25.0
+
+The preserved inventory includes 90,506 singles, 3,159 doubles and 8,947 team
+fixtures. The release counts 90,469 singles, 3,159 doubles and 8,944 played
+fixtures. The historical register holds 64 A2 results and 25 group walkovers.
+Four separate references identify earlier scores and add no appearances.
+
+### Walkovers
+
+The build applies `data/reviewed-walkovers.json` after the A2 exclusions.
+It checks the source hashes and a snapshot of the affected records. The
+CSV files retain the scored rows. Both directions of the group matrix mark
+25 singles as walkovers and the standings omit them. Their historical
+entries preserve both links and the game scores.
+
+Fixture 214350 on 31 March 2024 is an official 4–0 walkover. The attached
+sheet repeats all four pairings and scores from fixture 195161 on 3 March.
+The site retains the default and links each entry to the earlier one.
+Only the earlier meeting counts as played. The reason for the repeated
+sheet has not been confirmed.
+
+### Score repairs
+
+The private replay requires the exact 72 reviewed responses in a separate
+capture directory under `ttscore/`. The output directory must be new.
+
+```sh
+python3 scripts/recover_score_gaps.py --base /path/to/v1.24.0/imports \
+    --capture /private/reviewed-score-evidence --out /private/new-imports
+```
+
+The reviewed file `data/reviewed-score-gaps.json` retains both the original
+sequence and the corrected row for 24 singles and one doubles match.
+Each has one internal 0–0 placeholder. Removing it preserves every played
+game, its order, the winner and the declared score. Eleven cases reconcile
+with group records and fourteen with team sheets. The regular importer and
+weekly update retain their scoring rules.
+
+The independent auditor still returns a literal `mismatch` with detail
+`invalid_points` for these 25 rows. Compare the exact IDs, source keys,
+hashes and sequences to the review file. An additional mismatch or a
+different score requires investigation. Raw responses remain private.

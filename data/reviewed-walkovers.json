@@ -1,0 +1,259 @@
+{
+  "reviewed": "2026-12-14",
+  "groups": [
+    {
+      "id": "ttscore-game-62323",
+      "event_id": "ttscore-225",
+      "schedule": "1ece2f59ad4a9bb304ee15384e6977694b44649303e685f30df8e70205ff5033",
+      "matrix": "7d7e70da9d4a809f6ee63f923c18da35dc5bc06a48bff5316aafe18864576b2b",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=3707&customer=24&page=2"
+    },
+    {
+      "id": "ttscore-game-66946",
+      "event_id": "ttscore-232",
+      "schedule": "a963bc727cb0602e589ddc9b1a4245340d866a0b3d0114db52883058bc4069f5",
+      "matrix": "b95c43ce207d0e773379fa7bbbda8459135b697744c68d352f0ebd788c6d023c",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/232"
+    },
+    {
+      "id": "ttscore-game-67102",
+      "event_id": "ttscore-232",
+      "schedule": "30656e34e8ee63913e2126892da06d33b0fa929b67eda602fac93172c3e1e6f6",
+      "matrix": "07d3752ad4bf3b00fee41bca6b028584e6200d2f377c54faaae6ddb0be5c90af",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=4245&customer=24&page=6"
+    },
+    {
+      "id": "ttscore-game-67156",
+      "event_id": "ttscore-232",
+      "schedule": "f18e851af41194aee371757886bfe17b6b724d234f2ccb36a2e1fc35040691ad",
+      "matrix": "c899aa386ed2666aa4ffc0c94009fe3938b92b416d1af78ca09156a8a47aa9f6",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=4244&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-67705",
+      "event_id": "ttscore-233",
+      "schedule": "de680816b8e0968ba1571d0e7dec95596fdc4487ce7f38b0660ac348c85222a7",
+      "matrix": "c9c3c52ea9fb7413550a807cdd291c8b776aeb1f84815787a8ba1c218379d84e",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=4293&customer=24&page=4"
+    },
+    {
+      "id": "ttscore-game-67807",
+      "event_id": "ttscore-233",
+      "schedule": "2ec7d13de4ed43d6ea6a35831296de0b461f1388d9f188278057f7f274e8ee03",
+      "matrix": "d3f3b3b6c275ab3134f0f887495fade36062ad55f994d5e188f2c913642bfc5f",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=4294&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-83682",
+      "event_id": "ttscore-268",
+      "schedule": "13269c890823f8a39a4e5613ca16d427d56215e8e61cb2ac4170da637b775c95",
+      "matrix": "dc4b237540c5d0acd2bd78308a07b4fbb8f2928606ffb4e220cebce07eb26aa8",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=6084&customer=24&page=2"
+    },
+    {
+      "id": "ttscore-game-120591",
+      "event_id": "ttscore-350",
+      "schedule": "054173cdc2a67a51d6e9b17b4272ad0dede9bdcaf9063695cae3617112e699d0",
+      "matrix": "00c4bdccddd8f325e1f78a18f0badd79eae42066aac2c6a045bf9cb688c2a061",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/350"
+    },
+    {
+      "id": "ttscore-game-120680",
+      "event_id": "ttscore-350",
+      "schedule": "5ae91562316188ba8a975d53b25f884768847dea0675aa57e9eedc66c719a19e",
+      "matrix": "ec40f76a8e9913b93d957ee8d7724e77a0378655668bb42b440cd1f2aff937fd",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=8766&customer=24&page=2"
+    },
+    {
+      "id": "ttscore-game-131951",
+      "event_id": "ttscore-410",
+      "schedule": "e115da3a6f03ed6040df0d966fed52da93fda0bbc2f0188e0ef76f35dc6065b5",
+      "matrix": "17b868b472395e4738288229e6ed7dd5750ef0b2c9634264ecd5469d1956d700",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/410"
+    },
+    {
+      "id": "ttscore-game-134083",
+      "event_id": "ttscore-412",
+      "schedule": "f22f0fc496cd66230437b0913ce767cec5982a9a0aea9c01ca9a28bf9c2779c1",
+      "matrix": "e0a5938d5eb7819f45173a111996c45ab0a9b411a05b0e5f1b474fe8129dffc9",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=10140&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-142285",
+      "event_id": "ttscore-455",
+      "schedule": "4119591628dae049a5e681d3addf3025e31f24628436bca5abe8e87ab2fdf3b4",
+      "matrix": "e6ebf41ec7030f80739be062328165b6782a9915818a3c9f3d8869d83a3e3d35",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=11203&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-173833",
+      "event_id": "ttscore-543",
+      "schedule": "ae81d5a6e176fd8ad43d75266d2ea76bf433427bac9f859fd7357c145e119c50",
+      "matrix": "1350ff760b3d3f2aa4ae89311324af302822f976384c3555357860332dd943b4",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/543"
+    },
+    {
+      "id": "ttscore-game-178577",
+      "event_id": "ttscore-551",
+      "schedule": "ab04eb4cbe8cee730261f9239fb86ba3d3cf74d0365da77eb8659a53a256e4ae",
+      "matrix": "a6993327ddf67fb624d31fbe2bceaf2d2c8dc054706ed242ee0faedc05fcdb9f",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/551"
+    },
+    {
+      "id": "ttscore-game-181952",
+      "event_id": "ttscore-564",
+      "schedule": "bbb338b0fcd6711503438eabdc8cd954a839f8dca913e9ce161cc3f5c47df7c0",
+      "matrix": "a7d5d794305dc98c16de2131d7d55f77c8e7efcab329206a1a29e2c37c5e297d",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=16039&customer=24&page=2"
+    },
+    {
+      "id": "ttscore-game-181964",
+      "event_id": "ttscore-564",
+      "schedule": "b59f90830f2e12204382165b5666acccb7a8d11515e7f56c1b0694ab66b219a4",
+      "matrix": "ba397db042e7c4eaeeac3a7845b47f06ee23a5c267b8af505cad46b8c6079c01",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/564"
+    },
+    {
+      "id": "ttscore-game-191186",
+      "event_id": "ttscore-588",
+      "schedule": "816be1247dc4fadbe1024df9689ee9ae2ed2c996d54c0b118ead9d479ddc4501",
+      "matrix": "d0ca3683c8d3158702fa4f83caf8f9323786b1fd38a16bd0dd6959281f2658c1",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/588"
+    },
+    {
+      "id": "ttscore-game-192495",
+      "event_id": "ttscore-596",
+      "schedule": "1f1f6ac25365fb38f95aceb3523e02153b93d71d8c5eb587d060b13cda307ba1",
+      "matrix": "c86eb0f8ae0d5d21a53a22206bfeb07c0225b771c9a2e1f7a9528208aebcc0cb",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=17402&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-207662",
+      "event_id": "ttscore-643",
+      "schedule": "0053325da04e17f5ef7cc01e81c9f5e83b29be950b833a3089089ad36e53c9fd",
+      "matrix": "071dfc4dc96d0c1a65ba9552906f48d5ce7826e7fb397bef8a30f5d0b7daac51",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=19278&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-208320",
+      "event_id": "ttscore-643",
+      "schedule": "e2b45ee4cbbde5e2afce79bd3f92de4c89fa68676c8ca954c79e1cdbecf16899",
+      "matrix": "b020c89bc32ca689762ccb2d702ae3b5b153ed4703a0040bd2b28017e2ce7d79",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=19294&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-230596",
+      "event_id": "ttscore-733",
+      "schedule": "7f2879bf4da3036f2b1bdf0ea72c2eb2b8ea0f699cc0fcf4af80185da91762db",
+      "matrix": "ec7f52ca8b96178c33962f75e62f70c02a6876cc09c1a846eabab95fd1b97f9b",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=21076&customer=24&page=1"
+    },
+    {
+      "id": "ttscore-game-237845",
+      "event_id": "ttscore-744",
+      "schedule": "9d14653aa5f7da02d0bb9985d3e55dced6839fb501daccea88568771abf98697",
+      "matrix": "58cf74e93d47f5b9e0a981b9bd1b22de845fc6b63060791299c5f6291a030e3c",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/744"
+    },
+    {
+      "id": "ttscore-game-237880",
+      "event_id": "ttscore-744",
+      "schedule": "a6383b7e88dea55d1bb878682e767ff61163fbe0f1fea59c25a3d4e5bc91f632",
+      "matrix": "4959b4193e5fb8068b273beba93891d0848052f26189e938caf9ee50fae92db3",
+      "matrix_url": "https://app.ttscore.io/rounds_schedule2.php?tournament=21158&customer=24&page=2"
+    },
+    {
+      "id": "ttscore-game-240964",
+      "event_id": "ttscore-758",
+      "schedule": "5fe98b059ba902a88e51942438930d45fe2b9ad098f5df90e267998ceb551cf9",
+      "matrix": "3252bddcb709e25818e261ed3a7a120bd3de2339e29c1d0f1114e47b1c7db15c",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/758"
+    },
+    {
+      "id": "ttscore-game-264068",
+      "event_id": "ttscore-839",
+      "schedule": "e312c0132ddbf6db83d1ca31c5f14e40b8346835e3ef9765892912551cbc2a46",
+      "matrix": "1e56305ceb1cb5cc9325621d515bb638a4e880c22b6d18fdca1704fd24c614bb",
+      "matrix_url": "https://app.ttscore.io/customer/24/event/839"
+    }
+  ],
+  "duplicate_fixture": {
+    "id": "ttscore-game-214350",
+    "original": "ttscore-game-195161",
+    "references": [
+      [
+        "ttscore-team-game-98367",
+        "ttscore-team-game-87712"
+      ],
+      [
+        "ttscore-team-game-98368",
+        "ttscore-team-game-87713"
+      ],
+      [
+        "ttscore-team-game-98369",
+        "ttscore-team-game-87714"
+      ],
+      [
+        "ttscore-team-game-98370",
+        "ttscore-team-game-87715"
+      ]
+    ]
+  },
+  "snapshot": "9f7bb64668ce3e75884581f80501106a170035131bee4691900c5328da27c75c",
+  "evidence": {
+    "0053325da04e17f5ef7cc01e81c9f5e83b29be950b833a3089089ad36e53c9fd": "5796b1069401cc886eb01d35d80470bf2eff77f945769af76eb72008df04db78",
+    "00c4bdccddd8f325e1f78a18f0badd79eae42066aac2c6a045bf9cb688c2a061": "3c0b6e326d7c67f8e20d925bd4bc9fe65dc3773d29d9b50676ac2148d012a1b9",
+    "054173cdc2a67a51d6e9b17b4272ad0dede9bdcaf9063695cae3617112e699d0": "3eb02f5e39247368290c049b0406537211f8d03f2b622baca1cc71a1fcaca2b8",
+    "071dfc4dc96d0c1a65ba9552906f48d5ce7826e7fb397bef8a30f5d0b7daac51": "909a310f4e4932a45296574031b35c3ecbdd0f68c4ca7f2b91f3a873b7d62025",
+    "07d3752ad4bf3b00fee41bca6b028584e6200d2f377c54faaae6ddb0be5c90af": "97d58f0e09e458d0a2f2cd8313a6c9bf4ad2ff3c2ae54baf0deb69bfa82dcbb2",
+    "13269c890823f8a39a4e5613ca16d427d56215e8e61cb2ac4170da637b775c95": "65022b60734821777abe298c2d9dfd0fd0b5d8aacea1307b642db6264665ca0f",
+    "1350ff760b3d3f2aa4ae89311324af302822f976384c3555357860332dd943b4": "6590d8b366fdf4938f9d2603e7512c33a943adf8afd69d7fa606aac5166d8d23",
+    "15413a07e5e5735cadbd74c70c5852dc2fac70f86b0cb0865c478c281c7cf743": "6642da8223063db0b573d7bcb867d5d45fd8deb410aeb441c4da2b5cb30301ea",
+    "17b868b472395e4738288229e6ed7dd5750ef0b2c9634264ecd5469d1956d700": "7fae9bd7095edd413f15df10011d88984883bf2bae4d6fedfd7c47982c733a6b",
+    "1e56305ceb1cb5cc9325621d515bb638a4e880c22b6d18fdca1704fd24c614bb": "2e06bc348cbb109fc3e0e741f12d4fec1d91fea09a75be4a0e8c285b0bb2018d",
+    "1ece2f59ad4a9bb304ee15384e6977694b44649303e685f30df8e70205ff5033": "3feb3b99d893baa3b548dee96b305b05393e8afc1926f8a41e2009addf7a96f2",
+    "1f1f6ac25365fb38f95aceb3523e02153b93d71d8c5eb587d060b13cda307ba1": "5f3a387565118407e8ee0de689b1b092cce5119e3e85b5952c292ab307e66d05",
+    "261dba174aea74d154f554ba1dea4bfddf58c631026e663fb5218cdbf0fe3b14": "5153ae409563e8ea0f879e6069237a67405c5fc655585fe04d263bd710c9c6b5",
+    "2903b2ff6d964e8f19e37a45b2398135357c58b779cd9460ca1d8f4a0e733004": "5c19e49b018b4b8150d3ebbcb8299a1443bf12bdc00fef44609a152a3901b81a",
+    "2ec7d13de4ed43d6ea6a35831296de0b461f1388d9f188278057f7f274e8ee03": "f113f66cef3211b2350be4e65f2bdab5b80173f183a4be999b74f4b0a5561841",
+    "30656e34e8ee63913e2126892da06d33b0fa929b67eda602fac93172c3e1e6f6": "f785dd370ad4a0623bc9096aa1e59fd14ddabda7edd154a7dd658e309597449d",
+    "3252bddcb709e25818e261ed3a7a120bd3de2339e29c1d0f1114e47b1c7db15c": "49098fb63c2b1a9e18521030dba33910175dd9c6742ed2de96f61bc1b3d64a4a",
+    "4119591628dae049a5e681d3addf3025e31f24628436bca5abe8e87ab2fdf3b4": "46f22e2079788e988a8bad01c204ddbe8782aad1e82d40f929f255f48b945770",
+    "4959b4193e5fb8068b273beba93891d0848052f26189e938caf9ee50fae92db3": "bfec59442274406df35a5e484512b6f6420b5c6c62ad82e5656b6c241f2c6bc0",
+    "58cf74e93d47f5b9e0a981b9bd1b22de845fc6b63060791299c5f6291a030e3c": "4b5c8ea3f333a7c3413213d77bbd34e72b3148cd9e1d1f5cb2bef03e664a7286",
+    "5ae91562316188ba8a975d53b25f884768847dea0675aa57e9eedc66c719a19e": "a34685f61d7ef124e7fccacfa06e825e054f7351467c2676e712c8f7e9d97d7f",
+    "5fe98b059ba902a88e51942438930d45fe2b9ad098f5df90e267998ceb551cf9": "a1b2f65775f933ab8703f717e3ae72050fc143436b3e7e934099a85e31395a78",
+    "7d7e70da9d4a809f6ee63f923c18da35dc5bc06a48bff5316aafe18864576b2b": "66411664fda8f249dd1e6b146bc1159859a6d08df810c3a9b097b25f127affcb",
+    "7f2879bf4da3036f2b1bdf0ea72c2eb2b8ea0f699cc0fcf4af80185da91762db": "661e7ff6ab56be2a790f000af5a6b3c09e67cc83ae8d2eb9d16b32bbd97d451f",
+    "816be1247dc4fadbe1024df9689ee9ae2ed2c996d54c0b118ead9d479ddc4501": "3580e39001b0271857ce3cd5df5dfef3b3dba0225a034fb73fecfb1c89e1e933",
+    "9d14653aa5f7da02d0bb9985d3e55dced6839fb501daccea88568771abf98697": "1df627912656efcb30ba117510b0eebf6499183d583832424c2abcc60c7e70e7",
+    "a35d3f551b033b12220401ed61bf00d65fa194ebd4e643992350013595306425": "22882506f7e70aea7e5ca0bf85664a091f68dacc2698a1cb36299f2bd38c44c3",
+    "a6383b7e88dea55d1bb878682e767ff61163fbe0f1fea59c25a3d4e5bc91f632": "13b05368b43da4be6dc39d48a2580ae6f212885b23962daad937601676be058b",
+    "a6993327ddf67fb624d31fbe2bceaf2d2c8dc054706ed242ee0faedc05fcdb9f": "658f2ddd8b5e0011d8a99a1e64914c67c57035661005a0b1a9f1c33e60457db3",
+    "a7d5d794305dc98c16de2131d7d55f77c8e7efcab329206a1a29e2c37c5e297d": "791fedeeb10eb40cfe1e91e03630f965d8a00ad328f69328fcea1e26c7c56c3e",
+    "a963bc727cb0602e589ddc9b1a4245340d866a0b3d0114db52883058bc4069f5": "9a6bd073d724b9224f51ac430d879cb566a1ac067ce7d33a2a04bfa6fb576d26",
+    "ab04eb4cbe8cee730261f9239fb86ba3d3cf74d0365da77eb8659a53a256e4ae": "356c4e8df5abd602b789f1b508aabe6ac856bdd2ccd569d711517e46b8a9a316",
+    "ae81d5a6e176fd8ad43d75266d2ea76bf433427bac9f859fd7357c145e119c50": "3bfc68c96fafa884e062039629691cafe3214ddab745dbfd5beab75af290a404",
+    "b020c89bc32ca689762ccb2d702ae3b5b153ed4703a0040bd2b28017e2ce7d79": "a4f9649a98b38eaaa072634982590cf35bbd1e967291a48b1cbf43e9ee8c41c4",
+    "b59f90830f2e12204382165b5666acccb7a8d11515e7f56c1b0694ab66b219a4": "a153fc137671cc70714452a0233e5fee7aebcb1032f9c6c13a9501145b6af576",
+    "b95c43ce207d0e773379fa7bbbda8459135b697744c68d352f0ebd788c6d023c": "b8a0660c308767b7069e97599f8ae232c540e7c0e79cfd7152479d61148791e8",
+    "ba397db042e7c4eaeeac3a7845b47f06ee23a5c267b8af505cad46b8c6079c01": "77f2ee15323c889ec4196fd02624a6a28ca21f817a54e3056abaa53a70fa8840",
+    "bbb338b0fcd6711503438eabdc8cd954a839f8dca913e9ce161cc3f5c47df7c0": "e99ce7949af481f580310c2a8f5b68b2993cb5b1c3aa2f558a60132f4fc65d7e",
+    "c86eb0f8ae0d5d21a53a22206bfeb07c0225b771c9a2e1f7a9528208aebcc0cb": "eae0b2b28ec83218ebf73f1dc8c6d318bfdbf1467aaf13f4c189751618698f0a",
+    "c899aa386ed2666aa4ffc0c94009fe3938b92b416d1af78ca09156a8a47aa9f6": "d6e5c010462bd5530fc0c3ff3b37054df2412ab152da2632b1f9e5fe20d5f46b",
+    "c9c3c52ea9fb7413550a807cdd291c8b776aeb1f84815787a8ba1c218379d84e": "b49285695f68f9c059b7f774b5f32cba9b3c17b98b737372d6b282398330a609",
+    "d0ca3683c8d3158702fa4f83caf8f9323786b1fd38a16bd0dd6959281f2658c1": "ec323584eb0374756d320c480bd894e8862d44dbf0f22d8276cb40909a8b9078",
+    "d3f3b3b6c275ab3134f0f887495fade36062ad55f994d5e188f2c913642bfc5f": "4a62044bb9876f71bdecedadc39215f97e292753122d50e17c3c315c03c07072",
+    "dc4b237540c5d0acd2bd78308a07b4fbb8f2928606ffb4e220cebce07eb26aa8": "b33e31f274ff809c0dfcc989e55a064517a9288b7fb48775df4babcac4243a45",
+    "de680816b8e0968ba1571d0e7dec95596fdc4487ce7f38b0660ac348c85222a7": "ea3dc66989bcf7fb516720270b5a813d929dc4460d6159c4029fa63aecbee06c",
+    "e0a5938d5eb7819f45173a111996c45ab0a9b411a05b0e5f1b474fe8129dffc9": "8edb08c5add50b943323e62980a2c0783447b380767020cf708b8514436f5246",
+    "e115da3a6f03ed6040df0d966fed52da93fda0bbc2f0188e0ef76f35dc6065b5": "3bc56b96dbb5033c565079db2cacc8051870c4ec5ea5cee472486ba00cadd121",
+    "e2b45ee4cbbde5e2afce79bd3f92de4c89fa68676c8ca954c79e1cdbecf16899": "14cb1e0973cec3fdbf2f7168539a58e107c2f973c955b61f9a4c34f860e33e12",
+    "e312c0132ddbf6db83d1ca31c5f14e40b8346835e3ef9765892912551cbc2a46": "3ace657c4714d3c25238d9049f331c893dbaa600b0f01f36547afe5a33955c0a",
+    "e6ebf41ec7030f80739be062328165b6782a9915818a3c9f3d8869d83a3e3d35": "d0eada14dcfb7d186bd34f0cfea803527d9d38ff931577ca470ae2e15ac8d871",
+    "ec40f76a8e9913b93d957ee8d7724e77a0378655668bb42b440cd1f2aff937fd": "0e8ef76af31aa9cfd37e5727852cf16e31dc3e9eec6192d96859588b4c753462",
+    "ec7f52ca8b96178c33962f75e62f70c02a6876cc09c1a846eabab95fd1b97f9b": "317182e75d8c2955d8106ee62507800fcd7bca53972f342c5896fcbf23269b73",
+    "f18e851af41194aee371757886bfe17b6b724d234f2ccb36a2e1fc35040691ad": "6b34560aff97023a02ffb7b88a0cc31f8a02ea51f28b4392985ab11b362dc1fd",
+    "f22f0fc496cd66230437b0913ce767cec5982a9a0aea9c01ca9a28bf9c2779c1": "17174cf7096ba77e83b1492de85f62b160240ec3684b731c2a85fd284aa3caa5"
+  }
+}

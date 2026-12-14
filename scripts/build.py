@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import history_register
+import reviewed_walkovers
 import identity_corrections  # noqa: E402
 import ranking_history  # noqa: E402
 import standings  # noqa: E402
@@ -910,6 +911,8 @@ def build_site(root=ROOT):
     data['meta']['event_player_counts'] = data['meta']['player_summary'] = None
     provenance=data.get('meta',{}).get('provenance',{})
     mark_reviewed_singles(data, root)
+    walkovers = reviewed_walkovers.load(root/'data'/'reviewed-walkovers.json',
+        provenance.get('requests', {}), {e['id'] for e in data.get('events', [])})
     # Keep the detailed audit downloadable without parsing every request in the UI.
     if provenance:
         data['meta']['provenance']={k:v for k,v in provenance.items() if k!='requests'}
@@ -926,6 +929,7 @@ def build_site(root=ROOT):
     # The release guard compares preserved inventory. Site statistics use the eligible subset.
     inventory={kind:len(data.get(kind,[])) for kind in ('events','players','clubs','matches','doubles','fixtures','rankings')}
     history_register.apply(data, root/'data'/'a2-history.json')
+    reviewed_walkovers.apply(data, walkovers)
     # Movement since each category's previous list, on the corrected identities.
     ranking_moves(data.get('rankings',[]))
     data['meta']['event_player_counts'], data['meta']['player_summary'] = list_summaries(data)
@@ -991,7 +995,7 @@ def build_site(root=ROOT):
     marker.write_text(json.dumps({'release_id':hosted['meta']['release_id'],
         'dataset_sha256':hosted['meta'].get('dataset_sha256'),
         'counts':inventory,
-        **({'eligible_counts':hosted['meta']['table_counts'], 'historical_results':sum(len(f['results']) for f in data['historical']['fixtures'])} if 'historical' in data else {}),
+        **({'eligible_counts':hosted['meta']['table_counts'], **reviewed_walkovers.counts(data)} if 'historical' in data else {}),
         **({'version':version} if version else {})},sort_keys=True)+'\n')
     marker.replace(dist/'version.json')
     if provenance:
