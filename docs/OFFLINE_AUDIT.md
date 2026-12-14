@@ -185,3 +185,33 @@ The independent auditor still returns a literal `mismatch` with detail
 `invalid_points` for these 25 rows. Compare the exact IDs, source keys,
 hashes and sequences to the review file. An additional mismatch or a
 different score requires investigation. Raw responses remain private.
+
+## Historical recovery in v1.26.0
+
+This release adds 14 individual singles, one team playoff single and two
+doubles from 16 competitions. The archive now preserves 90,521 singles,
+3,161 doubles and 8,947 fixtures. The site counts 90,484 singles, 3,161
+doubles and 8,944 fixtures. The historical register is unchanged.
+
+Each source row contains a single internal 0–0 placeholder. Removing it
+gives the only legal sequence consistent with the final score and keeps
+every played game in order. Match 229182 keeps its final 0–11. Match 70957
+has no assigned table or daily listing. The dated draw, result schedule
+and both participant cards support it. The two doubles retain the source
+pair labels and add no individual appearances. Match 109150 completes the
+seven results of fixture 238569. The recorded 4–3 team result stands.
+
+Replay the reviewed rows against a clean v1.25.0 import directory. Supply
+the 66 reviewed response pairs in a private directory under `ttscore/`.
+Use a fresh output directory.
+
+```sh
+python3 scripts/recover_draw_playoff_gaps.py --base /path/to/v1.25.0/imports \
+    --capture /private/reviewed-evidence --out /private/new-imports
+```
+
+The independent audit compares the original source scores literally. The
+17 new `mismatch` rows with detail `invalid_points` must match the IDs,
+source hashes and sequences in `data/reviewed-draw-playoff-gaps.json`.
+Together with the 25 earlier score repairs this accounts for 42 such
+differences. The weekly importer and its validation rules are unchanged.

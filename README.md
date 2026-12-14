@@ -10,17 +10,17 @@
 
 Free, open-source Greek table tennis statistics: **Python ingestion + a static, offline-ready website**. No database server, paid APIs, subscriptions or frontend dependencies. Independent project, not an official ΕΦΟΕπΑ service.
 
-The coverage figures below count preserved inputs. Published statistics exclude the voided A2 results, group walkovers and a repeated team sheet. The [historical correction notes](docs/OFFLINE_AUDIT.md#historical-corrections-in-v1250) explain which records count and how to verify the scores.
+The coverage figures below count preserved inputs. Published statistics exclude the voided A2 results, group walkovers and a repeated team sheet. The [historical correction notes](docs/OFFLINE_AUDIT.md#historical-corrections-in-v1250) explain which records count and how to verify the scores. The [v1.26.0 recovery notes](docs/OFFLINE_AUDIT.md#historical-recovery-in-v1260) cover 15 additional singles and two doubles.
 
 ## Current coverage — 14 December 2026
 
 - **521 publicly listed TTScore events**, reconciled across 2018–19 through 2026–27.
 - **1 additional legacy event** retained from the original prototype, labelled absent from the current catalog (522 displayed total).
-- **90,506 completed singles matches, 3,159 doubles matches and 8,947 team fixtures**, from 501 competitions across all nine listed seasons.
+- **90,521 completed singles matches, 3,161 doubles matches and 8,947 team fixtures**, from 501 competitions across all nine listed seasons.
 - **3,507 athletes**, linked by federation registration number where available, and **192 exact club names**.
 - **16 reviewed identity corrections** on the published site: 7 athletes the source recorded under a second registration number and 9 clubs under a second spelling. The CSVs keep the source's identities.
 - **347,004 official ranking records**: 12 age categories, 81 snapshot dates from 15 September 2018 to 30 November 2026.
-- **1,417 doubles matches identify all four members**; 1,742 preserve source pair labels without invented athlete links.
+- **1,417 doubles matches identify all four members**; 1,744 preserve source pair labels without invented athlete links.
 - **5,357 source issues** are recorded, including walkovers, unresolved fixtures and inconsistent scores. Coverage reports retain exclusion reasons and unplayed/bye counts.
 - The latest refresh checked **25 of 25 competitions** that were still in progress or newly listed, 19 of them already in the archive. **0 remain queued**, and 1 listings remain explicitly deferred; the coverage report gives their reasons. Results from active or undated events are limited to explicit, validated scores dated on or before 13 December 2026 and remain partial snapshots.
 

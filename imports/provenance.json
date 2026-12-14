@@ -630,7 +630,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 621,
+        "singles": 623,
         "status": "partial",
         "unplayed_or_bye": 2
       },
@@ -652,7 +652,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 768,
+        "singles": 769,
         "status": "partial",
         "unplayed_or_bye": 3
       },
@@ -800,7 +800,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 614,
+        "singles": 615,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -1159,7 +1159,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 500,
+        "singles": 501,
         "status": "partial",
         "unplayed_or_bye": 3
       },
@@ -1821,7 +1821,7 @@
           "knockout",
           "consolation"
         ],
-        "singles": 664,
+        "singles": 665,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -2301,7 +2301,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 792,
+        "singles": 793,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -3226,7 +3226,7 @@
         "categories_selected": 10,
         "categories_visited": 10,
         "compact_bracket_matches": 62,
-        "doubles": 41,
+        "doubles": 42,
         "explicit_bracket_byes": 32,
         "fixtures": 35,
         "groups_visited": 182,
@@ -5380,7 +5380,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 728,
+        "singles": 729,
         "status": "partial",
         "unplayed_or_bye": 7
       },
@@ -5422,7 +5422,7 @@
           "knockout"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 35,
+        "singles": 36,
         "status": "partial",
         "unplayed_or_bye": 6
       },
@@ -6235,7 +6235,7 @@
           "knockout",
           "consolation"
         ],
-        "singles": 587,
+        "singles": 588,
         "status": "partial",
         "unplayed_or_bye": 5
       },
@@ -6825,7 +6825,7 @@
         "categories_selected": 11,
         "categories_visited": 11,
         "compact_bracket_matches": 45,
-        "doubles": 110,
+        "doubles": 111,
         "explicit_bracket_byes": 16,
         "fixtures": 48,
         "groups_visited": 177,
@@ -7494,7 +7494,7 @@
           "knockout",
           "consolation"
         ],
-        "singles": 443,
+        "singles": 444,
         "status": "partial",
         "unplayed_or_bye": 1
       },
@@ -7691,7 +7691,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 250,
+        "singles": 251,
         "status": "partial",
         "unplayed_or_bye": 5
       },
@@ -7713,7 +7713,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 165,
+        "singles": 166,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -8131,7 +8131,7 @@
           "knockout"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 92,
+        "singles": 93,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -9477,7 +9477,7 @@
           "knockout",
           "consolation"
         ],
-        "singles": 225,
+        "singles": 226,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -47502,6 +47502,701 @@
         "source_id": "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281"
       }
     ],
+    "reviewed_draw_playoff_gaps": {
+      "entries": {
+        "ttscore-game-100931": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "efc45d7d2156949fa43cc61c8e57749d5190b058d4211c3f098bdc2ee4e9fd9c",
+          "event": "317",
+          "fixture": "",
+          "group": "82715",
+          "kind": "singles",
+          "pair": [
+            "20934",
+            "20857"
+          ],
+          "raw": "5:11|0:0|9:11|10:12",
+          "roster": "39e0ce95311fc38d558d52745b24690d85044a50cc82fa611f4cb803d598d899",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-a022fbba735d5bbe",
+            "club2_id": "club-name-8627c97cc66fae76",
+            "date": "2019-09-28",
+            "event_id": "ttscore-317",
+            "games": "5:11|9:11|10:12",
+            "id": "ttscore-game-100931",
+            "phase": "consolation",
+            "player1_id": "httf-26653",
+            "player2_id": "httf-26303",
+            "round": "0",
+            "score1": "0",
+            "score2": "3",
+            "source_id": "627e890adf885ef1e8b7279147c44a49de4f447d0f9daa5535320734cb3e24f0",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=82715&customer=24",
+            "status": "completed",
+            "winner_id": "httf-26303"
+          },
+          "source_key": "627e890adf885ef1e8b7279147c44a49de4f447d0f9daa5535320734cb3e24f0",
+          "summary": "c075a7c229cd9f7f0f6634632bc05cab5e3bd53ae655c878c203b39047676da6"
+        },
+        "ttscore-game-120057": {
+          "basis": "draw",
+          "category_id": "289",
+          "day_key": "ea71e0126272cd6431066081c9b149764e185d04162534f7e43607a3a4afa277",
+          "event": "350",
+          "fixture": "",
+          "group": "99776",
+          "kind": "singles",
+          "pair": [
+            "23662",
+            "23707"
+          ],
+          "raw": "11:6|11:8|0:0|7:11|11:8",
+          "roster": "e498489119823e6febadd54539fbcf278b407cdc8c77e5355316884b3d2a6dc3",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΜΠΑΙΔΩΝ",
+            "club1_id": "club-name-d6fd592da69f9e9f",
+            "club2_id": "club-name-fd5dbff440ddb938",
+            "date": "2020-02-01",
+            "event_id": "ttscore-350",
+            "games": "11:6|11:8|7:11|11:8",
+            "id": "ttscore-game-120057",
+            "phase": "knockout",
+            "player1_id": "httf-25827",
+            "player2_id": "httf-26149",
+            "round": "0",
+            "score1": "3",
+            "score2": "1",
+            "source_id": "aa84d4c809978af05f32e954f8aeb8d048a5aff26cdf1c36a2ec43ccd4bf462d",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=99776&customer=24",
+            "status": "completed",
+            "winner_id": "httf-25827"
+          },
+          "source_key": "aa84d4c809978af05f32e954f8aeb8d048a5aff26cdf1c36a2ec43ccd4bf462d",
+          "summary": "4a687838dc072bfb759eb30e55948fdf53cbbb7c6a204c31c214e1d4b0915d1e"
+        },
+        "ttscore-game-130946": {
+          "basis": "draw",
+          "category_id": "344",
+          "day_key": "ed799d700cf130030dd81b69920d59b83eb46a5cf2c63a7dae8a90bcfc45aef9",
+          "event": "409",
+          "fixture": "",
+          "group": "113276",
+          "kind": "doubles",
+          "pair": [
+            "",
+            ""
+          ],
+          "raw": "11:8|2:11|0:0|4:11|8:11",
+          "roster": "3a5a287d4097c6b4d80f5d7529cc1d70b60c776b2c06431d7e39e20a784e7797",
+          "row": {
+            "best_of": "5",
+            "category": "ΔΙΠΛΟ ΠΑΙΔΩΝ",
+            "date": "2021-06-21",
+            "event_id": "ttscore-409",
+            "games": "11:8|2:11|4:11|8:11",
+            "id": "ttscore-game-130946",
+            "identity_status": "source_pair_labels_only",
+            "phase": "knockout",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "side1_name": "ΔΕΡΝΕΞΗΣ. / ΚΑΛΛΙΑΣ",
+            "side2_name": "ΜΑΛΑΜΟΥΔ. / ΜΗΛΙΚΟΥΔ",
+            "source_id": "f33b8e5cf00b82d90828a4d9347cc1e11aa8d494d677b94991acdbf6d9421047",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=113276&customer=24",
+            "status": "completed",
+            "winner_side": "2"
+          },
+          "source_key": "f33b8e5cf00b82d90828a4d9347cc1e11aa8d494d677b94991acdbf6d9421047",
+          "summary": "e2c586a5235f94aa6da174bbd92118f773917599813b6c4bc8cc05a457cdcee7"
+        },
+        "ttscore-game-180955": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "378805330b0f4cdbacd3791f1c9c16682eb18792d1021649e8d855624fb599eb",
+          "event": "567",
+          "fixture": "",
+          "group": "158676",
+          "kind": "singles",
+          "pair": [
+            "33504",
+            "33514"
+          ],
+          "raw": "11:3|8:11|0:0|11:4|11:4",
+          "roster": "13232565a869ff90e0956ae4a7991b41243db16114f4ac515fb17f2d17b954c2",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-06d8351901140dcc",
+            "club2_id": "club-name-06d8351901140dcc",
+            "date": "2023-01-29",
+            "event_id": "ttscore-567",
+            "games": "11:3|8:11|11:4|11:4",
+            "id": "ttscore-game-180955",
+            "phase": "knockout",
+            "player1_id": "httf-26487",
+            "player2_id": "httf-27676",
+            "round": "0",
+            "score1": "3",
+            "score2": "1",
+            "source_id": "8d7401da4f880a95732cefb43f795cf3836b37e87fe113576b81615ae986f4fb",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=158676&customer=24",
+            "status": "completed",
+            "winner_id": "httf-26487"
+          },
+          "source_key": "8d7401da4f880a95732cefb43f795cf3836b37e87fe113576b81615ae986f4fb",
+          "summary": "45cb04eacc65a10978a64e25e86e174b2ced4532e6956ba42c5c0fe59542aeab"
+        },
+        "ttscore-game-181573": {
+          "basis": "draw",
+          "category_id": "288",
+          "day_key": "33d1ab182cd294cf1d058744f6aeee2bfc0fd516422f67ca5236e3a05cd088ca",
+          "event": "564",
+          "fixture": "",
+          "group": "159473",
+          "kind": "singles",
+          "pair": [
+            "33656",
+            "33638"
+          ],
+          "raw": "5:11|6:11|0:0|11:9|9:11",
+          "roster": "244a305e0159bea9d1fcc03207c45e0b11153e3a945abbb954ea2b7fa1d1815f",
+          "row": {
+            "best_of": "5",
+            "category": "ΜΙΝΙ ΠΑΜΠΑΙΔΩΝ",
+            "club1_id": "club-name-de4092c861c46241",
+            "club2_id": "club-name-e816f4bc222e9921",
+            "date": "2023-02-05",
+            "event_id": "ttscore-564",
+            "games": "5:11|6:11|11:9|9:11",
+            "id": "ttscore-game-181573",
+            "phase": "knockout",
+            "player1_id": "httf-27641",
+            "player2_id": "httf-26775",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "ae255f4709110c274066f204c3cfbeee1d6fb782b7a5336667427a63aa77a4a8",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=159473&customer=24",
+            "status": "completed",
+            "winner_id": "httf-26775"
+          },
+          "source_key": "ae255f4709110c274066f204c3cfbeee1d6fb782b7a5336667427a63aa77a4a8",
+          "summary": "97bcfa33a2f00a3a13ec84e2f3aae6acb265024a9eeefc13843533b4ab3d3273"
+        },
+        "ttscore-game-196106": {
+          "basis": "draw",
+          "category_id": "291",
+          "day_key": "727af8a0dea35de85268a3aff54b8d3a3284cc22dabede025e1b45489c4d84f0",
+          "event": "629",
+          "fixture": "",
+          "group": "171449",
+          "kind": "singles",
+          "pair": [
+            "37268",
+            "37381"
+          ],
+          "raw": "11:8|0:0|16:14|11:6",
+          "roster": "94b6e379812070663a430d911956b7168c0030feaa81d200cc10925143b66240",
+          "row": {
+            "best_of": "5",
+            "category": "ΕΦΗΒΩΝ",
+            "club1_id": "club-name-9b80ec67e419ed2b",
+            "club2_id": "club-name-82fe80414efa9691",
+            "date": "2023-10-01",
+            "event_id": "ttscore-629",
+            "games": "11:8|16:14|11:6",
+            "id": "ttscore-game-196106",
+            "phase": "knockout",
+            "player1_id": "httf-25531",
+            "player2_id": "httf-25573",
+            "round": "0",
+            "score1": "3",
+            "score2": "0",
+            "source_id": "e192805852b6807a49fd62217fea9d3cbead0332493f2846aef8774b91b6288b",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=171449&customer=24",
+            "status": "completed",
+            "winner_id": "httf-25531"
+          },
+          "source_key": "e192805852b6807a49fd62217fea9d3cbead0332493f2846aef8774b91b6288b",
+          "summary": "77327e54fc25781d59edb08094afbb1872ad65d3f323db29e442f201be3d110a"
+        },
+        "ttscore-game-215134": {
+          "basis": "draw",
+          "category_id": "355",
+          "day_key": "1eac06449962d2cb59f5e634f6871cc2ea5788defc222ffa56b478cc109e1869",
+          "event": "668",
+          "fixture": "",
+          "group": "188054",
+          "kind": "doubles",
+          "pair": [
+            "",
+            ""
+          ],
+          "raw": "3:11|3:11|0:0|3:11",
+          "roster": "3e1ab3ed56fa095cc55a5c7246f8b62ac6f7659b467ff2d233b29c80cb35cc68",
+          "row": {
+            "best_of": "5",
+            "category": "ΔΙΠΛΟ ΠΑΓΚΟΡΑΣΙΔΩΝ",
+            "date": "2024-04-14",
+            "event_id": "ttscore-668",
+            "games": "3:11|3:11|3:11",
+            "id": "ttscore-game-215134",
+            "identity_status": "source_pair_labels_only",
+            "phase": "knockout",
+            "round": "0",
+            "score1": "0",
+            "score2": "3",
+            "side1_name": "ΤΖΑΙΝ. / ΜΠΙΣΤΟΛΑ",
+            "side2_name": "CHEN. / ΤΑΣΙΟΥ",
+            "source_id": "f8d6bfb6b73552452c29de1783625cc02381e26275938fcabc2990f16b556160",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=188054&customer=24",
+            "status": "completed",
+            "winner_side": "2"
+          },
+          "source_key": "f8d6bfb6b73552452c29de1783625cc02381e26275938fcabc2990f16b556160",
+          "summary": "f96e30a7b520f996fe92445b6ad8274db4c6b74a1c12b1c42f4a117f6d8c69e1"
+        },
+        "ttscore-game-223560": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "ea92c5287ff1da2d1f6f231f4b8530729befec012fc3b22b74898b8d1fb4caec",
+          "event": "713",
+          "fixture": "",
+          "group": "194558",
+          "kind": "singles",
+          "pair": [
+            "42471",
+            "42418"
+          ],
+          "raw": "10:12|13:11|8:11|0:0|11:13",
+          "roster": "737084b9f568797a1467d86f43b877aa680fd0297291f7b448afc5e540585ca1",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-60cc44a349b14154",
+            "club2_id": "club-name-30bf0a19af073f76",
+            "date": "2024-10-20",
+            "event_id": "ttscore-713",
+            "games": "10:12|13:11|8:11|11:13",
+            "id": "ttscore-game-223560",
+            "phase": "consolation",
+            "player1_id": "httf-27618",
+            "player2_id": "httf-28155",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "59e8d3e39fe4d5531a7c22e2c31b4181de9b8215047b1c16e89082c48339a871",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=194558&customer=24",
+            "status": "completed",
+            "winner_id": "httf-28155"
+          },
+          "source_key": "59e8d3e39fe4d5531a7c22e2c31b4181de9b8215047b1c16e89082c48339a871",
+          "summary": "69cf077892347f8f81df8f466410514d3669b23343e99b63dac924c5bcd1cdd2"
+        },
+        "ttscore-game-227868": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "5817909b4b387689ef0f21bd4630626e053bad55a9b836b1b3f351dd916214f3",
+          "event": "729",
+          "fixture": "",
+          "group": "198912",
+          "kind": "singles",
+          "pair": [
+            "43269",
+            "43232"
+          ],
+          "raw": "11:5|5:11|7:11|0:0|2:11",
+          "roster": "71f6b0b11fe0a0886ce7901ef48bc0e60af0445e6524fd824545d7d6f85071dd",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-38db7c1ecaf1e04a",
+            "club2_id": "club-name-ba7f2187c3f20548",
+            "date": "2024-12-21",
+            "event_id": "ttscore-729",
+            "games": "11:5|5:11|7:11|2:11",
+            "id": "ttscore-game-227868",
+            "phase": "knockout",
+            "player1_id": "httf-27856",
+            "player2_id": "httf-27972",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "310b1f75599ce20a071510336592d4219ec73907ab78528288d1e2cd894662c6",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=198912&customer=24",
+            "status": "completed",
+            "winner_id": "httf-27972"
+          },
+          "source_key": "310b1f75599ce20a071510336592d4219ec73907ab78528288d1e2cd894662c6",
+          "summary": "8e9b04a6aa866e35209e26cfcd1f2dff70ec929778c5d4afda880cf36f4faf33"
+        },
+        "ttscore-game-229182": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "301444109dd6bfcad0188bb7a98ffa2fd9f6bc3e20cb614d6b6b66ea08f2972d",
+          "event": "730",
+          "fixture": "",
+          "group": "200293",
+          "kind": "singles",
+          "pair": [
+            "43229",
+            "43226"
+          ],
+          "raw": "8:11|7:11|0:0|0:11",
+          "roster": "6a98b33b1e027e7a590c17fd5a81b7a6cde4394f8328a2c7f9809a65a7f6826e",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-8603407f63c9b931",
+            "club2_id": "club-name-8603407f63c9b931",
+            "date": "2024-12-22",
+            "event_id": "ttscore-730",
+            "games": "8:11|7:11|0:11",
+            "id": "ttscore-game-229182",
+            "phase": "consolation",
+            "player1_id": "httf-28010",
+            "player2_id": "httf-28451",
+            "round": "0",
+            "score1": "0",
+            "score2": "3",
+            "source_id": "4ea7cfe17683cb44e660c86cfcb28f93c07889d3e66d572f48902639a942ab12",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=200293&customer=24",
+            "status": "completed",
+            "winner_id": "httf-28451"
+          },
+          "source_key": "4ea7cfe17683cb44e660c86cfcb28f93c07889d3e66d572f48902639a942ab12",
+          "summary": "d86730e873439196e7fab93543a1262357ddecca59f37f329a505c1f327226f8"
+        },
+        "ttscore-game-265915": {
+          "basis": "draw",
+          "category_id": "296",
+          "day_key": "c932e02dfa3f1bdd44c3aecc2ade55a70ab246e6c6a303a665362203a1fb8e17",
+          "event": "857",
+          "fixture": "",
+          "group": "233688",
+          "kind": "singles",
+          "pair": [
+            "50826",
+            "50755"
+          ],
+          "raw": "8:11|7:11|11:7|0:0|9:11",
+          "roster": "8d972e60f17a9c4beb03a86170a6078b1543e7b7d667d83dd46eb742196ce8af",
+          "row": {
+            "best_of": "5",
+            "category": "ΝΕΑΝΙΔΩΝ",
+            "club1_id": "club-name-acbd8740a795416c",
+            "club2_id": "club-name-8627c97cc66fae76",
+            "date": "2026-04-26",
+            "event_id": "ttscore-857",
+            "games": "8:11|7:11|11:7|9:11",
+            "id": "ttscore-game-265915",
+            "phase": "knockout",
+            "player1_id": "httf-26631",
+            "player2_id": "httf-26140",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "277c2623f06f7d0c48063cc4499fbba85d20d2fe5ca31fdf5f481948b655c095",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=233688&customer=24",
+            "status": "completed",
+            "winner_id": "httf-26140"
+          },
+          "source_key": "277c2623f06f7d0c48063cc4499fbba85d20d2fe5ca31fdf5f481948b655c095",
+          "summary": "31895cedf966a0148651dc55db6b0c81c20d82c3fb4649ccb59ddd04f54d0720"
+        },
+        "ttscore-game-62660": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "209482270e29e85ba6627ae54fe9b676b65eb0065d97b16cd44e6e841b540ecc",
+          "event": "226",
+          "fixture": "",
+          "group": "54088",
+          "kind": "singles",
+          "pair": [
+            "14419",
+            "14276"
+          ],
+          "raw": "11:9|11:5|0:0|13:15|11:3",
+          "roster": "bb7c63220e5c3b8a9b417eb0178bd1143114f90f8ead6269b1ab833fd162aa09",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-ceed1396e4501d9c",
+            "club2_id": "club-name-15a468e586f6ef91",
+            "date": "2018-11-11",
+            "event_id": "ttscore-226",
+            "games": "11:9|11:5|13:15|11:3",
+            "id": "ttscore-game-62660",
+            "phase": "knockout",
+            "player1_id": "httf-23699",
+            "player2_id": "httf-24559",
+            "round": "0",
+            "score1": "3",
+            "score2": "1",
+            "source_id": "a7c9f5b0e41aff9fcaf6eeca6a98c3b1d46f500ac352bb456268feb0f4c95035",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=54088&customer=24",
+            "status": "completed",
+            "winner_id": "httf-23699"
+          },
+          "source_key": "a7c9f5b0e41aff9fcaf6eeca6a98c3b1d46f500ac352bb456268feb0f4c95035",
+          "summary": "c592b665ffd4dba48cd392f108480354d7a1890abe12755539aa5455969dc288"
+        },
+        "ttscore-game-62798": {
+          "basis": "draw",
+          "category_id": "289",
+          "day_key": "0a211a82d1909419170da8faf48a43c48ddf954b1fb80abd093cef782fb6dbbe",
+          "event": "226",
+          "fixture": "",
+          "group": "54249",
+          "kind": "singles",
+          "pair": [
+            "14439",
+            "14506"
+          ],
+          "raw": "5:11|0:0|7:11|1:11",
+          "roster": "f1cbad7dc1e2c742028d60f7d6343fee64c51a990551e5e6426d58d9c9d239f5",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΜΠΑΙΔΩΝ",
+            "club1_id": "club-name-3d3609e97801c087",
+            "club2_id": "club-name-bd240d708dbb0758",
+            "date": "2018-11-10",
+            "event_id": "ttscore-226",
+            "games": "5:11|7:11|1:11",
+            "id": "ttscore-game-62798",
+            "phase": "knockout",
+            "player1_id": "httf-25929",
+            "player2_id": "httf-25354",
+            "round": "0",
+            "score1": "0",
+            "score2": "3",
+            "source_id": "fb5b19283b094071379dfe73b3b60be1f235f5fae50e48654cd28c10686eb9a4",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=54249&customer=24",
+            "status": "completed",
+            "winner_id": "httf-25354"
+          },
+          "source_key": "fb5b19283b094071379dfe73b3b60be1f235f5fae50e48654cd28c10686eb9a4",
+          "summary": "c18473f22b0e657d892c9daf1fcac505c816556e571e71fba0130769c2a54c60"
+        },
+        "ttscore-game-64335": {
+          "basis": "draw",
+          "category_id": "294",
+          "day_key": "f702f4775286b4bad650dde8ce0a676088ec5030cd06c96178cc82f2c2899606",
+          "event": "228",
+          "fixture": "",
+          "group": "55522",
+          "kind": "singles",
+          "pair": [
+            "14560",
+            "14912"
+          ],
+          "raw": "13:11|10:12|0:0|2:11|4:11",
+          "roster": "55f127835ad84a9c3346a5220e883674aeac4df799be8cfb76ae9c2f737cfe7f",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΓΚΟΡΑΣΙΔΩΝ",
+            "club1_id": "club-name-d6fd592da69f9e9f",
+            "club2_id": "club-name-e816f4bc222e9921",
+            "date": "2018-11-24",
+            "event_id": "ttscore-228",
+            "games": "13:11|10:12|2:11|4:11",
+            "id": "ttscore-game-64335",
+            "phase": "knockout",
+            "player1_id": "httf-25438",
+            "player2_id": "httf-25655",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "28550def75d040c7aa80237e32bace5720f14ab509f2fd4ad1849cff90e299c9",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=55522&customer=24",
+            "status": "completed",
+            "winner_id": "httf-25655"
+          },
+          "source_key": "28550def75d040c7aa80237e32bace5720f14ab509f2fd4ad1849cff90e299c9",
+          "summary": "f25592b37cd25aaa067224a7d5fb09998fe5da369f70159ab3b63412bd29cda1"
+        },
+        "ttscore-game-70957": {
+          "basis": "draw",
+          "category_id": "290",
+          "day_key": "9d6e71f2e1b52ba9476df07bab74eaa6ee56fe8508cc2452073cee9e75f9683f",
+          "event": "244",
+          "fixture": "",
+          "group": "61166",
+          "kind": "singles",
+          "pair": [
+            "15893",
+            "15897"
+          ],
+          "raw": "11:7|14:16|0:0|11:9|11:8",
+          "roster": "f646723b7f31e4ebc3ff18f49cb23a3a893d6c1bd132573ebf089778ba1f1721",
+          "row": {
+            "best_of": "5",
+            "category": "ΠΑΙΔΩΝ",
+            "club1_id": "club-name-bd240d708dbb0758",
+            "club2_id": "club-name-ec0819c373738037",
+            "date": "2019-01-13",
+            "event_id": "ttscore-244",
+            "games": "11:7|14:16|11:9|11:8",
+            "id": "ttscore-game-70957",
+            "phase": "consolation",
+            "player1_id": "httf-25353",
+            "player2_id": "httf-25553",
+            "round": "0",
+            "score1": "3",
+            "score2": "1",
+            "source_id": "a4c71a0588d697cbdc333f24ca5f01401fa66ab507a84bb751723d7fc6f78229",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=61166&customer=24",
+            "status": "completed",
+            "winner_id": "httf-25353"
+          },
+          "source_key": "a4c71a0588d697cbdc333f24ca5f01401fa66ab507a84bb751723d7fc6f78229",
+          "summary": "595889eaf91426407ae2be18f6cf722334e267e9199070fc56e41e972ac99b6e"
+        },
+        "ttscore-game-83412": {
+          "basis": "draw",
+          "category_id": "291",
+          "day_key": "b4f2deda3556f4c09ff8e3a4d18316c88b0463de34d41b86604f6afaf145e047",
+          "event": "268",
+          "fixture": "",
+          "group": "72445",
+          "kind": "singles",
+          "pair": [
+            "18303",
+            "18412"
+          ],
+          "raw": "7:11|7:11|11:9|0:0|10:12",
+          "roster": "13669397c45c88b3d05ac11c02faa3089369756447ff870ea33e22dc84b80e8d",
+          "row": {
+            "best_of": "5",
+            "category": "ΕΦΗΒΩΝ",
+            "club1_id": "club-name-5425af6e7d292e7a",
+            "club2_id": "club-name-8d31e93018e73a54",
+            "date": "2019-03-31",
+            "event_id": "ttscore-268",
+            "games": "7:11|7:11|11:9|10:12",
+            "id": "ttscore-game-83412",
+            "phase": "knockout",
+            "player1_id": "httf-24051",
+            "player2_id": "httf-24781",
+            "round": "0",
+            "score1": "1",
+            "score2": "3",
+            "source_id": "715062dfbe72f472e785e12be58bef0eb0d94ddb284f2d147d76af1f45192e32",
+            "source_url": "https://app.ttscore.io/rounds_schedule2.php?group=72445&customer=24",
+            "status": "completed",
+            "winner_id": "httf-24781"
+          },
+          "source_key": "715062dfbe72f472e785e12be58bef0eb0d94ddb284f2d147d76af1f45192e32",
+          "summary": "106387f9ce69acca89085f190bb43f51c6288eadf5cdf6fda0a340ae08ec0de8"
+        },
+        "ttscore-team-game-109150": {
+          "basis": "team",
+          "day_key": "",
+          "event": "754",
+          "fixture": "238569",
+          "kind": "singles",
+          "raw": "11:6|11:6|8:11|0:0|12:10",
+          "roster": "",
+          "row": {
+            "best_of": "5",
+            "category": "ΑΝΔΡΕΣ playoff 5-8",
+            "club1_id": "club-name-ceed1396e4501d9c",
+            "club2_id": "club-name-54404297097055c4",
+            "date": "2025-03-09",
+            "event_id": "ttscore-754",
+            "fixture_id": "ttscore-game-238569",
+            "games": "11:6|11:6|8:11|12:10",
+            "id": "ttscore-team-game-109150",
+            "phase": "groups",
+            "player1_id": "httf-21687",
+            "player2_id": "httf-24781",
+            "round": "2",
+            "score1": "3",
+            "score2": "1",
+            "source_id": "0f4e4b86c19f569c1725f74f49677a0d2da56e56e06f06ca03f31bea54def862",
+            "source_url": "https://app.ttscore.io/game-team.php?game=238569&customer=24",
+            "status": "completed",
+            "winner_id": "httf-21687"
+          },
+          "source_key": "0f4e4b86c19f569c1725f74f49677a0d2da56e56e06f06ca03f31bea54def862",
+          "summary": "2363a14619d1f2e9a9d784a7d8ea23b3f933c0e3444485fabda23059058fc0e2"
+        }
+      },
+      "evidence": {
+        "0a211a82d1909419170da8faf48a43c48ddf954b1fb80abd093cef782fb6dbbe": "8f08440de8cc18dc33bb7a42e0b55cdc559e88fe68267fe4fd192c1144ab06df",
+        "0f4e4b86c19f569c1725f74f49677a0d2da56e56e06f06ca03f31bea54def862": "b206da1cc1ada06945818256732ca523fb5bdaa59f45f3be7dba694657d5e083",
+        "106387f9ce69acca89085f190bb43f51c6288eadf5cdf6fda0a340ae08ec0de8": "4422cb5ee73dbebd64201b613203bbc51f34afb5e7cece2172029990e4343456",
+        "13232565a869ff90e0956ae4a7991b41243db16114f4ac515fb17f2d17b954c2": "2acf0763bf01256db1acadf9c4ab059b84f479917ffcc79a053cf2a77e07e9f1",
+        "13669397c45c88b3d05ac11c02faa3089369756447ff870ea33e22dc84b80e8d": "f5a5d890b5d6b84a30448372f1603b74d860371ab02e1fcbb2b301e568a5229c",
+        "1eac06449962d2cb59f5e634f6871cc2ea5788defc222ffa56b478cc109e1869": "c3279b97afce9017d42b4fcec58bb807d33e31494ad263d05c048a93cbd928a5",
+        "209482270e29e85ba6627ae54fe9b676b65eb0065d97b16cd44e6e841b540ecc": "b117c41459a3c72d0b1a5671ef4efdd8952907f4b57cd362f7ab533ddb211f38",
+        "2363a14619d1f2e9a9d784a7d8ea23b3f933c0e3444485fabda23059058fc0e2": "49e885e80c827ba6c581a9edf2a49e6082c7616cdf290bc86f028d20bf969df6",
+        "244a305e0159bea9d1fcc03207c45e0b11153e3a945abbb954ea2b7fa1d1815f": "9c2810758f692e6b62e6f7d11020f61e9ff001ef96069cac439908f65ceba69e",
+        "277c2623f06f7d0c48063cc4499fbba85d20d2fe5ca31fdf5f481948b655c095": "c98a43313218fc34008b8fea07ea580bea5d45b71f0920b61fbeb8e08a3c9ceb",
+        "28550def75d040c7aa80237e32bace5720f14ab509f2fd4ad1849cff90e299c9": "5c2fea587cacf0aa535f1e46cfe0b669c4f51177537d4efcd9bb817e43516e76",
+        "301444109dd6bfcad0188bb7a98ffa2fd9f6bc3e20cb614d6b6b66ea08f2972d": "5fb3e3e4ff4bc4cd8f80c5846d1e27848cdd0fd0f4bcd840d8cd3b171d37dc11",
+        "310b1f75599ce20a071510336592d4219ec73907ab78528288d1e2cd894662c6": "38372f64afdedfc417faf17fd480ef32f306962a913aa5e993b8122fbdc40b40",
+        "31895cedf966a0148651dc55db6b0c81c20d82c3fb4649ccb59ddd04f54d0720": "f69ae0e5449fbc57751504b4e27b986e9acf01a84ef1d01593f95ce4d4e3936b",
+        "33d1ab182cd294cf1d058744f6aeee2bfc0fd516422f67ca5236e3a05cd088ca": "0a9da0e3f3839b5ff5b91d88a49dececf13af97048d63e482100793cd24525ef",
+        "378805330b0f4cdbacd3791f1c9c16682eb18792d1021649e8d855624fb599eb": "8bf1679e901905c2260c760890ffc05f29618277e3ba96d15af97f01d2ef97e1",
+        "39e0ce95311fc38d558d52745b24690d85044a50cc82fa611f4cb803d598d899": "4fbebe7f5307da3ba3ab29e1840edfca03db978e3395405a0d2611f332313d77",
+        "3a5a287d4097c6b4d80f5d7529cc1d70b60c776b2c06431d7e39e20a784e7797": "4fe5aba15d21b2e6481a181cd7db13f9209bc52aead4df37cea3bbbf00fe9181",
+        "3e1ab3ed56fa095cc55a5c7246f8b62ac6f7659b467ff2d233b29c80cb35cc68": "8e4ebc7fc1adc71a13614740ab124d03e005641ff856e60fd6019a7976dfa7e2",
+        "45cb04eacc65a10978a64e25e86e174b2ced4532e6956ba42c5c0fe59542aeab": "a50a325c257595ffb5ee4a68753762d3abac26f0ea07a46d6acc95c437705d58",
+        "4a687838dc072bfb759eb30e55948fdf53cbbb7c6a204c31c214e1d4b0915d1e": "b1c806d0dd34d345ab6052b1900779b9383dec6a317bb3694ad561f833aae09b",
+        "4ea7cfe17683cb44e660c86cfcb28f93c07889d3e66d572f48902639a942ab12": "7827babbd1b32bafe8c7fcb6b5fa4f23ec1ca7d05c34f1d3d4520b17e5ced02e",
+        "55f127835ad84a9c3346a5220e883674aeac4df799be8cfb76ae9c2f737cfe7f": "a224260da50d961e25396a89eb5b92b077f0253fcd6e605f1fff007fe62af9d8",
+        "5817909b4b387689ef0f21bd4630626e053bad55a9b836b1b3f351dd916214f3": "4227ec79341056acdeee579cb800aa4700edb1a8eeeb9708bb20c361d0f7f68c",
+        "595889eaf91426407ae2be18f6cf722334e267e9199070fc56e41e972ac99b6e": "f43c618a3e39dcc7729513ac375bb5daa4439e42edce70485c7d8ba7c4fb7eee",
+        "59e8d3e39fe4d5531a7c22e2c31b4181de9b8215047b1c16e89082c48339a871": "12238ea853f0b4c87c6366be94d556ba8ddc52ff94fd989852871a41e26d169a",
+        "627e890adf885ef1e8b7279147c44a49de4f447d0f9daa5535320734cb3e24f0": "f86763e3142f583acfb7f40df39ceb5aa1c0c06b9fd16763a32a7769abe01bfc",
+        "69cf077892347f8f81df8f466410514d3669b23343e99b63dac924c5bcd1cdd2": "07ecd66756c85f75698403071bd7121e0fa6e154e464910eab922cc431e06142",
+        "6a98b33b1e027e7a590c17fd5a81b7a6cde4394f8328a2c7f9809a65a7f6826e": "cd3ccde0553ec46632bf6fe1f4d13f6a882995c206a445da3cbed04bdadfa1c4",
+        "715062dfbe72f472e785e12be58bef0eb0d94ddb284f2d147d76af1f45192e32": "9e32e8cce1eeb0a392de67cbf24c2a6c8d064125facadf1409da3a41c1a453f2",
+        "71f6b0b11fe0a0886ce7901ef48bc0e60af0445e6524fd824545d7d6f85071dd": "29b90cc08519aeb552fd652b52b20783b0875aec605bc989b5311f78106f8135",
+        "727af8a0dea35de85268a3aff54b8d3a3284cc22dabede025e1b45489c4d84f0": "76782da8f9b98f1aecd54216df30d53003ced9c70cd5254418dbf4142aed000e",
+        "737084b9f568797a1467d86f43b877aa680fd0297291f7b448afc5e540585ca1": "60696041c42756e77130fc833eefaf82da8d6695a6ef7c87effd1b1c81d5ecdc",
+        "77327e54fc25781d59edb08094afbb1872ad65d3f323db29e442f201be3d110a": "befd22002b6f4e93ba3fbb9997350b6e4b8f4db617a20c500bd83fdc0dc36c88",
+        "8d7401da4f880a95732cefb43f795cf3836b37e87fe113576b81615ae986f4fb": "19119b2b16d197e2620767ecb9569379c5fa8fd4323e2977111c81a2a48cdb6b",
+        "8d972e60f17a9c4beb03a86170a6078b1543e7b7d667d83dd46eb742196ce8af": "1735dc89db6bf51f8cb57634d5bbe4334c44f4d6fe3aeb6a21fc29dcff442f40",
+        "8e9b04a6aa866e35209e26cfcd1f2dff70ec929778c5d4afda880cf36f4faf33": "c74860e39916eaeff87f7545ac0331081ad7d679c1f80b403983372bfcff6068",
+        "94b6e379812070663a430d911956b7168c0030feaa81d200cc10925143b66240": "97ddbbbdfb3cf3075c96a8dc07dee9379e97f455d68cfed05160ecc4cdcaf713",
+        "97bcfa33a2f00a3a13ec84e2f3aae6acb265024a9eeefc13843533b4ab3d3273": "5e8ee29a80ea4a05521def86fa05447f9ec36d2eeb5f9a0d95066006493e20dd",
+        "9d6e71f2e1b52ba9476df07bab74eaa6ee56fe8508cc2452073cee9e75f9683f": "316117979ca59cd06fc153e0c1351b806290ec4691d5c74c63891225582d9af1",
+        "a4c71a0588d697cbdc333f24ca5f01401fa66ab507a84bb751723d7fc6f78229": "9cf7c97649799ab8a0b9345cac4ec51f9e1c7b1051e99b05eaa11e1a513fceda",
+        "a7c9f5b0e41aff9fcaf6eeca6a98c3b1d46f500ac352bb456268feb0f4c95035": "6731a1690bfdde7aab1e9dce3c16c01ab1fede11d9614b8c412575ca33fb9e05",
+        "aa84d4c809978af05f32e954f8aeb8d048a5aff26cdf1c36a2ec43ccd4bf462d": "988e8b8c4e398359d5b441ccae5a2f4c104f541e6735c0b40b6c1f251e2017a5",
+        "ae255f4709110c274066f204c3cfbeee1d6fb782b7a5336667427a63aa77a4a8": "d9d4ad8be5d508b3f135d0ce0bed9b52151f22faae156dc1dd6f1c819bfbe253",
+        "b4f2deda3556f4c09ff8e3a4d18316c88b0463de34d41b86604f6afaf145e047": "77561802789d7e7fa7f0cdd1e7a636835b1d0744fba8be60a0f43a19f48457af",
+        "bb7c63220e5c3b8a9b417eb0178bd1143114f90f8ead6269b1ab833fd162aa09": "f4a28ae7a966eb41d8e3b5718426b17e4ccdda8250def3e02b5a0ca353688697",
+        "c075a7c229cd9f7f0f6634632bc05cab5e3bd53ae655c878c203b39047676da6": "1d1a8756b5c636cb036ae43bd353b53dcd03308613c8671b72766013f111bbfa",
+        "c18473f22b0e657d892c9daf1fcac505c816556e571e71fba0130769c2a54c60": "19d154c5d02a95be35199bca05c7753185b4852dd6f8ad300d535da289ac1950",
+        "c592b665ffd4dba48cd392f108480354d7a1890abe12755539aa5455969dc288": "d5aa82ff25624de5ee6010bab7c551a87dad926c0911fc636383bfdcbfbfe7a4",
+        "c932e02dfa3f1bdd44c3aecc2ade55a70ab246e6c6a303a665362203a1fb8e17": "71cf116106b2e0b6c0b4106dca804452db51c5027689c105726b069fb1a72b26",
+        "d86730e873439196e7fab93543a1262357ddecca59f37f329a505c1f327226f8": "120b97b68faee63c58661d1d2705cc2e225e3b2df98addd4fedafad62c2b4991",
+        "e192805852b6807a49fd62217fea9d3cbead0332493f2846aef8774b91b6288b": "73e2a0d950dd328b4fb4356d6ffb8dde237f4c70bb1af9602fea48ac62bc435d",
+        "e2c586a5235f94aa6da174bbd92118f773917599813b6c4bc8cc05a457cdcee7": "5f4a2d7c449056218ec1be4d7b7bd90759c5e21714832500a9e2b58442e08029",
+        "e498489119823e6febadd54539fbcf278b407cdc8c77e5355316884b3d2a6dc3": "2f26b60de72491cb4f7d687e3fa8e707f75b68b0565e989b95f3481edadb12d6",
+        "ea71e0126272cd6431066081c9b149764e185d04162534f7e43607a3a4afa277": "90985164e499ed81f2ff73508e71560e42fd9b7e23410cc988271928cc16272e",
+        "ea92c5287ff1da2d1f6f231f4b8530729befec012fc3b22b74898b8d1fb4caec": "3111b206698332841640abf256f55a87d313da966a8f127e12869414797b9c80",
+        "ed799d700cf130030dd81b69920d59b83eb46a5cf2c63a7dae8a90bcfc45aef9": "6eb04f0debcae7aae0601bd795973c5fdbf86ead78f8eddb26629862f4d3b62e",
+        "efc45d7d2156949fa43cc61c8e57749d5190b058d4211c3f098bdc2ee4e9fd9c": "b5e50c1fa0ea6fb13773922d26871f4028e1457d1927895f503ac681f394f7de",
+        "f1cbad7dc1e2c742028d60f7d6343fee64c51a990551e5e6426d58d9c9d239f5": "ab064de92bdaf0c5e156db4177cf888c3de61cae69d3581c3e6482ad1de0a5c3",
+        "f25592b37cd25aaa067224a7d5fb09998fe5da369f70159ab3b63412bd29cda1": "a19c11de85eace949e2548c21e65e14ecf09df4a88f27fab48be9fb4baf6c890",
+        "f33b8e5cf00b82d90828a4d9347cc1e11aa8d494d677b94991acdbf6d9421047": "36416f6682b540609f4ce853e0d3389359d885e6ee9d7035dc21b5ffd27d3dc0",
+        "f646723b7f31e4ebc3ff18f49cb23a3a893d6c1bd132573ebf089778ba1f1721": "0a2f55809b684f2724b8948921e791251c8479285c2b4b023960f1125856f823",
+        "f702f4775286b4bad650dde8ce0a676088ec5030cd06c96178cc82f2c2899606": "a2a03ba7fc8721e5019e86c0b5fc764e63520a226e504cc0d3348824b4e6b0ea",
+        "f8d6bfb6b73552452c29de1783625cc02381e26275938fcabc2990f16b556160": "4202e1920deec5dc5453c4a7b60afd28f878a813555638c76efc89efc1f86233",
+        "f96e30a7b520f996fe92445b6ad8274db4c6b74a1c12b1c42f4a117f6d8c69e1": "04bbd4b0379ccb8efb70520ac1ba4a6d2160905082e89f5ea4f3b9158817c13c",
+        "fb5b19283b094071379dfe73b3b60be1f235f5fae50e48654cd28c10686eb9a4": "a6abbbdfa9d6a2fec4bec6d00b9f8ac59e6c8f6f2d0e049baad22de695db8c4a"
+      },
+      "reviewed": "2026-12-14"
+    },
     "reviewed_individual_leagues": {
       "506": {
         "category": "401",
@@ -49358,12 +50053,12 @@
       },
       "754": {
         "doubles_imported": 6,
-        "excluded_rows": 28,
+        "excluded_rows": 27,
         "fixtures_discovered": 28,
         "fixtures_imported": 18,
         "historical_complete": false,
-        "review_rows": 1,
-        "singles_imported": 92,
+        "review_rows": 0,
+        "singles_imported": 93,
         "unused_rows": 27
       },
       "755": {
@@ -49600,10 +50295,10 @@
   },
   "csv_sha256": {
     "clubs.csv": "b3fb379edb1ef0e258cd7a3b117828d97f9912db1dae0e74e94e0b836af2811b",
-    "doubles.csv": "475e5666e9cc5735781649c489bafa8ed3973358c25a24925b8af6dff574ddd8",
+    "doubles.csv": "b6ce0be5111dcfe321d7bba6c2c02f4dc1dc413fb926f2a76ad407226896b2f9",
     "events.csv": "1053fdbadbce9462381e8406d30dd78bd97263e09675c747fa51d65d30247b76",
     "fixtures.csv": "8c00619e7e5b63432f220cb02e981e9cfb05cba778ce9b3a82aa6c836c0c294d",
-    "matches.csv": "7d0d0cb323538cf12cba3b1268e1570e43933f2de54eade7e7fc33a282b20f5b",
+    "matches.csv": "880c712dea92484692e9bd0a2a8286965bf76290c7bd45a0ac0e5dfcb6e89c30",
     "players.csv": "6a874fb805c45552a6bf128c2063065b6e39c7d210401fe6e9b430eca3a88d81",
     "rankings.csv": "b201db2865c702b9bd366064a08e0dbf6d349cd3cc5a925989ce244f4470edb3"
   },
@@ -66486,6 +67181,19 @@
       },
       "retrieved_at": "2026-11-20T17:35:33+00:00",
       "sha256": "650342dcb759141cb22ed7510df16502dba2cebbca718a4eebcbbea750252513",
+      "status": 200
+    },
+    "0a211a82d1909419170da8faf48a43c48ddf954b1fb80abd093cef782fb6dbbe": {
+      "bytes": 187979,
+      "request": {
+        "form": {
+          "date": "2018-11-10"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=226&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:51+00:00",
+      "sha256": "8f08440de8cc18dc33bb7a42e0b55cdc559e88fe68267fe4fd192c1144ab06df",
       "status": 200
     },
     "0a22b85b60e139499a524a64ed0a8025efea44b0ee53ddbdeceb77d0b7855df3": {
@@ -102826,6 +103534,19 @@
       "sha256": "7024efafcae190707c7c4f6802fece6d82d88ce9a91b48510145666d937b6e42",
       "status": 200
     },
+    "1eac06449962d2cb59f5e634f6871cc2ea5788defc222ffa56b478cc109e1869": {
+      "bytes": 35495,
+      "request": {
+        "form": {
+          "date": "2024-04-14"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=668&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:49+00:00",
+      "sha256": "c3279b97afce9017d42b4fcec58bb807d33e31494ad263d05c048a93cbd928a5",
+      "status": 200
+    },
     "1eac838c46d2fc296f2e038730f67430b2b914d06329881042a6e1e8bc788983": {
       "bytes": 562,
       "request": {
@@ -105990,6 +106711,19 @@
       },
       "retrieved_at": "2026-11-20T17:54:59+00:00",
       "sha256": "1118ed02fcd790e8869a6c323623f0971256876a68758ebe98cd18107c21618d",
+      "status": 200
+    },
+    "209482270e29e85ba6627ae54fe9b676b65eb0065d97b16cd44e6e841b540ecc": {
+      "bytes": 96158,
+      "request": {
+        "form": {
+          "date": "2018-11-11"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=226&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:39+00:00",
+      "sha256": "b117c41459a3c72d0b1a5671ef4efdd8952907f4b57cd362f7ab533ddb211f38",
       "status": 200
     },
     "209752baa5b3d0eb114656daf6f2ee84d6fac72a63febe7c28c7731e8f182352": {
@@ -132917,6 +133651,19 @@
       "sha256": "d17bbb2173b8626f585748d2043fa076bb436d3059d3eec6a9d4df0c2b96fe53",
       "status": 200
     },
+    "301444109dd6bfcad0188bb7a98ffa2fd9f6bc3e20cb614d6b6b66ea08f2972d": {
+      "bytes": 76863,
+      "request": {
+        "form": {
+          "date": "2024-12-22"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=730&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:28+00:00",
+      "sha256": "5fb3e3e4ff4bc4cd8f80c5846d1e27848cdd0fd0f4bcd840d8cd3b171d37dc11",
+      "status": 200
+    },
     "301c4a66ac9d1dc9e7ea3aad9162c9420963e2169af810e5730aeb080ae7e57e": {
       "bytes": 5132,
       "request": {
@@ -138992,6 +139739,19 @@
       "sha256": "c2e59ce0afdc8017c99858c1851b1357de6b5973247ac54c168d3760d31cae75",
       "status": 200
     },
+    "33d1ab182cd294cf1d058744f6aeee2bfc0fd516422f67ca5236e3a05cd088ca": {
+      "bytes": 130480,
+      "request": {
+        "form": {
+          "date": "2023-02-05"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=564&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:41+00:00",
+      "sha256": "0a9da0e3f3839b5ff5b91d88a49dececf13af97048d63e482100793cd24525ef",
+      "status": 200
+    },
     "33d25c2f23f5574e67e4213e666f758776220cb01ee12bff397b14bc63a969ce": {
       "bytes": 788,
       "request": {
@@ -144797,6 +145557,19 @@
       },
       "retrieved_at": "2026-11-20T18:15:34+00:00",
       "sha256": "657c96905f27117ba8e99360122311dd877f5d644cbc1c1e7e02524c021e5274",
+      "status": 200
+    },
+    "378805330b0f4cdbacd3791f1c9c16682eb18792d1021649e8d855624fb599eb": {
+      "bytes": 17076,
+      "request": {
+        "form": {
+          "date": "2023-01-29"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=567&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:34+00:00",
+      "sha256": "8bf1679e901905c2260c760890ffc05f29618277e3ba96d15af97f01d2ef97e1",
       "status": 200
     },
     "378ba5944c49c5945950aabd4b8868fbcaf4874b15ce55f99b4da41c34541015": {
@@ -199673,6 +200446,19 @@
       "sha256": "84cec777278e359e4daa55b0d180bed4dbdee4d951c2301fc1c3169b756ee76c",
       "status": 200
     },
+    "5817909b4b387689ef0f21bd4630626e053bad55a9b836b1b3f351dd916214f3": {
+      "bytes": 79107,
+      "request": {
+        "form": {
+          "date": "2024-12-21"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=729&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:23+00:00",
+      "sha256": "4227ec79341056acdeee579cb800aa4700edb1a8eeeb9708bb20c361d0f7f68c",
+      "status": 200
+    },
     "581835084c35801b7da322031d98a8f653ed8c68e02b14bdace55b5217b23cb3": {
       "bytes": 6654,
       "request": {
@@ -243534,6 +244320,19 @@
       },
       "retrieved_at": "2026-11-20T17:05:21+00:00",
       "sha256": "27305f78ea7dc8fdaf9633f03db9e4e8752af48ea57d45ec795ec8af1e9cabb5",
+      "status": 200
+    },
+    "727af8a0dea35de85268a3aff54b8d3a3284cc22dabede025e1b45489c4d84f0": {
+      "bytes": 125897,
+      "request": {
+        "form": {
+          "date": "2023-10-01"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=629&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:45+00:00",
+      "sha256": "76782da8f9b98f1aecd54216df30d53003ced9c70cd5254418dbf4142aed000e",
       "status": 200
     },
     "727b60b4471e52a4db8689c11fb6f706c4f32917ecb8237cb7c9e2555b432cae": {
@@ -317400,6 +318199,19 @@
       "sha256": "525776f915ef3dfeb01099919bbbd72ddb46c118ab3532fb4156c1efb4768636",
       "status": 200
     },
+    "9d6e71f2e1b52ba9476df07bab74eaa6ee56fe8508cc2452073cee9e75f9683f": {
+      "bytes": 78127,
+      "request": {
+        "form": {
+          "date": "2019-01-13"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=244&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:37+00:00",
+      "sha256": "316117979ca59cd06fc153e0c1351b806290ec4691d5c74c63891225582d9af1",
+      "status": 200
+    },
     "9d6f1ce5ee362fd075494a14e5b7dc01f562b0e26a858e3e626e1326ca225d1f": {
       "bytes": 1814,
       "request": {
@@ -357487,6 +358299,19 @@
       "sha256": "38ba231c1df6573da3a388febad9004cab62b3882ca65dcb4d21a98f547d6c04",
       "status": 200
     },
+    "b4f2deda3556f4c09ff8e3a4d18316c88b0463de34d41b86604f6afaf145e047": {
+      "bytes": 85447,
+      "request": {
+        "form": {
+          "date": "2019-03-31"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=268&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:33+00:00",
+      "sha256": "77561802789d7e7fa7f0cdd1e7a636835b1d0744fba8be60a0f43a19f48457af",
+      "status": 200
+    },
     "b4f4b05055292089f065c0ee13d4ce98fc2acbbb31b9a643c91e8dd5e4bfc014": {
       "bytes": 789,
       "request": {
@@ -391674,6 +392499,19 @@
       },
       "retrieved_at": "2026-11-20T16:11:33+00:00",
       "sha256": "05953a99c9f54003fdecec42100fba76a0f69a0d57d88f92fe193892c0e58c1b",
+      "status": 200
+    },
+    "c932e02dfa3f1bdd44c3aecc2ade55a70ab246e6c6a303a665362203a1fb8e17": {
+      "bytes": 50710,
+      "request": {
+        "form": {
+          "date": "2026-04-26"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=857&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:22+00:00",
+      "sha256": "71cf116106b2e0b6c0b4106dca804452db51c5027689c105726b069fb1a72b26",
       "status": 200
     },
     "c935ebcb7de1fd1aacf8a3dd08b15d61a05e0de40de87617b7a99f61ab3ef955": {
@@ -448808,6 +449646,19 @@
       "sha256": "1c714c28bd420709e7a9bad6639ae7048eb46eb592b251b682e7cc0d9f173b60",
       "status": 200
     },
+    "ea71e0126272cd6431066081c9b149764e185d04162534f7e43607a3a4afa277": {
+      "bytes": 228958,
+      "request": {
+        "form": {
+          "date": "2020-02-01"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=350&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:29+00:00",
+      "sha256": "90985164e499ed81f2ff73508e71560e42fd9b7e23410cc988271928cc16272e",
+      "status": 200
+    },
     "ea7727c86c43fd6948867972f70be611670d60a122f305228642cb7941a9012c": {
       "bytes": 749,
       "request": {
@@ -448955,6 +449806,19 @@
       },
       "retrieved_at": "2026-11-20T21:31:42+00:00",
       "sha256": "d0ccc1fa75f8bda050cb31cc3567624c615e4fe839fff51d910de6835bc1f26e",
+      "status": 200
+    },
+    "ea92c5287ff1da2d1f6f231f4b8530729befec012fc3b22b74898b8d1fb4caec": {
+      "bytes": 82813,
+      "request": {
+        "form": {
+          "date": "2024-10-20"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=713&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:30+00:00",
+      "sha256": "3111b206698332841640abf256f55a87d313da966a8f127e12869414797b9c80",
       "status": 200
     },
     "ea93cdf6af269cbc6065aa2552c2d2853fdabf865eae12f8258832f99e77e442": {
@@ -454272,6 +455136,19 @@
       "sha256": "ddf2991a797c03bc55b424dfe30039ab52e35d832bc8b4d1b85010b75cad4a82",
       "status": 200
     },
+    "ed799d700cf130030dd81b69920d59b83eb46a5cf2c63a7dae8a90bcfc45aef9": {
+      "bytes": 19234,
+      "request": {
+        "form": {
+          "date": "2021-06-21"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=409&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:48+00:00",
+      "sha256": "6eb04f0debcae7aae0601bd795973c5fdbf86ead78f8eddb26629862f4d3b62e",
+      "status": 200
+    },
     "ed7bc21fb210638c1633c6bf7c92f888e07fcdfa3dd2c58f3298843e8f873e48": {
       "bytes": 560,
       "request": {
@@ -458251,6 +459128,19 @@
       },
       "retrieved_at": "2026-11-20T15:48:43+00:00",
       "sha256": "326022f734ab655aa58aa982542893c9b90231fe5fd1e8f94e540d2cff230b2c",
+      "status": 200
+    },
+    "efc45d7d2156949fa43cc61c8e57749d5190b058d4211c3f098bdc2ee4e9fd9c": {
+      "bytes": 180341,
+      "request": {
+        "form": {
+          "date": "2019-09-28"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=317&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:51:32+00:00",
+      "sha256": "b5e50c1fa0ea6fb13773922d26871f4028e1457d1927895f503ac681f394f7de",
       "status": 200
     },
     "efc781236f30b178b86b6d599edfbe310b05b5a90e02ecb96eb412d1b3cb9710": {
