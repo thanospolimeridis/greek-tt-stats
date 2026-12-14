@@ -97,3 +97,26 @@ match the review file. The build marks only those rows for club appearance
 statistics and display. An offline audit of that checkout calls them
 `reviewed_unlinked`. Check the status against the source sheet, event, match
 ID and hash. An unreconciled change to a reviewed sheet requires fresh review.
+
+## Event 506
+
+This one-time recovery replays the reviewed 10 April 2022 individual round robin
+from a clean v1.21.0 base. The four response hashes and six pairings are pinned
+in `scripts/recover_local_singles.py`. Use a private capture copy with the two
+additional response pairs (category 401 participants and the daily schedule)
+under `ttscore/`. Retain both pairs in the private evidence store before release.
+Never commit the raw responses, which include private registration fields.
+
+```sh
+python3 scripts/recover_local_singles.py --base /path/to/v1.21.0/imports \
+  --capture /path/to/private-copy --out /path/to/new-stage/imports
+```
+
+The importer checks all ten game IDs, excludes the four walkovers and requires
+the full daily names to identify unique roster entries in the approved order.
+Each new player uses the source event and participant IDs. The roster has no
+federation numbers. A matching name is insufficient to merge profiles.
+The six results are group singles with no fixture. The original source issues
+remain in the manifest. The independent audit reconstructs the identities from
+the cited responses and checks the match rows against them. The site classifies
+this reviewed event as individual even though TTScore uses a league view.

@@ -550,6 +550,12 @@ check(!kindList.html.includes('Queued D'),'Competitions without results are hidd
 kindList.handlers.change({target:{id:'results-only',checked:false}});
 check(kindList.html.includes('Queued D')&&kindList.html.includes('Not yet checked'),'Unchecked competitions stay visible on request and are not guessed');
 check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Team cups with knockout views are not labelled individual');
+{
+ const roundRobin=structuredClone(kinds);
+ roundRobin.meta.provenance.coverage.reviewed_individual_leagues={'2':{players:[]}};
+ check(render('event/ttscore-2',roundRobin,'en').html.includes('Individual tournament'),'A reviewed individual round robin is not a team league');
+ check(render('event/ttscore-2',kinds,'en').html.includes('Team · league table'),'Ordinary leagues retain their type');
+}
 // Competitions that share a name within a season show where each is held beside the name, in place
 // of the venue under it. A venue that is missing, or that another of them has too, adds nothing.
 {

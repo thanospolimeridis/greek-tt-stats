@@ -14,8 +14,8 @@ Free, open-source Greek table tennis statistics: **Python ingestion + a static, 
 
 - **521 publicly listed TTScore events**, reconciled across 2018–19 through 2026–27.
 - **1 additional legacy event** retained from the original prototype, labelled absent from the current catalog (522 displayed total).
-- **90,470 completed singles matches, 3,158 doubles matches and 8,947 team fixtures**, from 501 competitions across all nine listed seasons.
-- **3,503 athletes**, linked by federation registration number where available, and **192 exact club names**.
+- **90,476 completed singles matches, 3,158 doubles matches and 8,947 team fixtures**, from 501 competitions across all nine listed seasons.
+- **3,507 athletes**, linked by federation registration number where available, and **192 exact club names**.
 - **16 reviewed identity corrections** on the published site: 7 athletes the source recorded under a second registration number and 9 clubs under a second spelling. The CSVs keep the source's identities.
 - **347,004 official ranking records**: 12 age categories, 81 snapshot dates from 15 September 2018 to 30 November 2026.
 - **1,416 doubles matches identify all four members**; 1,742 preserve source pair labels without invented athlete links.
@@ -53,6 +53,8 @@ Presentation: the page follows the visitor's light or dark system setting unless
 ## Reviewed historical singles
 
 [22 reviewed singles](data/reviewed-team-singles.json) have individually verified results on five incomplete team sheets. The source fixture ID remains visible on each result. The disputed games and team outcomes remain excluded. See [the offline audit and recovery instructions](docs/OFFLINE_AUDIT.md).
+
+The [event 506 recovery](docs/OFFLINE_AUDIT.md#event-506) adds six singles from the individual round robin. Its four players have event-local identifiers. A matching name alone never joins these profiles to a federation registration.
 
 ## Data pipeline
 

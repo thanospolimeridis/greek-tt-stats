@@ -500,6 +500,58 @@ class Audit:
         self.stats.update(groups=len(self.groups), bracket_slots=len(self.brackets),
                           pagination=len(extra), overview_pages=len(visited))
 
+    def individual_league(self, event, category, group, page):
+        """Check full daily-schedule names against the event roster and archived IDs."""
+        spec = self.manifests.get('.', {}).get('coverage', {}).get('reviewed_individual_leagues', {}).get(event)
+        if not spec or spec['group'] != group:
+            return {}
+        sources = {p.key: p for p in self.pages['.']}
+        roster, day = sources[spec['roster']], sources[spec['day']]
+        if (spec['category'] != category or spec['schedule'] != page.key
+                or roster.endpoint != 'tournament_players.php' or roster.args['event'] != event
+                or roster.args['agecategoryid_players'] != category or day.endpoint != 'event_schedule.php'
+                or day.args['date'] != spec['date'] or ('event='+event+'&') not in
+                self.manifests['.']['requests'][day.key]['request']['url']):
+            raise ValueError('inconsistent_individual_league_sources')
+        def full(person):
+            return clean(person['LastName']+' '+person['FirstName'])
+        names = defaultdict(list)
+        stored = {r['id']: r for r in read_csv(self.base/'players.csv')}
+        for r in json.loads(roster.read()):
+            if (str(r['EventID']) == event and str(r['CategoryID']) == category
+                    and not r['Team'] and not r['AM']):
+                names[full(r)].append(str(r['ID']))
+        entries = defaultdict(list)
+        for row in json.loads(day.read())['data']:
+            entries[str(row['games']['ID'])].append(row)
+        bindings = {}
+        for attrs, cells in rows(page.read()):
+            game = re.search('game-([0-9]+)', attrs)[1]
+            if game not in spec['matches']:
+                continue
+            entry, = entries[game]
+            g = entry['games']
+            sides = [full(entry[s]) for s in ('homep','awayp')]
+            expected = cells[3].split(' - ')
+            if (len(expected) != 2 or g['Date'] != spec['date'] or str(g['Table']) != cells[2]
+                    or g['Date'][2:]+' / '+g['Time'] != cells[1] or len(set(sides)) != 2):
+                raise ValueError('inconsistent_daily_schedule')
+            ids = []
+            for name, short in zip(sides, expected):
+                local, = names[name]
+                pid = self.players[event, category, local]
+                player = stored[pid]
+                if (not name.startswith(short.rstrip('.')) or pid != f'ttscore-local-{event}-{local}'
+                        or player['name'] != name or player['identity_basis'] != 'event_local'
+                        or player['source_id'] != roster.key):
+                    raise ValueError('inconsistent_local_identity')
+                ids.append(local)
+            bindings[game] = ids
+        recovered = {self.players[event, category, i] for ids in bindings.values() for i in ids}
+        if sorted(bindings) != spec['matches'] or sorted(recovered) != spec['players']:
+            raise ValueError('inconsistent_individual_league_scope')
+        return bindings
+
     def schedules(self):
         fetched = set()
         scheduled = set()
@@ -518,6 +570,7 @@ class Audit:
                 self.note('unknown_schedule', event, group, p.key)
                 continue
             kind = ('singles', 'doubles', 'fixture')[int(discipline[1])]
+            local_games = self.individual_league(event, cat, group, p) if kind == "singles" else {}
             matrix = self.matrices.get(group, {})
             compared = set()
             for attrs, cells in rows(body):
@@ -558,7 +611,9 @@ class Audit:
                         players = []
                         if kind == 'singles':
                             ids = ()
-                            if game in self.brackets:
+                            if game in local_games:
+                                ids = local_games[game]
+                            elif game in self.brackets:
                                 ids = self.brackets[game][1][0]
                             else:
                                 names = self.mappings.get(group, {})
@@ -585,7 +640,8 @@ class Audit:
                             names = cells[3].split(' - ')
                             if len(names) == 2:
                                 fields.update(side1_name=names[0], side2_name=names[1])
-                        fields.update(match_fields(points, score, players), phase=phase, round=cells[0],
+                        fields.update(match_fields(points, score, players),
+                                      phase='groups' if game in local_games else phase, round=cells[0],
                                       category=self.categories.get((event, cat), ''))
                 if kind == 'fixture' and 'W.O' in cells[4]:
                     self.stats['fixture_walkovers'] += 1

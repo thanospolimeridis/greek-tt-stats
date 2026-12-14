@@ -4687,7 +4687,7 @@
           "consolation"
         ],
         "retrieval_mode": "compact_brackets_v2",
-        "singles": 15,
+        "singles": 21,
         "status": "partial",
         "unplayed_or_bye": 0
       },
@@ -46527,7 +46527,7 @@
         "fixtures_discovered": 10,
         "fixtures_imported": 0,
         "review_rows": 0,
-        "singles_imported": 0,
+        "singles_imported": 6,
         "status": "retrieved_public_league_rows",
         "unused_rows": 0
       },
@@ -47501,6 +47501,38 @@
         "source_id": "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281"
       }
     ],
+    "reviewed_individual_leagues": {
+      "506": {
+        "category": "401",
+        "date": "2022-04-10",
+        "day": "489f534657f9027edd7a7276d3368497cda33cd1fdef8eb4d007436897644e17",
+        "excluded_walkovers": [
+          "152241",
+          "152245",
+          "152251",
+          "152253"
+        ],
+        "group": "133014",
+        "matches": [
+          "152242",
+          "152244",
+          "152247",
+          "152248",
+          "152250",
+          "152254"
+        ],
+        "players": [
+          "ttscore-local-506-29495",
+          "ttscore-local-506-29577",
+          "ttscore-local-506-29608",
+          "ttscore-local-506-29631"
+        ],
+        "reviewed": "2026-12-14",
+        "roster": "7c639dcef1bd2902f4f253c52653e2699fbd6c02dd29e50f1b1e11a7c25c9b89",
+        "schedule": "a17dd269ff7e7d7cc5b901660e8262156ca22a0fa8c0352da014c7a3fbdd2257",
+        "standings": "e6bc68463bcb592df53194fa98de2ae232b080d4373ee25babe54ef6b03b0318"
+      }
+    },
     "reviewed_team_singles": {
       "200165": {
         "checked_utc": "2026-12-14T10:01:41+00:00",
@@ -48603,8 +48635,8 @@
     "doubles.csv": "ef53639532354a2a885ac9c577198272c7b94b207ba2ec85e1a0ba98de3fcbbb",
     "events.csv": "1053fdbadbce9462381e8406d30dd78bd97263e09675c747fa51d65d30247b76",
     "fixtures.csv": "8c00619e7e5b63432f220cb02e981e9cfb05cba778ce9b3a82aa6c836c0c294d",
-    "matches.csv": "ef853c42df374ec7f691e723bba6ad19a6669e0f04f09f5b6bbbab18a2e0fb1a",
-    "players.csv": "4e37c8e0f0c7ec8d633acdaeaa3eb4b2fddab4411d8aff9955972b43057ef2e5",
+    "matches.csv": "ca1695b9ca4289e6eab556043e99ddd92e3c033f41bf2aad42996399861f3377",
+    "players.csv": "6a874fb805c45552a6bf128c2063065b6e39c7d210401fe6e9b430eca3a88d81",
     "rankings.csv": "b201db2865c702b9bd366064a08e0dbf6d349cd3cc5a925989ce244f4470edb3"
   },
   "requests": {
@@ -172050,6 +172082,19 @@
       "sha256": "0d54322b54dbc6ee35fcffbe29bfdcd401afdb90cf287bebe6fab509ffd5ce34",
       "status": 200
     },
+    "489f534657f9027edd7a7276d3368497cda33cd1fdef8eb4d007436897644e17": {
+      "bytes": 10922,
+      "request": {
+        "form": {
+          "date": "2022-04-10"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=506&customer=24"
+      },
+      "retrieved_at": "2026-12-14T10:24:00+00:00",
+      "sha256": "16a4e43cd1d0e6a02ad5af7c25304e890f0a5085100374f907e65309cc6735ff",
+      "status": 200
+    },
     "48a33cc35a0f07b38fae02f759d659c97948d2d86e15d038fbd2139acfa82e96": {
       "bytes": 88195,
       "request": {
@@ -259500,6 +259545,22 @@
       },
       "retrieved_at": "2026-11-20T14:18:11+00:00",
       "sha256": "d94692cdb6cc44cd4520f08af355f638ca2a0b86775fba72fa66b73b7d1fd117",
+      "status": 200
+    },
+    "7c639dcef1bd2902f4f253c52653e2699fbd6c02dd29e50f1b1e11a7c25c9b89": {
+      "bytes": 1814,
+      "request": {
+        "form": {
+          "agecategoryid_players": "401",
+          "customer": "24",
+          "event": "506",
+          "getStats": "1"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/tournament_players.php"
+      },
+      "retrieved_at": "2026-12-14T10:23:14+00:00",
+      "sha256": "fa2c5363eb5128ec02954690d91d7b679e9b5be94024dd9c93aff1b95bb00fed",
       "status": 200
     },
     "7c64239a6baee714e27fd65884fc677b453b0911916e27f019f3ad27e371f979": {
