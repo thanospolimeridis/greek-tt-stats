@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.21.0 — 2026-12-14
+
+- Recover 22 verified singles from five incomplete team sheets in 2018–19 and 2023–24
+
 ## 1.20.2 — 2026-12-14
 
 - Refresh results through 2026-12-13: 90448 singles, 25 competitions checked
