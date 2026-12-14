@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import history_register
 import identity_corrections  # noqa: E402
 import ranking_history  # noqa: E402
 import standings  # noqa: E402
@@ -922,6 +923,9 @@ def build_site(root=ROOT):
     # (see identity_corrections.py). Everything below counts corrected identities.
     corrections=identity_corrections.load(root/'data'/'identity-corrections.json',data)
     identity_corrections.apply(data,corrections)
+    # The release guard compares preserved inventory. Site statistics use the eligible subset.
+    inventory={kind:len(data.get(kind,[])) for kind in ('events','players','clubs','matches','doubles','fixtures','rankings')}
+    history_register.apply(data, root/'data'/'a2-history.json')
     # Movement since each category's previous list, on the corrected identities.
     ranking_moves(data.get('rankings',[]))
     data['meta']['event_player_counts'], data['meta']['player_summary'] = list_summaries(data)
@@ -986,7 +990,8 @@ def build_site(root=ROOT):
     # The totals let an update compare the public site before and after a release (scripts/update_site.py).
     marker.write_text(json.dumps({'release_id':hosted['meta']['release_id'],
         'dataset_sha256':hosted['meta'].get('dataset_sha256'),
-        'counts':{kind:len(data.get(kind,[])) for kind in ('events','players','clubs','matches','doubles','fixtures','rankings')},
+        'counts':inventory,
+        **({'eligible_counts':hosted['meta']['table_counts'], 'historical_results':sum(len(f['results']) for f in data['historical']['fixtures'])} if 'historical' in data else {}),
         **({'version':version} if version else {})},sort_keys=True)+'\n')
     marker.replace(dist/'version.json')
     if provenance:

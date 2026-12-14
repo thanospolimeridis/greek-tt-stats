@@ -1,0 +1,1815 @@
+{
+  "event_id": "ttscore-779",
+  "group": "214223",
+  "reviewed": "2026-12-14",
+  "reason": "team_results_voided",
+  "statistics": false,
+  "schedule": "8081245d4cba9483bb8783ff2c0fca7a017bc33f27d26935cd0cd60272f2f5fa",
+  "standings": "b5d243ac6334463751444a0af7ff87777649566d329b529d5de59fdc59364e3a",
+  "fixtures": [
+    {
+      "id": "ttscore-game-244113",
+      "date": "2025-11-22",
+      "home_club_id": "club-name-38db7c1ecaf1e04a",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": [
+        4,
+        0
+      ],
+      "sheet": "da856057ab0eb2209cb19f064eaec214f2b23528f3644b64753457db8760b085",
+      "results": [
+        {
+          "ref": "ttscore-team-game-113637"
+        },
+        {
+          "ref": "ttscore-team-game-113638"
+        },
+        {
+          "ref": "ttscore-team-game-113639"
+        },
+        {
+          "ref": "ttscore-team-game-113640"
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244122",
+      "date": "2025-11-23",
+      "home_club_id": "club-name-b364feec7350f493",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": [
+        4,
+        1
+      ],
+      "sheet": "19a779ada10c21eb403129e427245c8b742cfd4324cee59da7f5056d229ec25d",
+      "results": [
+        {
+          "id": "ttscore-team-game-113700",
+          "sides": [
+            [
+              "httf-28055"
+            ],
+            [
+              "httf-25749"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              9
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113701",
+          "sides": [
+            [
+              "httf-25580"
+            ],
+            [
+              "httf-26578"
+            ]
+          ],
+          "games": [
+            [
+              10,
+              12
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              10,
+              12
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113702",
+          "sides": [
+            [
+              "httf-22638"
+            ],
+            [
+              "httf-25187"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              9
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113703",
+          "sides": [
+            [
+              "httf-28055"
+            ],
+            [
+              "httf-26578"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              8,
+              11
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              7
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113704",
+          "sides": [
+            [
+              "httf-22638"
+            ],
+            [
+              "httf-25749"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              6
+            ],
+            [
+              13,
+              11
+            ],
+            [
+              8,
+              11
+            ],
+            [
+              4,
+              11
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244130",
+      "date": "2025-11-23",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-30bf0a19af073f76",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        2,
+        4
+      ],
+      "sheet": "30daf72526b4788596dfe3b54d74217d718adf7fc90c06e78b3dd7c4a3da97f6",
+      "results": [
+        {
+          "id": "ttscore-team-game-113756",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-26337"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              9
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113757",
+          "sides": [
+            [
+              "httf-25749"
+            ],
+            [
+              "httf-25666"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              8,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113758",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-26488"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              7,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113759",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-25666"
+            ]
+          ],
+          "games": [
+            [
+              4,
+              11
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113760",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-26337"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              12,
+              14
+            ],
+            [
+              10,
+              12
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113761",
+          "sides": [
+            [
+              "httf-25749"
+            ],
+            [
+              "httf-26488"
+            ]
+          ],
+          "games": [
+            [
+              5,
+              11
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              7,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244109",
+      "date": "2025-12-27",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-00522b88a9eb0a69",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        4,
+        0
+      ],
+      "sheet": "05c0fc3e62b209939dcccca6acc95f01b846bc4b61380a950d888d82f02042d7",
+      "results": [
+        {
+          "id": "ttscore-team-game-113609",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-20279"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113610",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-21846"
+            ]
+          ],
+          "games": [
+            [
+              8,
+              11
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              14,
+              12
+            ],
+            [
+              11,
+              7
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113611",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-17775"
+            ]
+          ],
+          "games": [
+            [
+              12,
+              10
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113612",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-21846"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244116",
+      "date": "2025-12-27",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-60cc44a349b14154",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        4,
+        3
+      ],
+      "sheet": "cb0aca32be4852ea38f3f7d5deae761659a1f37a87baacea4a08c6fcdd260402",
+      "results": [
+        {
+          "id": "ttscore-team-game-113658",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-19225"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              5
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              12,
+              14
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              8,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113659",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-17424"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              8,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113660",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-24481"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              8
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113661",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-17424"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              8
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113662",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-19225"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              6
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              8,
+              11
+            ],
+            [
+              6,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113663",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-24481"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              9
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              11,
+              9
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113664",
+          "sides": [
+            [
+              "httf-28046",
+              "httf-26578"
+            ],
+            [
+              "httf-17424",
+              "httf-19225"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              7
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              13,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244123",
+      "date": "2025-12-28",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-82fe80414efa9691",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        2,
+        4
+      ],
+      "sheet": "9ab545f999a373381002470e7a582a9467000ca5487c33f09d16f514be7c5b01",
+      "results": [
+        {
+          "id": "ttscore-team-game-113707",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-25118"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              9
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              9
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113708",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-25706"
+            ]
+          ],
+          "games": [
+            [
+              10,
+              12
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              4,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113709",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-7666"
+            ]
+          ],
+          "games": [
+            [
+              6,
+              11
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              6,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113710",
+          "sides": [
+            [
+              "httf-28046"
+            ],
+            [
+              "httf-25706"
+            ]
+          ],
+          "games": [
+            [
+              2,
+              11
+            ],
+            [
+              15,
+              13
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              9
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113711",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-25118"
+            ]
+          ],
+          "games": [
+            [
+              8,
+              11
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              13
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113712",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-7666"
+            ]
+          ],
+          "games": [
+            [
+              8,
+              11
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              6,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244132",
+      "date": "2026-01-24",
+      "home_club_id": "club-name-9b80ec67e419ed2b",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": [
+        4,
+        2
+      ],
+      "sheet": "2a3d46a51a722dd058d2e0b5e2c971c153d98536cb4f01b0810b833c8072ea88",
+      "results": [
+        {
+          "id": "ttscore-team-game-113770",
+          "sides": [
+            [
+              "httf-28607"
+            ],
+            [
+              "httf-25187"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113771",
+          "sides": [
+            [
+              "httf-25541"
+            ],
+            [
+              "httf-28791"
+            ]
+          ],
+          "games": [
+            [
+              12,
+              10
+            ],
+            [
+              4,
+              11
+            ],
+            [
+              4,
+              11
+            ],
+            [
+              5,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113772",
+          "sides": [
+            [
+              "httf-21741"
+            ],
+            [
+              "httf-26578"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              6
+            ],
+            [
+              13,
+              11
+            ],
+            [
+              11,
+              9
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113773",
+          "sides": [
+            [
+              "httf-28607"
+            ],
+            [
+              "httf-28791"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              4
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113774",
+          "sides": [
+            [
+              "httf-21741"
+            ],
+            [
+              "httf-25187"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              9,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113775",
+          "sides": [
+            [
+              "httf-25541"
+            ],
+            [
+              "httf-26578"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              9
+            ],
+            [
+              11,
+              9
+            ],
+            [
+              12,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244151",
+      "date": "2026-01-24",
+      "home_club_id": "club-name-82fe80414efa9691",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": [
+        4,
+        0
+      ],
+      "sheet": "32057b41715eacf39bbb6928d79ef064e0fc1ad7b6f41dc37a47da7b27f83167",
+      "results": [
+        {
+          "ref": "ttscore-team-game-113903"
+        },
+        {
+          "ref": "ttscore-team-game-113904"
+        },
+        {
+          "ref": "ttscore-team-game-113905"
+        },
+        {
+          "ref": "ttscore-team-game-113906"
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244160",
+      "date": "2026-01-25",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-9b80ec67e419ed2b",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        1,
+        4
+      ],
+      "sheet": "a85bc58fa1d9d7713ec241a4866e7273d77022daa1fd4ec5f6aadd7f16a2108e",
+      "results": [
+        {
+          "id": "ttscore-team-game-113966",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-28607"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              8
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              2,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113967",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-25541"
+            ]
+          ],
+          "games": [
+            [
+              8,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              8,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113968",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-21741"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113969",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-25541"
+            ]
+          ],
+          "games": [
+            [
+              8,
+              11
+            ],
+            [
+              13,
+              11
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              6,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113970",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-28607"
+            ]
+          ],
+          "games": [
+            [
+              10,
+              12
+            ],
+            [
+              8,
+              11
+            ],
+            [
+              3,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244141",
+      "date": "2026-02-14",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-38db7c1ecaf1e04a",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        2,
+        4
+      ],
+      "sheet": "a57480156e3d70dcce652174d9aa4b7c09d0523daa1d94d218fd026e24d84776",
+      "results": [
+        {
+          "id": "ttscore-team-game-113833",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-22232"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              5
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113834",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-20698"
+            ]
+          ],
+          "games": [
+            [
+              10,
+              12
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              5,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113835",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-25988"
+            ]
+          ],
+          "games": [
+            [
+              0,
+              11
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              7,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113836",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-20698"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              12,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113837",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-22232"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              3
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              4,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113838",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-25988"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              9
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              4,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244144",
+      "date": "2026-02-14",
+      "home_club_id": "club-name-60cc44a349b14154",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": [
+        4,
+        1
+      ],
+      "sheet": "c72df46053d9bc0d62c6a0e76dd1312c12856074cd08d6254b56eeb462046a68",
+      "results": [
+        {
+          "id": "ttscore-team-game-113854",
+          "sides": [
+            [
+              "httf-25323"
+            ],
+            [
+              "httf-28791"
+            ]
+          ],
+          "games": [
+            [
+              7,
+              11
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              4,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113855",
+          "sides": [
+            [
+              "httf-17424"
+            ],
+            [
+              "httf-25187"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              7
+            ],
+            [
+              11,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113856",
+          "sides": [
+            [
+              "httf-27490"
+            ],
+            [
+              "httf-26578"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              2
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113857",
+          "sides": [
+            [
+              "httf-25323"
+            ],
+            [
+              "httf-25187"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              8
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113858",
+          "sides": [
+            [
+              "httf-27490"
+            ],
+            [
+              "httf-28791"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              5
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              11,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244150",
+      "date": "2026-02-15",
+      "home_club_id": "club-name-e29648b0622e337d",
+      "away_club_id": "club-name-b364feec7350f493",
+      "official": [
+        0,
+        4
+      ],
+      "played": [
+        2,
+        4
+      ],
+      "sheet": "b781084c4dd0f3f6877f587729e92e7898f99048bcfbd84c1fb7115d0b906728",
+      "results": [
+        {
+          "id": "ttscore-team-game-113896",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-22638"
+            ]
+          ],
+          "games": [
+            [
+              12,
+              10
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              11,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113897",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-28055"
+            ]
+          ],
+          "games": [
+            [
+              10,
+              12
+            ],
+            [
+              11,
+              6
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              9,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113898",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-22637"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              7,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113899",
+          "sides": [
+            [
+              "httf-28791"
+            ],
+            [
+              "httf-28055"
+            ]
+          ],
+          "games": [
+            [
+              11,
+              1
+            ],
+            [
+              11,
+              9
+            ],
+            [
+              11,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113900",
+          "sides": [
+            [
+              "httf-26578"
+            ],
+            [
+              "httf-22638"
+            ]
+          ],
+          "games": [
+            [
+              9,
+              11
+            ],
+            [
+              13,
+              11
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              4,
+              11
+            ]
+          ]
+        },
+        {
+          "id": "ttscore-team-game-113901",
+          "sides": [
+            [
+              "httf-25187"
+            ],
+            [
+              "httf-22637"
+            ]
+          ],
+          "games": [
+            [
+              5,
+              11
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              5,
+              11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttscore-game-244137",
+      "date": "2026-03-25",
+      "home_club_id": "club-name-00522b88a9eb0a69",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": null,
+      "sheet": "51b834437e08e8f088c7ca687ee2da615cf5af8689e2413e307262577708a5d9",
+      "results": []
+    },
+    {
+      "id": "ttscore-game-244158",
+      "date": "2026-03-25",
+      "home_club_id": "club-name-30bf0a19af073f76",
+      "away_club_id": "club-name-e29648b0622e337d",
+      "official": [
+        4,
+        0
+      ],
+      "played": null,
+      "sheet": "7bca16a554d2877aa5dda8500115900a48a14f94c4a44959111e9e98012fba0e",
+      "results": []
+    }
+  ]
+}
