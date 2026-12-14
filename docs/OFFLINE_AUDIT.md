@@ -1,0 +1,99 @@
+# Independent offline audit
+
+Run `scripts/audit_completeness.py` from the main checkout with Python 3.10 or later.
+Choose the release's imports explicitly. For example, when the weekly checkout holds
+the release you want to check, run the following command with a fresh output name.
+
+```sh
+python3 -B scripts/audit_completeness.py \
+  --imports .claude/worktrees/versioning/imports \
+  --capture capture \
+  --out .qa/my-audit
+```
+
+The script uses the standard library, reads local files only and never calls the
+importer or the weekly job. Keep reports private. The CSVs contain source IDs,
+scores, and some source-supplied text. The output folder must be new and outside
+the imports and capture trees. A successful exit means the report was written.
+Findings are reported in the files. A manifest hash mismatch or missing, corrupt
+or wrong-generation cited response stops the comparison and produces
+`evidence_errors.json`. Malformed or unsupported inputs can also fail the run.
+
+## How to read the report
+
+* **summary.json** identifies the archive version, cutoff, manifest fingerprints,
+  evidence counts and classifications. The three manifests can cite the same
+  page. Adding their counts gives references, with some duplicates.
+* **candidates.csv** lists the strongest omissions to investigate first. A
+  `blocked_by_fixture` row has its own valid points, totals, declared winner and
+  distinct participant IDs. Its parent fixture is absent. A
+  `scored_without_identity` row has valid points but insufficient identity links.
+  An `unexplained_missing` row has no matching import or documented row exclusion
+  under the checks performed. None of these statuses authorizes an import.
+  A blank `same_players_same_day` means no archived game had the same unordered
+  set of source player IDs on that date. This check precedes identity corrections.
+* **review.csv** also includes malformed, incomplete and conflicting records.
+  Avoid adding parent fixture counts to individual match counts. A rejected
+  fixture can contain several valid individual scores.
+* **checks.csv** contains independent observations. One game can appear in both
+  this file and the ledger. For example, `sheet_valid_scores_differ` compares the
+  schedule against only individually validated rows, ignoring all rejected rows.
+  A difference here does not establish that the schedule is wrong.
+  `matrix_walkover_with_points` identifies a group matrix labelling a game as
+  a walkover while its schedule contains point scores. Its detail column holds
+  the matrix request key. Empty views can be legitimate.
+* **events.csv** and **zero_results.csv** give per-event counts and the subset
+  without archived singles, doubles or fixtures. Empty views and future events
+  require separate interpretation.
+* **ledger.csv** lists each distinct observed ID once, including unused lineup
+  slots and byes. Team rubbers and other games use different ID namespaces.
+  `matched` means agreement on the fields checked. `known_unlinked` means an
+  archived result whose fixture link was intentionally omitted because TTScore
+  gave both sides indistinguishable labels. Additional flags appear in checks.csv.
+
+The source column contains the request key in the relevant provenance manifest.
+Look up that key in the main, ranking-history or standings manifest to obtain the
+request and the SHA-256 of the response. A team candidate also includes the
+parent schedule key. The first collection is under capture/ttscore. Later
+generations live under capture/refresh and capture/rankings. A request may have
+several captures. Only an exact metadata and body match is accepted.
+
+## Scope
+
+The audit compares season and All listings, supported navigation, category
+selectors, linked pagination and group schedules. It reads knockout positions
+and their next-column scores when a detail schedule is absent. Detail tables
+take precedence. It uses group matrices to distinguish duplicate abbreviations
+where possible. Team sheets are read even when the parent fixture was rejected.
+Comparisons include game IDs, event, date, scores, point sequences, category,
+phase, participant or pair identity and links as available. Standings are
+compared by group and draw slot. Ranking lists are checked by date, category and
+registration number, including position, points and club, allowing documented
+club exceptions. Each bundle resolves the latest option using its own selector.
+
+The audit is scoped to the release's verified captures. Additional cached day
+schedules only corroborate IDs. The audit cannot recover unseen pages, establish
+the current live state, decide whether to count an overturned fixture, verify
+unidentified pair members or certify historical completeness. Website rendering
+and release processes are outside its scope.
+
+## Staging the 14 December 2026 historical recovery
+
+The scope is frozen in `data/reviewed-team-singles.json`. To replay against an
+unmodified v1.20.2 baseline, choose a fresh destination outside the archive.
+Use a private copy of the source cache for verification.
+
+```sh
+python3 scripts/recover_team_singles.py --base /path/to/v1.20.2/imports \
+  --capture /path/to/cache-copy --out /path/to/new-stage/imports
+```
+
+The importer verifies the two response hashes per fixture, the continued
+winner conflict, the exact approved IDs and the existing archive identities.
+It validates each singles result, rejects possible duplicates and rebuilds
+the manifest. The five source issues remain open. No automatic promotion
+is performed. In the staged checkout, coverage.reviewed_team_singles must
+match the review file. The build marks only those rows for club appearance
+statistics and display. An offline audit of that checkout calls them
+`reviewed_unlinked`. Check the status against the source sheet, event, match
+ID and hash. An unreconciled change to a reviewed sheet requires fresh review.

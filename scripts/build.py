@@ -103,6 +103,36 @@ def pack_match_ranks(context, ids=None):
     return {'format': MATCH_RANK_FORMAT, 'dates': list(dates), 'categories': list(categories), 'rows': rows}
 
 
+def mark_reviewed_singles(data, root):
+    """Keep the original fixture reference separate from the published fixture index."""
+    provenance = data.get('meta', {}).get('provenance', {})
+    coverage = provenance.get('coverage', {})
+    reviewed = coverage.get('reviewed_team_singles', {})
+    path = root/'data'/'reviewed-team-singles.json'
+    if not reviewed and not path.exists():
+        return
+    if not reviewed or not path.exists() or reviewed != json.loads(path.read_bytes()):
+        raise ValueError('Reviewed singles differ from the documented scope')
+    matches = {r['id']: r for r in data['matches']}
+    fixtures = {r['id'] for r in data['fixtures']}
+    for fid, spec in reviewed.items():
+        if ('ttscore-game-'+fid in fixtures or 'ttscore-team-game-'+spec['excluded_row'] in matches
+                or not any(i.get('game') == fid and i.get('event') == spec['event']
+                           and i.get('reason') == spec['reason'] for i in coverage.get('issues', []))):
+            raise ValueError(f'Fixture {fid} needs a new review')
+        for kind in ('sheet', 'schedule'):
+            if provenance['requests'][spec[kind]]['sha256'] != spec[kind+'_sha256']:
+                raise ValueError(f'Fixture {fid} evidence changed')
+        for ident in spec['matches']:
+            row = matches.get(ident)
+            if (not row or row.get('fixture_id') or row.get('reviewed_fixture')
+                    or row['status'] != 'completed' or row['event_id'] != 'ttscore-'+spec['event']
+                    or row['source_id'] != spec['sheet']
+                    or row['source_url'] != f'https://app.ttscore.io/game-team.php?game={fid}&customer=24'):
+                raise ValueError(f'Invalid reviewed singles reference {ident}')
+            row['reviewed_fixture'] = fid
+
+
 def club_players(data):
     """Who played team matches for each club: {club id: [[event id, player id, played, won]]}.
 
@@ -112,7 +142,7 @@ def club_players(data):
     from collections import defaultdict
     counts = defaultdict(lambda: [0, 0])
     for m in data.get('matches', []):
-        if m['status'] != 'completed' or not m.get('fixture_id'):
+        if m['status'] != 'completed' or not (m.get('fixture_id') or m.get('reviewed_fixture')):
             continue
         for player, club in ((m['player1_id'], m.get('club1_id')), (m['player2_id'], m.get('club2_id'))):
             if club:
@@ -878,6 +908,7 @@ def build_site(root=ROOT):
     # Placeholders keep the key order; the counts are filled in once identities are corrected.
     data['meta']['event_player_counts'] = data['meta']['player_summary'] = None
     provenance=data.get('meta',{}).get('provenance',{})
+    mark_reviewed_singles(data, root)
     # Keep the detailed audit downloadable without parsing every request in the UI.
     if provenance:
         data['meta']['provenance']={k:v for k,v in provenance.items() if k!='requests'}

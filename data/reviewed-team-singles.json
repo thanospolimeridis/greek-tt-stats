@@ -1,0 +1,84 @@
+{
+  "200165": {
+    "checked_utc": "2026-12-14T10:01:41+00:00",
+    "event": "617",
+    "excluded_row": "95404",
+    "matches": [
+      "ttscore-team-game-95398",
+      "ttscore-team-game-95399",
+      "ttscore-team-game-95400",
+      "ttscore-team-game-95401",
+      "ttscore-team-game-95402",
+      "ttscore-team-game-95403"
+    ],
+    "reason": "fixture_winner_disagrees",
+    "schedule": "7e906656e8faeea4ca153263db3d733e00028118d7718df65b142a2cfa580273",
+    "schedule_sha256": "d39b0029f134dcc6c8ec46b342b148559c01b993a99aa90088f3ada91ce728bf",
+    "sheet": "235a207186bd0e507e2ef2e0af293a2ea94dd2f8b126e9b49da2e0fc64d28216",
+    "sheet_sha256": "aeb5999809886fd0083e78d80be1758cb21ee8a2e3aa3cd07861da1196f8c275"
+  },
+  "55717": {
+    "checked_utc": "2026-12-14T10:01:35+00:00",
+    "event": "205",
+    "excluded_row": "7528",
+    "matches": [
+      "ttscore-team-game-7523",
+      "ttscore-team-game-7524",
+      "ttscore-team-game-7525",
+      "ttscore-team-game-7526",
+      "ttscore-team-game-7527"
+    ],
+    "reason": "fixture_winner_disagrees",
+    "schedule": "bb94e47ec0d72346e1b877fd6925ad7248e04f35d540d1590b607a9b018418d7",
+    "schedule_sha256": "3319b588e0474b3476a6ae77fde569b4835287715214fc1e88c9a7deaa71f193",
+    "sheet": "e0be69d2116abc3b4fd764ada7f3c17693d9eb2ba2ae58fb947236aebd0085a9",
+    "sheet_sha256": "9bf503b5f8c0e0da51ebab290cd5d2e57d9d9d3d6894d1898c4481a9d0432856"
+  },
+  "56295": {
+    "checked_utc": "2026-12-14T10:01:38+00:00",
+    "event": "189",
+    "excluded_row": "11305",
+    "matches": [
+      "ttscore-team-game-11303",
+      "ttscore-team-game-11304",
+      "ttscore-team-game-11306"
+    ],
+    "reason": "fixture_winner_disagrees",
+    "schedule": "74be63aef5c1a523ae23bec264df05f09fb4d19794d5fa35eee6c83ca688b3a1",
+    "schedule_sha256": "da917570657d2582108636d3d2b5745fcb921fb5c56a5b829aa10e2110fb4062",
+    "sheet": "6de28da383f7b1890b2b688160b9279626ad39a93f6897cfb76854c6ebea2e1f",
+    "sheet_sha256": "715dbf54d849db76bb22191f0275af9fa7956cdf4569bf54ccc83aeb12d833af"
+  },
+  "56342": {
+    "checked_utc": "2026-12-14T10:01:29+00:00",
+    "event": "188",
+    "excluded_row": "11637",
+    "matches": [
+      "ttscore-team-game-11632",
+      "ttscore-team-game-11633",
+      "ttscore-team-game-11634",
+      "ttscore-team-game-11635",
+      "ttscore-team-game-11636"
+    ],
+    "reason": "fixture_winner_disagrees",
+    "schedule": "d96e245ea4c0a8f83a6acaaa43cc80583d0cd77a926c1e8eff0e09b2efabce67",
+    "schedule_sha256": "19ee92c64045bf4c902a829d9d42cf6e6067cc192416d11c33b95ad2e9415d07",
+    "sheet": "d0f8870abe223c7d50ec1048ca46f9b6f90496a12b7292a8a0a183dbbe953826",
+    "sheet_sha256": "486a4800ae2bdca8c5242a865e516194698594defd6b8430f7ea92f8440fa7e5"
+  },
+  "56434": {
+    "checked_utc": "2026-12-14T10:01:32+00:00",
+    "event": "182",
+    "excluded_row": "12278",
+    "matches": [
+      "ttscore-team-game-12276",
+      "ttscore-team-game-12277",
+      "ttscore-team-game-12279"
+    ],
+    "reason": "fixture_winner_disagrees",
+    "schedule": "1840058cc4e1cd74c1818438bed13d501d6f9c73bf33b9a2187fd888403e71a7",
+    "schedule_sha256": "11742d1ae50bd00834ffea7e338af9fcb5e9cf27db831058053b9fa2ffd795f0",
+    "sheet": "2a7955bade07faa6196ba85ce8f07683de719effe9df611b6d46c76c0affd3f6",
+    "sheet_sha256": "ba48bef4466a0d9b2fd846660a2f350030d1213a61739105c8a7177f3441e31a"
+  }
+}
