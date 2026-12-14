@@ -1,45 +1,34 @@
 {
   "accepted_source_changes": [],
-  "as_of": "2026-12-06",
+  "as_of": "2026-12-13",
   "catalog_changes": {
     "added": [
-      "906"
+      "908"
     ],
-    "changed": []
+    "changed": [
+      {
+        "event": "901",
+        "field": "region",
+        "from": "ΑΤΤΙΚΗ - ΔΗΛΩΣΕΙΣ ΑΠΟ 19/11 ΕΩΣ 3/12/2026 ΩΡΑ 23.59",
+        "to": "ΒΥΖΑΝΤΙΝΟ ΑΘΛΗΤΙΚΟ ΚΕΝΤΡΟ"
+      },
+      {
+        "event": "903",
+        "field": "end_date",
+        "from": "2026-12-13",
+        "to": "2026-12-12"
+      },
+      {
+        "event": "903",
+        "field": "region",
+        "from": "ΛΟΙΠΗ ΕΛΛΑΔΑ- ΔΗΛΩΣΕΙΣ ΑΠΟ 19/11 ΕΩΣ 3/12/2026 ΩΡΑ 23.59",
+        "to": "ΤΗΝΟΣ"
+      }
+    ]
   },
-  "catalog_sha256": "796b3600248d42ca2d4345a7617966eb5efd86c4a752f67794c7b24dab3a112f",
-  "created_at": "2026-12-07T06:02:16+00:00",
+  "catalog_sha256": "a492e2d6731c8d439a79942c8ed910d5609faea810a817b1e63f690a072d69cd",
+  "created_at": "2026-12-14T05:45:38+00:00",
   "deferred": [
-    {
-      "end_date": "2026-12-12",
-      "event": "906",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    },
-    {
-      "end_date": "2026-12-13",
-      "event": "900",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    },
-    {
-      "end_date": "2026-12-13",
-      "event": "901",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    },
-    {
-      "end_date": "2026-12-13",
-      "event": "902",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    },
-    {
-      "end_date": "2026-12-13",
-      "event": "903",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    },
     {
       "end_date": "2026-12-20",
       "event": "904",
@@ -50,8 +39,46 @@
   "historical_complete": false,
   "include_available_results": true,
   "kind": "refresh",
-  "previous_plan_sha256": "47c2b7885c6e6a6b8bd350d85f07f3b205371775835e9fe6b0610427a7f65a91",
+  "previous_plan_sha256": "11c8a16b5ffa588efde24ebe5bdc366454e331af9d4d631993cf7d29057ac63a",
   "queue": [
+    {
+      "end_date": "2026-12-12",
+      "event": "903",
+      "season": "2026-27"
+    },
+    {
+      "end_date": "2026-12-12",
+      "event": "906",
+      "season": "2026-27"
+    },
+    {
+      "date_status": "ongoing",
+      "end_date": "2026-12-13",
+      "event": "900",
+      "scope": "available_results",
+      "season": "2026-27"
+    },
+    {
+      "date_status": "ongoing",
+      "end_date": "2026-12-13",
+      "event": "901",
+      "scope": "available_results",
+      "season": "2026-27"
+    },
+    {
+      "date_status": "ongoing",
+      "end_date": "2026-12-13",
+      "event": "902",
+      "scope": "available_results",
+      "season": "2026-27"
+    },
+    {
+      "date_status": "ongoing",
+      "end_date": "2026-12-13",
+      "event": "908",
+      "scope": "available_results",
+      "season": "2026-27"
+    },
     {
       "date_status": "ongoing",
       "end_date": "2027-02-21",
