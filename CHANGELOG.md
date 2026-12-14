@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.22.0 — 2026-12-14
+
+- Recover six singles from the 2022 independent players championship with four event-local identities
+
 ## 1.21.0 — 2026-12-14
 
 - Recover 22 verified singles from five incomplete team sheets in 2018–19 and 2023–24
