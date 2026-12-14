@@ -4732,18 +4732,19 @@
         "unplayed_or_bye": 0
       },
       "510": {
-        "categories_discovered": 3,
-        "categories_selected": 3,
+        "categories_discovered": 4,
+        "categories_selected": 4,
         "doubles": 0,
-        "groups_visited": 7,
+        "groups_visited": 8,
         "historical_complete": false,
         "issues": 0,
         "phases": [
+          "league",
           "groups",
           "knockout",
           "consolation"
         ],
-        "singles": 11,
+        "singles": 17,
         "status": "public_views_traversed",
         "unplayed_or_bye": 0
       },
@@ -47531,6 +47532,48 @@
         "roster": "7c639dcef1bd2902f4f253c52653e2699fbd6c02dd29e50f1b1e11a7c25c9b89",
         "schedule": "a17dd269ff7e7d7cc5b901660e8262156ca22a0fa8c0352da014c7a3fbdd2257",
         "standings": "e6bc68463bcb592df53194fa98de2ae232b080d4373ee25babe54ef6b03b0318"
+      },
+      "510": {
+        "category": "291",
+        "date": "2022-05-21",
+        "day": "f014b1129903c57077fe9c9ea5f50b573da70306ce8aac1987be6169ba344fcb",
+        "event": "510",
+        "evidence": {
+          "41c44ea5a7d3806993b807c91144df2c9ce864b9208580d5f9d906f12f9e4999": "c4040c6bd7c24bf43ba476fc65e4825345747194806044514c6cf35b350c31c3",
+          "a88fa215d74fe784f3c6927105a99419d88c6c9c73a7716f2dfd70c6d5fc6002": "28577682ea0af33abcf310de1700fcaacf5b49353c23e47c4a0d585909b7a093",
+          "b0a50ec6f37516e81110e769f50c167cd80cad7252476e730b0b6c85753483d0": "3158d45bfd0b516a516bf50490c14ef9fbb0c6f115ffa1704746dcc7ebbc281f",
+          "c612330cdcc2f119fb192ff661368ff5e85112c843d87531e64b4e5354be477b": "9692a2d87ab62839970b9be71287ca3a2c5614f8d4eff16211a48d177842f1b0",
+          "d2ec20012724f05d46d57c67a94c95f471931e636926278830ac626df2a6493f": "d632126813be579737c3573d343ae21b6fdaf3e45c63fe59138f0676369327ab",
+          "f014b1129903c57077fe9c9ea5f50b573da70306ce8aac1987be6169ba344fcb": "0cef2f5810302878d439bb7769f539a1b0da185e9d1dc0911a51cc03a1fd7037"
+        },
+        "excluded_walkovers": [
+          "158348",
+          "158351",
+          "158355",
+          "158361"
+        ],
+        "group": "138690",
+        "identity": "federation_registration",
+        "matches": [
+          "158349",
+          "158352",
+          "158354",
+          "158357",
+          "158358",
+          "158360"
+        ],
+        "nav": "c612330cdcc2f119fb192ff661368ff5e85112c843d87531e64b4e5354be477b",
+        "players": [
+          "httf-25118",
+          "httf-25232",
+          "httf-25365",
+          "httf-26700"
+        ],
+        "reviewed": "2026-12-14",
+        "roster": "d2ec20012724f05d46d57c67a94c95f471931e636926278830ac626df2a6493f",
+        "schedule": "a88fa215d74fe784f3c6927105a99419d88c6c9c73a7716f2dfd70c6d5fc6002",
+        "selector": "41c44ea5a7d3806993b807c91144df2c9ce864b9208580d5f9d906f12f9e4999",
+        "standings": "b0a50ec6f37516e81110e769f50c167cd80cad7252476e730b0b6c85753483d0"
       }
     },
     "reviewed_team_singles": {
@@ -48635,7 +48678,7 @@
     "doubles.csv": "ef53639532354a2a885ac9c577198272c7b94b207ba2ec85e1a0ba98de3fcbbb",
     "events.csv": "1053fdbadbce9462381e8406d30dd78bd97263e09675c747fa51d65d30247b76",
     "fixtures.csv": "8c00619e7e5b63432f220cb02e981e9cfb05cba778ce9b3a82aa6c836c0c294d",
-    "matches.csv": "ca1695b9ca4289e6eab556043e99ddd92e3c033f41bf2aad42996399861f3377",
+    "matches.csv": "0fecbc332e56c324ff595a151ad1de184b24cb64b621a792c13a69fb887001e8",
     "players.csv": "6a874fb805c45552a6bf128c2063065b6e39c7d210401fe6e9b430eca3a88d81",
     "rankings.csv": "b201db2865c702b9bd366064a08e0dbf6d349cd3cc5a925989ce244f4470edb3"
   },
@@ -160880,6 +160923,17 @@
       },
       "retrieved_at": "2026-11-20T13:31:33+00:00",
       "sha256": "fac9a1dc09653b0dc729a664d3f8158ffd0078ee490b46a843a6354f6be9eea2",
+      "status": 200
+    },
+    "41c44ea5a7d3806993b807c91144df2c9ce864b9208580d5f9d906f12f9e4999": {
+      "bytes": 5029,
+      "request": {
+        "form": null,
+        "method": "GET",
+        "url": "https://app.ttscore.io/tournament_groups_league.php?event=510&customer=24"
+      },
+      "retrieved_at": "2026-12-14T13:48:30+00:00",
+      "sha256": "c4040c6bd7c24bf43ba476fc65e4825345747194806044514c6cf35b350c31c3",
       "status": 200
     },
     "41c70abd5821275e508def3c66e5f3f086cd74c3c58e6cd00c6836853e9dab5f": {
@@ -335461,6 +335515,17 @@
       "sha256": "f97086424fe0f673c7a08a0e8b51b72402c60e1b9ddac9f708535a0a6f4511df",
       "status": 200
     },
+    "a88fa215d74fe784f3c6927105a99419d88c6c9c73a7716f2dfd70c6d5fc6002": {
+      "bytes": 2568,
+      "request": {
+        "form": null,
+        "method": "GET",
+        "url": "https://app.ttscore.io/tournament_groups_league.php?group=138690&customer=24"
+      },
+      "retrieved_at": "2026-12-14T14:04:05+00:00",
+      "sha256": "28577682ea0af33abcf310de1700fcaacf5b49353c23e47c4a0d585909b7a093",
+      "status": 200
+    },
     "a890c5919a6d0c71cc66a9e211ac07a17ae52044219779dedbbe87c7c33e8acc": {
       "bytes": 782,
       "request": {
@@ -349296,6 +349361,22 @@
       },
       "retrieved_at": "2026-11-20T15:33:42+00:00",
       "sha256": "de2273588a7dd58e0dd667fe73d491f96248896073284d5633ff559b5d0c8e22",
+      "status": 200
+    },
+    "b0a50ec6f37516e81110e769f50c167cd80cad7252476e730b0b6c85753483d0": {
+      "bytes": 1576,
+      "request": {
+        "form": {
+          "agecategoryid_league": "291",
+          "customer": "24",
+          "event": "510",
+          "getStats": "1"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/tournament_groups_league.php"
+      },
+      "retrieved_at": "2026-12-14T14:00:09+00:00",
+      "sha256": "3158d45bfd0b516a516bf50490c14ef9fbb0c6f115ffa1704746dcc7ebbc281f",
       "status": 200
     },
     "b0a5269a069f5aaa2f4fc59e75231afee68b4ab99f10507f73ba8ad962098ba0": {
@@ -406909,6 +406990,22 @@
       "sha256": "aeb34ca539a4c3ce82ee030b92a0ae25573930eae145710168552e752e0a7ef0",
       "status": 200
     },
+    "d2ec20012724f05d46d57c67a94c95f471931e636926278830ac626df2a6493f": {
+      "bytes": 1824,
+      "request": {
+        "form": {
+          "agecategoryid_players": "291",
+          "customer": "24",
+          "event": "510",
+          "getStats": "1"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/tournament_players.php"
+      },
+      "retrieved_at": "2026-12-14T14:04:07+00:00",
+      "sha256": "d632126813be579737c3573d343ae21b6fdaf3e45c63fe59138f0676369327ab",
+      "status": 200
+    },
     "d2edd27a9112fe58eb4150b431f566796c0a3ece5cdffac3d064595006e56a19": {
       "bytes": 8117,
       "request": {
@@ -457638,6 +457735,19 @@
       },
       "retrieved_at": "2026-11-20T19:50:31+00:00",
       "sha256": "123c3056f05ecf724deea6d9da4ae6d9ad55d2b2082405d8892995125b02a2b7",
+      "status": 200
+    },
+    "f014b1129903c57077fe9c9ea5f50b573da70306ce8aac1987be6169ba344fcb": {
+      "bytes": 9406,
+      "request": {
+        "form": {
+          "date": "2022-05-21"
+        },
+        "method": "POST",
+        "url": "https://app.ttscore.io/admin/ajax/event_schedule.php?event=510&customer=24"
+      },
+      "retrieved_at": "2026-12-14T14:04:06+00:00",
+      "sha256": "0cef2f5810302878d439bb7769f539a1b0da185e9d1dc0911a51cc03a1fd7037",
       "status": 200
     },
     "f015558af75d2b756473dc57f424365f0df5294fa2afca51ad9decb572fe5b1c": {

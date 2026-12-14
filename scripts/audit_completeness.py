@@ -515,11 +515,16 @@ class Audit:
             raise ValueError('inconsistent_individual_league_sources')
         def full(person):
             return clean(person['LastName']+' '+person['FirstName'])
+        registered = spec.get('identity') == 'federation_registration'
+        if registered:
+            for k, sha in spec['evidence'].items():
+                if sources[k].sha != sha:
+                    raise ValueError('changed_league_evidence')
         names = defaultdict(list)
         stored = {r['id']: r for r in read_csv(self.base/'players.csv')}
         for r in json.loads(roster.read()):
             if (str(r['EventID']) == event and str(r['CategoryID']) == category
-                    and not r['Team'] and not r['AM']):
+                    and not r['Team'] and bool(r['AM']) == registered):
                 names[full(r)].append(str(r['ID']))
         entries = defaultdict(list)
         for row in json.loads(day.read())['data']:
@@ -537,11 +542,16 @@ class Audit:
                     or g['Date'][2:]+' / '+g['Time'] != cells[1] or len(set(sides)) != 2):
                 raise ValueError('inconsistent_daily_schedule')
             ids = []
-            for name, short in zip(sides, expected):
+            for name, short, side in zip(sides, expected, ('homep','awayp')):
                 local, = names[name]
                 pid = self.players[event, category, local]
                 player = stored[pid]
-                if (not name.startswith(short.rstrip('.')) or pid != f'ttscore-local-{event}-{local}'
+                if registered:
+                    if (not name.startswith(short.rstrip('.')) or pid != 'httf-'+str(entry[side]['AM'])
+                            or name not in [player['name'], *player['aliases'].split('|')]
+                            or player['identity_basis'] != 'federation_registration'):
+                        raise ValueError('inconsistent_registered_identity')
+                elif (not name.startswith(short.rstrip('.')) or pid != f'ttscore-local-{event}-{local}'
                         or player['name'] != name or player['identity_basis'] != 'event_local'
                         or player['source_id'] != roster.key):
                     raise ValueError('inconsistent_local_identity')

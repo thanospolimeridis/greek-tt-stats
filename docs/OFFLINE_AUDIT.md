@@ -120,3 +120,25 @@ The six results are group singles with no fixture. The original source issues
 remain in the manifest. The independent audit reconstructs the identities from
 the cited responses and checks the match rows against them. The site classifies
 this reviewed event as individual even though TTScore uses a league view.
+
+## Event 510 · Loutraki, 21 May 2022
+
+The junior boys' round robin used a league view for individual singles.
+The reviewed scope in `data/league-510.json` pins the event menu, category
+selector, standings, match schedule, roster and daily schedule. Preserve
+the six response pairs under the private capture's `ttscore/` directory.
+The menu was already in the v1.23.0 evidence. Keep raw registration
+responses out of Git and the public site.
+
+Replay the recovery into an empty location from a clean v1.23.0 input.
+
+```sh
+python3 scripts/recover_league_510.py --base /path/to/v1.23.0/imports \
+    --capture /private/capture --out /private/new-loutraki-imports
+```
+
+All ten pairings must reconcile with the five standings rows. Four are
+walkovers for one absent player. Six singles use four existing federation
+registrations. The audit checks each against the daily entries, roster and
+known names or aliases. Event 510 increases from 11 to 17 singles.
+The league does not contribute team fixtures or team standings.
