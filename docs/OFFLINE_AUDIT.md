@@ -215,3 +215,16 @@ The independent audit compares the original source scores literally. The
 source hashes and sequences in `data/reviewed-draw-playoff-gaps.json`.
 Together with the 25 earlier score repairs this accounts for 42 such
 differences. The weekly importer and its validation rules are unchanged.
+
+## Historical recovery in v1.27.0
+
+The [completed review](COMPLETENESS.md) records the release decisions and links to the [84 unresolved source issues](unresolved-source-issues.csv). The archive holds 90,524 singles, 3,162 doubles and 8,947 fixtures. The site counts 90,487 singles, 3,162 doubles and 8,944 fixtures. The separate historical register still contains 89 results.
+
+Replay the four decisions from v1.26.0 using the eight reviewed response pairs under the private evidence directory's `ttscore/` subdirectory and a new output directory.
+
+```sh
+python3 scripts/recover_team_results.py --base /path/to/v1.26.0/imports \
+    --capture /private/reviewed-evidence --out /private/new-imports
+```
+
+The literal source comparison adds four `mismatch` rows to the existing 42. The details are `invalid_points` for 105517 and 112198, `duplicate_identity` for 99953 and `kind,missing_identity` for 109880. Verify each complete ID, source hash, participant list and score against [the four decisions](../data/reviewed-team-results.json). The remaining 136,976 ledger entries match the previous audit. These exceptions apply only to the reviewed IDs. The weekly importer and audit rules are unchanged.

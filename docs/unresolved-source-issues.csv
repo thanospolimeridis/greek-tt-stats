@@ -1,0 +1,85 @@
+source_result_id,event_id,fixture_id,source_kind,scope,status,issue,reason
+ttscore-team-game-127807,ttscore-867,ttscore-game-269065,singles,active,unresolved,active_gap,One empty game slot. Still an active snapshot at the cutoff.
+ttscore-team-game-129467,ttscore-871,ttscore-game-269302,singles,active,unresolved,active_gap,One empty game slot. Still an active snapshot at the cutoff.
+ttscore-team-game-132739,ttscore-881,ttscore-game-269802,singles,active,unresolved,active_gap,One empty game slot. Still an active snapshot at the cutoff.
+ttscore-game-275597,ttscore-901,,singles,active,unresolved,active_gap,One empty game slot. Still an active snapshot at the cutoff.
+ttscore-team-game-16239,ttscore-177,ttscore-game-57059,doubles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-15710,ttscore-180,ttscore-game-56972,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-15733,ttscore-180,ttscore-game-56975,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-15848,ttscore-180,ttscore-game-56992,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-14919,ttscore-187,ttscore-game-56859,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-11990,ttscore-188,ttscore-game-56393,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-8464,ttscore-208,ttscore-game-55851,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-22313,ttscore-279,ttscore-game-85902,doubles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-30446,ttscore-299,ttscore-game-96290,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-30585,ttscore-299,ttscore-game-96310,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-30601,ttscore-299,ttscore-game-96312,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-36536,ttscore-310,ttscore-game-97185,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-39158,ttscore-343,ttscore-game-115974,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-50337,ttscore-442,ttscore-game-135997,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-76810,ttscore-519,ttscore-game-163887,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-76817,ttscore-519,ttscore-game-163888,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-64760,ttscore-529,ttscore-game-161914,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-64944,ttscore-529,ttscore-game-161940,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-77924,ttscore-531,ttscore-game-164056,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-95284,ttscore-617,ttscore-game-200143,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-88339,ttscore-619,ttscore-game-195250,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-96107,ttscore-621,ttscore-game-202669,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-98274,ttscore-670,ttscore-game-214334,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-99862,ttscore-672,ttscore-game-214635,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-103231,ttscore-697,ttscore-game-220483,doubles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-101524,ttscore-698,ttscore-game-220230,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-107415,ttscore-704,ttscore-game-221996,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-109911,ttscore-760,ttscore-game-239267,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-114928,ttscore-788,ttscore-game-244297,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-117721,ttscore-793,ttscore-game-244714,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-123166,ttscore-794,ttscore-game-245512,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-125845,ttscore-852,ttscore-game-264314,singles,historical,unresolved,extra_games,Several ordered sequences fit the declared score. The display ends before the raw entries do.
+ttscore-team-game-132627,ttscore-881,ttscore-game-269786,singles,active,unresolved,extra_games,Active snapshot with additional games after the displayed result. Several sequences fit.
+ttscore-team-game-133141,ttscore-882,ttscore-game-269859,singles,active,unresolved,extra_games,Active snapshot with additional games after the displayed result. Several sequences fit.
+ttscore-team-game-133567,ttscore-883,ttscore-game-269920,singles,active,unresolved,extra_games,Active snapshot with additional games after the displayed result. Several sequences fit.
+ttscore-team-game-133827,ttscore-883,ttscore-game-269957,singles,active,unresolved,extra_games,Active snapshot with additional games after the displayed result. Several sequences fit.
+ttscore-game-113415,ttscore-337,,singles,historical,unresolved,game_order,Point totals agree but game order depends on how the leading blank is interpreted.
+ttscore-game-113813,ttscore-337,,singles,historical,unresolved,game_order,Point totals agree but game order depends on how the leading blank is interpreted.
+ttscore-game-251844,ttscore-820,,singles,historical,unresolved,game_order,Point totals agree but game order depends on how the leading blank is interpreted.
+ttscore-game-252397,ttscore-821,,singles,historical,unresolved,game_order,Point totals agree but game order depends on how the leading blank is interpreted.
+ttscore-game-255068,ttscore-830,,singles,historical,unresolved,game_order,Point totals agree but game order depends on how the leading blank is interpreted.
+ttscore-game-84502,ttscore-269,,singles,historical,unresolved,insufficient_points,Two blank markers leave eight possible game sequences even under the preferred reading.
+ttscore-team-game-119813,ttscore-782,ttscore-game-245023,singles,historical,unresolved,insufficient_points,Both cards repeat an illegal 12–1. More than one correction is possible.
+ttscore-team-game-100978,ttscore-693,ttscore-game-219173,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-100979,ttscore-693,ttscore-game-219173,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-100980,ttscore-693,ttscore-game-219173,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-100981,ttscore-693,ttscore-game-219173,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-100982,ttscore-693,ttscore-game-219173,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-101041,ttscore-693,ttscore-game-219190,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-101042,ttscore-693,ttscore-game-219190,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-101043,ttscore-693,ttscore-game-219190,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-101044,ttscore-693,ttscore-game-219190,singles,historical,unresolved,missing_date,The fixture and player cards omit the date. The competition timetable gives only a likely day.
+ttscore-team-game-30260,ttscore-299,ttscore-game-96263,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-35580,ttscore-314,ttscore-game-97048,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-86661,ttscore-596,ttscore-game-192120,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-95404,ttscore-617,ttscore-game-200165,doubles,historical,unresolved,partner_identity,The first away player is blank. The winner field alone cannot establish the pair.
+ttscore-team-game-96202,ttscore-638,ttscore-game-205102,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-96864,ttscore-663,ttscore-game-211878,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-107123,ttscore-704,ttscore-game-221935,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-105114,ttscore-715,ttscore-game-220752,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-113923,ttscore-779,ttscore-game-244153,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-122482,ttscore-785,ttscore-game-245404,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-124043,ttscore-838,ttscore-game-258010,doubles,historical,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-team-game-132409,ttscore-880,ttscore-game-269754,doubles,active,unresolved,partner_identity,The sheet lacks a distinct fourth participant confirmed by a matching appearance.
+ttscore-game-146350,ttscore-478,,doubles,historical,unresolved,possible_default,Only shutouts remain after removing invalid slots. Contested play is unconfirmed.
+ttscore-team-game-72112,ttscore-517,ttscore-game-163216,singles,historical,unresolved,possible_default,Only shutouts remain after removing invalid slots. Contested play is unconfirmed.
+ttscore-team-game-68271,ttscore-522,ttscore-game-162513,singles,historical,unresolved,possible_default,Only shutouts remain after removing invalid slots. Contested play is unconfirmed.
+ttscore-game-226907,ttscore-726,,singles,historical,unresolved,possible_default,Only shutouts remain after removing invalid slots. Contested play is unconfirmed.
+ttscore-team-game-108673,ttscore-721,ttscore-game-225800,singles,historical,unresolved,report_conflict,Game one is 11–9 on the sheet and 11–8 in coverage. Both agree on 3–1.
+ttscore-team-game-127793,ttscore-867,ttscore-game-269063,singles,active,unresolved,report_conflict,The sheet displays 0–3. Two reports give 2–3 in home order. Five raw games allow multiple corrections.
+ttscore-game-120658,ttscore-350,,singles,historical,unresolved,unfinished,The group result stops at 2–1 without a decision.
+ttscore-team-game-125157,ttscore-848,ttscore-game-264210,singles,historical,unresolved,unfinished,The singles result stops at 2–2. The other results already account for the full team score.
+ttscore-team-game-40578,ttscore-353,ttscore-game-122885,singles,historical,unresolved,unidentified_lineup,Six local lineup slots have no verified link to registered players.
+ttscore-team-game-40579,ttscore-353,ttscore-game-122885,singles,historical,unresolved,unidentified_lineup,Six local lineup slots have no verified link to registered players.
+ttscore-team-game-40580,ttscore-353,ttscore-game-122885,singles,historical,unresolved,unidentified_lineup,Six local lineup slots have no verified link to registered players.
+ttscore-team-game-40581,ttscore-353,ttscore-game-122885,singles,historical,unresolved,unidentified_lineup,Six local lineup slots have no verified link to registered players.
+ttscore-team-game-12278,ttscore-182,ttscore-game-56434,singles,historical,unresolved,winner_identity,The named winner differs from the player on the winning side of the sheet.
+ttscore-team-game-11637,ttscore-188,ttscore-game-56342,singles,historical,unresolved,winner_identity,The named winner differs from the player on the winning side of the sheet.
+ttscore-team-game-11305,ttscore-189,ttscore-game-56295,singles,historical,unresolved,winner_identity,The named winner differs from the player on the winning side of the sheet.
+ttscore-team-game-7528,ttscore-205,ttscore-game-55717,singles,historical,unresolved,winner_identity,The named winner differs from the player on the winning side of the sheet.
