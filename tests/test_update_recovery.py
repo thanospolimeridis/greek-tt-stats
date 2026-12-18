@@ -41,6 +41,7 @@ V='Validate archive'; D='Validate and publish static archive'
 case "$(cat "$C/gh_mode" 2>/dev/null || echo ok)" in
   ok)      echo "[{\"databaseId\":1,\"name\":\"$V\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"databaseId\":2,\"name\":\"$D\",\"status\":\"completed\",\"conclusion\":\"success\"}]";;
   pending) echo "[{\"databaseId\":1,\"name\":\"$V\",\"status\":\"in_progress\",\"conclusion\":\"\"}]";;
+  signed_out) echo 'To get started with GitHub CLI, please run:  gh auth login' >&2; exit 4;;
 esac
 '''
 PRE_RECEIVE = r'''#!/bin/bash
@@ -86,6 +87,21 @@ if fault == 'kill-after-push':
             raise KeyboardInterrupt('killed while waiting for GitHub, after the push')
         return real_run(command, *args, **kwargs)
     refresh.subprocess.run = dying
+if fault.startswith('push-race'):
+    # Another session pushes to develop just before the run pushes its results: a feature, or a change to the same data.
+    real_git = refresh.git
+    def racing(*args, **kwargs):
+        if args[:3] == ('push', 'origin', 'HEAD:develop') and not (S/'other').exists():
+            other = S/'other'
+            subprocess.run(['git', 'clone', '-q', '-b', 'develop', str(S/'origin.git'), str(other)], check=True, capture_output=True)
+            name = 'imports/fixtures.csv' if fault == 'push-race-data' else 'notes.md'
+            with open(other/name, 'a', encoding='utf-8') as changed:
+                changed.write('from another session\n')
+            for step in (['add', '-A'], ['-c', 'user.name=Other', '-c', 'user.email=other@example.invalid', 'commit', '-q', '-m', 'Work from another session'],
+                         ['push', '-q', 'origin', 'develop']):
+                subprocess.run(['git', *step], cwd=other, check=True, capture_output=True)
+        return real_git(*args, **kwargs)
+    refresh.git = racing
 def shown():
     deployed = (S/'control'/'gh_mode').read_text().strip() == 'ok'
     return subprocess.run(['git', 'show', 'origin/main:VERSION'], cwd=S/'work', text=True, capture_output=True).stdout.strip() if deployed else 'older'
@@ -362,6 +378,43 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('"Release 1.0.1"', said)
         state = self.project.state()
         self.assertEqual((state['main'], state['checked_through'], state['tree'], state['ahead']), ('1.0.0', '2026-12-04', '', 0))
+
+    def test_a_signed_out_gh_is_told_at_once_and_the_next_run_publishes(self):
+        self.project.week2()
+        code, said = self.project.run('2026-11-27', gh='signed_out')
+        self.assertEqual(code, 2, said)
+        self.assertIn('The GitHub command line (gh) failed: To get started with GitHub CLI, please run:  gh auth login', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['unreleased'], state['ahead']), ('1.0.0', 1, 0), 'the results are on develop, waiting')
+        self.project.week3()
+        code, said = self.project.run('2026-12-04')  # gh signed in again
+        self.assertEqual(code, 0, said)
+        self.recovered(said)
+
+    def test_a_feature_pushed_while_the_cycle_ran_is_placed_under_the_results_in_the_same_run(self):
+        self.project.week2()
+        code, said = self.project.run('2026-11-27', fault='push-race')
+        self.assertEqual(code, 0, said)
+        self.assertIn('develop moved on GitHub while the cycle ran; the results are placed on top of the newer work', said)
+        self.assertIn('Staged, not published: develop also holds 1 unreleased commit(s)', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['unreleased'], state['ahead'], state['tree'], state['checked_through']),
+                         ('1.0.0', 2, 0, '', '2026-11-27'), 'pushed in the same run; the results wait with the feature, as always')
+        self.assertTrue(state['cycles']['2026-11-27'], said)
+
+    def test_results_made_from_data_another_session_changed_meanwhile_wait_for_a_person(self):
+        self.project.week2()
+        code, said = self.project.run('2026-11-27', fault='push-race-data')
+        self.assertEqual(code, 2, said)
+        self.assertIn('changed data the results change too, first imports/fixtures.csv; the results are committed here, unpushed', said)
+        self.assertEqual(self.project.state()['ahead'], 1, said)
+        self.project.week3()
+        code, said = self.project.run('2026-12-04')
+        self.assertEqual(code, 2, said)
+        self.assertIn('change data that newer work on develop changed too, first imports/fixtures.csv', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['ahead'], state['tree']), ('1.0.0', 1, ''), 'nothing pushed, nothing dropped, nothing half done')
+        self.assertTrue(git(self.project.work, 'log', '-1', '--format=%s').startswith('Refresh results through 2026-11-27'))
 
 
 if __name__ == '__main__':
