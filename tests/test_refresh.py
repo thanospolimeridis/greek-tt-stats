@@ -878,7 +878,7 @@ class StagingTests(unittest.TestCase):
             self.assertEqual(refresh.stage(cycle, summary), 'abc1234')
         self.assertEqual(calls[1:], [('add', '--', 'imports/matches.csv', 'README.md'),
                                      ('commit', '-m', 'Refresh results through 2026-11-27: 90000 singles, 21 competitions checked'),
-                                     ('rev-parse', 'HEAD'), ('push', 'origin', 'HEAD:develop')])
+                                     ('push', 'origin', 'HEAD:develop'), ('rev-parse', 'HEAD')])
         failed = type('Done', (), {'returncode': 0, 'stdout': json.dumps([{'name': 'Validate archive', 'status': 'completed', 'conclusion': 'failure'}])})()
         with self.git({porcelain: ' M README.md', ('rev-parse', 'HEAD'): 'abc1234'}), patch.object(refresh.subprocess, 'run', lambda *a, **k: failed), \
                 patch.object(refresh, 'say', lambda text: None), self.assertRaisesRegex(DataError, '"Validate archive" failed for abc1234'):
@@ -894,7 +894,7 @@ class StagingTests(unittest.TestCase):
         porcelain = ('status', '--porcelain', '--untracked-files=all')
         answers = {porcelain: ' M imports/matches.csv', ('rev-parse', 'HEAD'): 'abc1234'}
         summary, cycle = {'counts': {'matches': 90000}, 'checked': 21}, refresh.Cycle('2026-11-27')
-        done = lambda code, runs: type('Done', (), {'returncode': code, 'stdout': json.dumps(runs)})()
+        done = lambda code, runs: type('Done', (), {'returncode': code, 'stdout': json.dumps(runs), 'stderr': 'error connecting to api.github.com' if code else ''})()
         pending = [{'name': 'Validate archive', 'status': 'in_progress', 'conclusion': ''}]
         passed = [{'name': 'Validate archive', 'status': 'completed', 'conclusion': 'success'}]
         clock, naps = [0], []
@@ -918,6 +918,52 @@ class StagingTests(unittest.TestCase):
         with patch.object(refresh.subprocess, 'run', lambda *a, **k: failed), \
                 self.assertRaisesRegex(DataError, 'git rev-parse HEAD failed: fatal: not a git repository'):
             refresh.git('rev-parse', 'HEAD')
+
+    def test_a_git_command_that_stalls_is_given_up_and_reads_as_trouble_with_the_network(self):
+        asked = []
+
+        def stalled(command, **kwargs):
+            asked.append(kwargs.get('timeout'))
+            raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+        with patch.object(refresh.subprocess, 'run', stalled), self.assertRaises(DataError) as stopped:
+            refresh.git('push', 'origin', 'HEAD:develop')
+        self.assertEqual(asked, [refresh.GIT_TIMEOUT], 'every Git command has a time limit')
+        self.assertEqual(str(stopped.exception), f'git push origin HEAD:develop failed: timed out after {refresh.GIT_TIMEOUT} seconds')
+        import update_site
+        self.assertTrue(update_site.network_trouble(stopped.exception), 'so the run waits and tries again instead of stopping for a person')
+
+    def test_gh_that_is_broken_is_told_from_github_that_did_not_answer(self):
+        def answer(code, stdout='', stderr=''):
+            return lambda command, **kwargs: type('Done', (), {'returncode': code, 'stdout': stdout, 'stderr': stderr})()
+        runs = [{'name': 'Validate archive', 'status': 'completed', 'conclusion': 'success', 'databaseId': 1}]
+        with patch.object(refresh.subprocess, 'run', answer(0, json.dumps(runs))):
+            self.assertEqual(refresh.github_runs('abc1234'), runs)
+        for offline in ('error connecting to api.github.com\ncheck your internet connection', 'HTTP 502: Bad Gateway',
+                        'API rate limit exceeded for user', 'dial tcp: i/o timeout'):
+            with patch.object(refresh.subprocess, 'run', answer(1, '', offline)):
+                self.assertIsNone(refresh.github_runs('abc1234'), offline)
+        with patch.object(refresh.subprocess, 'run', answer(1, '', 'something gh never said before: EOF')):
+            self.assertIsNone(refresh.github_runs('abc1234'), 'what is not known to need a person is asked again later')
+        self.assertEqual(refresh.last_gh_said(), ' (gh last said: something gh never said before: EOF)', 'and told if the run gives up waiting')
+        with patch.object(refresh.subprocess, 'run', answer(0, 'not json')):
+            self.assertIsNone(refresh.github_runs('abc1234'))
+        with patch.object(refresh.subprocess, 'run', answer(0, '[]')):
+            self.assertEqual((refresh.github_runs('abc1234'), refresh.last_gh_said()), ([], ''), 'an answer clears what gh said before')
+
+        def stalled(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+        with patch.object(refresh.subprocess, 'run', stalled):
+            self.assertIsNone(refresh.github_runs('abc1234'), 'a gh that hangs is asked again later')
+        with patch.object(refresh.subprocess, 'run', answer(1, '', 'HTTP 401: Bad credentials (https://api.github.com/graphql)\n'
+                                                                   'Try authenticating with:  gh auth login')), \
+                self.assertRaisesRegex(DataError, r'The GitHub command line \(gh\) failed: Try authenticating with:  gh auth login\. '
+                                                  r'Check "gh auth status" on the Mac'):
+            refresh.github_runs('abc1234')
+
+        def missing(command, **kwargs):
+            raise FileNotFoundError(2, 'No such file or directory', 'gh')
+        with patch.object(refresh.subprocess, 'run', missing), self.assertRaisesRegex(DataError, r'gh\) could not be started'):
+            refresh.github_runs('abc1234')
 
     def test_a_project_script_that_fails_stops_the_cycle_and_names_its_log(self):
         with tempfile.TemporaryDirectory() as tmp:

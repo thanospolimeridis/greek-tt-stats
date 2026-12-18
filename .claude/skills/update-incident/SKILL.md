@@ -1,6 +1,6 @@
 ---
 name: update-incident
-description: Runbook for when the Greek TT Archive's weekly update needs a person. Use when a run ended with exit status 2 ("Please look"), when the watchdog says no update has finished for days, when the public site looks wrong after a release, or when the user asks why the update stopped, was paused or rolled back.
+description: Runbook for when the Greek TT Archive's weekly update needs a person. Use when a run ended with exit status 2 ("Please look"), when the watchdog says no update has finished for days, when GitHub opened the issue "The weekly update needs a look", when the public site looks wrong after a release, or when the user asks why the update stopped, was paused or rolled back.
 ---
 
 # When the weekly update needs a person
@@ -45,6 +45,10 @@ Tell the user what you found, in plain words, before changing anything. Every ac
 - **"Staged, not published: develop also holds … unreleased commit(s)".** Feature work is waiting on `develop`. The results are safe there; they are published with the next release the user approves.
 - **"The backup of the source pages failed; the next daily start tries again: …".** The update itself is fine. `python3 scripts/backup_capture.py --status` says where backups go and the newest one. "is not there" usually means Dropbox is not running; "macOS did not let this process reach …" means the launchd job needs folder access (System Settings, Privacy & Security). Once fixed, `python3 scripts/backup_capture.py` makes one by hand.
 - **Exit status 3 with "It will be tried again on the next run".** The source, GitHub or the network did not answer. Nothing to do. If it repeats for several days, check `gh auth status` and the network.
+- **"The GitHub command line (gh) failed: …".** `gh` itself is broken on the Mac, usually signed out. Ask the user to run `gh auth status` and, if needed, `gh auth login`; the results are on `develop` and are published by the next run.
+- **"Another update is running (process N)".** An earlier run is still going, often because the Mac slept through it. Nothing to do: the next daily start tries again. Never delete `capture/update.lock` while that process is alive.
+- **"Newer work reached develop while the cycle ran and changed data the results change too"**, or **"The results an earlier run committed change data that newer work on develop changed too"**. Another session pushed changes to `imports/` or `data/` while the results were made. They are committed in the job's checkout, unpushed, and every run stops here until a person decides: they were made from data that is no longer the newest. Ask the user. Usually the answer is to drop that one commit in `.claude/worktrees/versioning` so that the next run reads everything again from the newer data; never do that without the user's say-so. Newer work that changed only other files is placed underneath within the run.
+- **The GitHub issue "The weekly update needs a look".** It repeats what the Mac told: the last run stopped, or none has finished for nine days. Find the cause as for those, on the Mac. It is also opened when a run failed or could not run and will not be tried again by itself. It closes by itself the day after a run that finishes, including a run by hand with `--publish`.
 - **The watchdog: "No update … has finished for more than 9 days".** Check, in order:
   - `status`: is the update paused, or not installed?
   - The launchd lines above: has it run, and what was its last exit code?

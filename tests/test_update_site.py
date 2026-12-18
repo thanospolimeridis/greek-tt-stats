@@ -33,32 +33,37 @@ class RunTests(unittest.TestCase):
     QUIET = {'result': 'nothing_new', 'requests': 101, 'issues': []}
 
     def run_update(self, args, *, result=QUIET, branch='develop', own=(), other=(), checked='2026-11-29', dropped=(), repaired=(),
-                   deployed=None, heads=None, before=()):
-        self.calls, self.cycles, self.published = [], [], []
+                   deployed=None, heads=None, before=(), publish=None, unreleased=None, unpushed='0'):
+        self.calls, self.cycles, self.published, self.settled = [], [], [], []
         heads = iter(heads or ['aaa']*4)
+        outcomes = list(result) if isinstance(result, list) else None  # one outcome per try of the cycle
 
         def git(*command):
             self.calls.append(command)
             if command == ('rev-parse', 'HEAD'):
                 return next(heads)
-            return {('branch', '--show-current'): branch}.get(command, '')
+            return {('branch', '--show-current'): branch, ('rev-list', '--count', 'origin/develop..HEAD'): unpushed}.get(command, '')
 
         def cycle(namespace):
             self.cycles.append(namespace)
-            if isinstance(result, Exception):
-                raise result
-            return result
+            self.outcome = outcomes.pop(0) if outcomes is not None else result
+            if isinstance(self.outcome, Exception):
+                raise self.outcome
+            return self.outcome
 
-        def unreleased():
+        def waiting():
             # What this run staged is on develop too by the time publishing is decided.
-            mine = [*own, *([REFRESH] if self.cycles and not isinstance(result, Exception) and result['result'] == 'staged' else [])]
+            outcome = getattr(self, 'outcome', None)
+            mine = [*own, *([REFRESH] if isinstance(outcome, dict) and outcome['result'] == 'staged' else [])]
             return mine, list(other)
+        self.outcome = None
         with patch.object(refresh, 'git', git), patch.object(refresh, 'run', cycle), patch.object(refresh, 'say', lambda text: None), \
                 patch.object(update_site, 'wait_for_network', lambda: self.calls.append('network')), \
-                patch.object(update_site, 'drop_unfinished', lambda: list(dropped)), patch.object(update_site, 'repair', lambda: list(repaired)), \
-                patch.object(update_site, 'checked_through', lambda: checked), patch.object(update_site, 'unreleased', unreleased), \
+                patch.object(update_site, 'drop_unfinished', lambda: self.settled.append('dropped') or list(dropped)), \
+                patch.object(update_site, 'repair', lambda: self.settled.append('repaired') or list(repaired)), \
+                patch.object(update_site, 'checked_through', lambda: checked), patch.object(update_site, 'unreleased', unreleased or waiting), \
                 patch.object(update_site, 'previous_issues', lambda log: set(before)), \
-                patch.object(update_site, 'publish', lambda: self.published.append(True) or '1.7.1'), \
+                patch.object(update_site, 'publish', publish or (lambda: self.published.append(True) or '1.7.1')), \
                 patch.object(update_site, 'finish_deploy', lambda: deployed), patch.object(update_site, 'read_version', lambda root: '1.7.0'), \
                 patch.object(update_site.time, 'sleep', lambda seconds: None), patch.dict(os.environ, {update_site.RESTARTED: '1'}):
             try:
@@ -137,6 +142,39 @@ class RunTests(unittest.TestCase):
         self.assertIn('did not answer in 3 tries', str(stop))
         stop = self.run_update(options(), result=urllib.error.URLError('nodename nor servname provided'))
         self.assertEqual((stop.code, len(self.cycles)), (3, 3))
+
+    def test_results_whose_push_timed_out_are_pushed_before_the_cycle_is_tried_again(self):
+        timed_out = DataError('git push origin HEAD:develop failed: timed out after 600 seconds')
+        summary = self.run_update(options(publish=True), result=[timed_out, {'result': 'already_staged', 'as_of': '2026-12-06'}],
+                                  unpushed='1', own=[REFRESH])
+        self.assertEqual((len(self.cycles), self.settled, summary['status'], self.published), (2, ['dropped', 'repaired']*2, 'published', [True]),
+                         'the committed results are settled again, as a new run would, then published')
+        self.run_update(options(publish=True), result=[timed_out, self.QUIET])
+        self.assertEqual(self.settled, ['dropped', 'repaired'], 'only the settling every run starts with: nothing is unpushed')
+
+    def test_a_push_to_develop_while_the_run_waited_to_publish_is_met_by_deciding_again(self):
+        tries = []
+
+        def publish():
+            tries.append(True)
+            if len(tries) == 1:
+                raise update_site.Moved('develop moved on GitHub while the run waited; what to publish is decided again.')
+            return '1.7.1'
+        summary = self.run_update(options(publish=True), result=self.STAGED, publish=publish)
+        self.assertEqual((summary['status'], summary['version'], len(tries)), ('published', '1.7.1', 2))
+        # The other session pushed feature work: the results wait with it, as they would have from the start.
+        decided = iter([([REFRESH], []), ([REFRESH], ['Add a club page'])])
+        summary = self.run_update(options(publish=True), result=self.STAGED, publish=lambda: (_ for _ in ()).throw(update_site.Moved('moved')),
+                                  unreleased=lambda: next(decided))
+        self.assertEqual((summary['status'], summary['waiting_for']), ('staged', ['Add a club page']))
+        # The other session released develop, these results with it.
+        decided = iter([([REFRESH], []), ([], [])])
+        summary = self.run_update(options(publish=True), result=self.STAGED, publish=lambda: (_ for _ in ()).throw(update_site.Moved('moved')),
+                                  unreleased=lambda: next(decided))
+        self.assertEqual((summary['status'], summary['version']), ('published', '1.7.0'))
+        # A develop that never stops moving is left for the next run.
+        stop = self.run_update(options(publish=True), result=self.STAGED, publish=lambda: (_ for _ in ()).throw(update_site.Moved('moved')))
+        self.assertEqual((stop.code, stop.summary['retry'], stop.summary['commit']), (3, True, 'abc1234'))
 
     def test_what_needs_a_person_is_reported_after_everything_else_is_published(self):
         changed = {'key': 'changed:874', 'level': 'act', 'text': 'Competition 874 stays as archived: a published result changed.'}
@@ -246,6 +284,65 @@ class RepairTests(unittest.TestCase):
         self.assertEqual((sh(self.clone, 'log', '-1', '--format=%s'), sh(self.clone, 'status', '--porcelain')), (REFRESH, ''),
                          'the commit is still there and the rebase was undone')
 
+    def another_session_pushes(self, files, message):
+        if not self.other.exists():
+            subprocess.run(['git', 'clone', '-q', '-b', 'develop', str(self.origin), str(self.other)], check=True, capture_output=True)
+        sh(self.other, 'pull', '-q', '--ff-only')
+        self.commit(files, message, self.other)
+        sh(self.other, 'push', '-q', 'origin', 'develop')
+
+    def test_results_are_pushed_on_top_of_work_another_session_pushed_while_the_cycle_ran(self):
+        self.another_session_pushes({'src/app.js': '// a feature\n'}, 'Add a club page')  # after this checkout last fetched
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        with patch.object(refresh, 'say', lambda text: None):
+            commit = refresh.push_staged(['imports/matches.csv'])
+        self.assertEqual(self.remote(), [REFRESH, 'Add a club page', 'Release 1.0.0'])
+        self.assertEqual(commit, sh(self.clone, 'rev-parse', 'HEAD'), 'the commit that reached develop is the one to wait for')
+        self.assertEqual(sh(self.origin, 'rev-parse', 'develop'), commit)
+
+    def test_results_are_not_placed_on_newer_work_that_changed_the_same_data(self):
+        self.another_session_pushes({'imports/matches.csv': 'id\n1\n3\n'}, 'Recover a match')
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        with patch.object(refresh, 'say', lambda text: None), \
+                self.assertRaisesRegex(DataError, 'changed data the results change too, first imports/matches.csv; the results are committed here, unpushed'):
+            refresh.push_staged(['imports/matches.csv'])
+        self.assertEqual(self.remote(), ['Recover a match', 'Release 1.0.0'])
+        self.assertEqual((sh(self.clone, 'log', '-1', '--format=%s'), sh(self.clone, 'status', '--porcelain')), (REFRESH, ''))
+
+    def test_results_are_placed_on_newer_work_that_changed_only_other_files_such_as_the_readme(self):
+        self.another_session_pushes({'README.md': 'coverage\n\na new section\n'}, 'Add a section to the README')
+        self.commit({'imports/matches.csv': 'id\n1\n2\n', 'data/import-plan.json': '{"plan": 2}\n'}, REFRESH)
+        with patch.object(refresh, 'say', lambda text: None):
+            refresh.push_staged(['imports/matches.csv', 'data/import-plan.json', 'README.md'])
+        self.assertEqual(self.remote(), [REFRESH, 'Add a section to the README', 'Release 1.0.0'], 'Git merges the rest and stops on a conflict')
+
+    def test_a_later_run_holds_back_results_made_from_data_that_newer_work_changed(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        self.another_session_pushes({'imports/matches.csv': 'id\n1\n3\n'}, 'Recover a match')
+        sh(self.clone, 'fetch', '-q', 'origin')
+        with self.assertRaisesRegex(Stop, 'change data that newer work on develop changed too, first imports/matches.csv; '
+                                          'they are still in this checkout, unpushed'):
+            update_site.repair()
+        self.assertEqual((self.remote(), sh(self.clone, 'log', '-1', '--format=%s')), (['Recover a match', 'Release 1.0.0'], REFRESH),
+                         'the same rule as within the run: nothing pushed, nothing dropped')
+
+    def test_a_push_the_network_refused_is_not_mistaken_for_newer_work(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        sh(self.clone, 'remote', 'set-url', 'origin', str(self.origin.parent/'gone.git'))
+        with self.assertRaisesRegex(DataError, 'git push origin HEAD:develop failed'):
+            refresh.push_staged(['imports/matches.csv'])
+
+    def test_a_publish_that_finds_develop_moved_brings_the_checkout_up_to_date_and_decides_again(self):
+        self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
+        sh(self.clone, 'push', '-q', 'origin', 'develop')
+        head = sh(self.clone, 'rev-parse', 'HEAD')
+        update_site.caught_up(head)  # nothing moved: nothing happens
+        self.another_session_pushes({'src/app.js': '// a feature\n'}, 'Add a club page')
+        with self.assertRaises(update_site.Moved):
+            update_site.caught_up(head)
+        self.assertEqual(sh(self.clone, 'log', '-1', '--format=%s'), 'Add a club page', 'the checkout is at develop on GitHub')
+        self.assertEqual(update_site.unreleased(), ([REFRESH], ['Add a club page']), 'and now the results wait with the feature')
+
     def test_a_release_that_could_not_be_pushed_is_dropped_with_its_tag(self):
         self.commit({'imports/matches.csv': 'id\n1\n2\n'}, REFRESH)
         sh(self.clone, 'push', '-q', 'origin', 'develop')
@@ -336,22 +433,45 @@ class HelperTests(unittest.TestCase):
     def test_only_one_run_at_a_time_and_a_lock_nobody_holds_is_taken_over(self):
         with tempfile.TemporaryDirectory() as tmp:
             lock = Path(tmp)/'capture'/'update.lock'
+            mine = f'{os.getpid()} {update_site.started(os.getpid())}'
             with update_site.single_run(lock):
-                self.assertEqual(lock.read_text(), str(os.getpid()))
-                with self.assertRaisesRegex(Stop, 'Another update is running'):
+                self.assertEqual(lock.read_text(), mine, 'the number of the process and when it started')
+                with self.assertRaises(Stop) as held:
                     with update_site.single_run(lock):
                         pass
+                self.assertEqual((held.exception.code, held.exception.summary), (3, {'retry': True}), 'the next daily start tries again')
             self.assertFalse(lock.exists())
-            for left_behind in ('999999999', '', 'not a number'):  # no such process; a run that died before writing its number
+            for left_behind in ('999999999', '', 'not a number', '999999999 Mon Dec 14 07:30:05 2026'):  # no such process; no number
                 lock.write_text(left_behind)
                 with update_site.single_run(lock):
-                    self.assertEqual(lock.read_text(), str(os.getpid()))
-            # A lock older than any run lasts: its number may belong to another process by now.
+                    self.assertEqual(lock.read_text(), mine)
+            # A lock written by an older version has no start time: once older than any run lasts, its number may be another's.
             lock.write_text(str(os.getpid()))
             old = time.time()-13*3600
             os.utime(lock, (old, old))
             with update_site.single_run(lock):
                 pass
+
+    def test_a_run_that_is_still_going_is_never_taken_over_however_long_the_mac_slept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = Path(tmp)/'update.lock'
+            lock.write_text(f'{os.getpid()} {update_site.started(os.getpid())}')  # a run started yesterday and still alive
+            old = time.time()-30*3600
+            os.utime(lock, (old, old))
+            with self.assertRaisesRegex(Stop, f'Another update is running \\(process {os.getpid()}\\)'):
+                with update_site.single_run(lock):
+                    pass
+            # The same number, given to a process that started at another time: the run that held it is gone.
+            lock.write_text(f'{os.getpid()} Thu Jan  1 00:00:00 1970')
+            with update_site.single_run(lock):
+                self.assertTrue(lock.read_text().startswith(f'{os.getpid()} '))
+        self.assertIsNone(update_site.started(999999999), 'no such process')
+
+    def test_the_start_of_a_run_reads_the_same_whatever_the_locale_and_time_zone_of_whoever_asks(self):
+        here = update_site.started(os.getpid())
+        with patch.dict(os.environ, {'LC_ALL': 'el_GR.UTF-8', 'LANG': 'el_GR.UTF-8', 'TZ': 'Asia/Tokyo'}):
+            self.assertEqual(update_site.started(os.getpid()), here)
+        self.assertRegex(here, r'^[A-Z][a-z]{2} [A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d \d{4}$')
 
     def test_a_lock_held_by_a_process_of_another_user_counts_as_a_running_update(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -393,6 +513,27 @@ class HelperTests(unittest.TestCase):
                                  {'at': '2026-12-14T07:40:00+02:00', 'status': 'published', 'version': '1.5.2', 'news': ['Πάτρα']}])
         with patch.dict(os.environ, {'GREEK_TT_STATE': '/somewhere/else'}):
             self.assertEqual(update_site.state_folder(), Path('/somewhere/else'))
+
+    def test_a_run_log_that_cannot_be_written_does_not_end_the_run_unseen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blocked = Path(tmp)/'a-file'
+            blocked.write_text('')
+            with contextlib.redirect_stderr(io.StringIO()) as said:
+                self.assertFalse(update_site.log_run({'status': 'published'}, blocked/'update-runs.log'))
+            self.assertIn('could not be added to the run log', said.getvalue())
+
+    def test_the_outcome_is_reported_to_github_with_nothing_but_the_status_and_two_times(self):
+        asked = []
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            (state/'last-ok').write_text('2026-12-14T09:04:32+02:00\n')
+            with patch.object(update_site, 'gh', lambda *args: asked.append(args) or True):
+                self.assertTrue(update_site.report_to_github({'status': 'stopped', 'reason': 'a path on this Mac'}, state,
+                                                             now='2026-12-21T08:10:00+02:00'))
+            with patch.object(update_site.subprocess, 'run', lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError('gh'))):
+                self.assertFalse(update_site.report_to_github({'status': 'published'}, Path(tmp)/'none'), 'a report that cannot be sent is no error')
+        self.assertEqual(asked, [('variable', 'set', 'WEEKLY_UPDATE_STATUS', '--body',
+                                  '{"at": "2026-12-21T08:10:00+02:00", "last_ok": "2026-12-14T09:04:32+02:00", "retry": false, "status": "stopped"}')])
 
     def test_a_week_is_done_once_a_run_has_finished_since_the_chosen_weekday_began(self):
         zone = dt.timezone(dt.timedelta(hours=2))
@@ -469,7 +610,8 @@ class HelperTests(unittest.TestCase):
         started = []
         with patch.object(update_site.sys, 'platform', 'darwin'), patch.object(update_site.subprocess, 'Popen', lambda command, **k: started.append(command)):
             update_site.stay_awake()
-        self.assertEqual(started, [['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())]], 'the guard ends with this process')
+        self.assertEqual(started, [['/usr/bin/caffeinate', '-i', '-s', '-w', str(os.getpid())]],
+                         'awake while idle, and with the lid shut while on power; the guard ends with this process')
         with patch.object(update_site.sys, 'platform', 'linux'):
             self.assertIsNone(update_site.stay_awake())
 
@@ -509,6 +651,16 @@ class WaitingTests(unittest.TestCase):
     def test_a_failed_run_is_reported_as_failed(self):
         self.assertFalse(self.workflow([self.run_of('completed', 'failure')])[0])
         self.assertFalse(self.workflow([self.run_of('completed', 'success'), self.run_of('completed', 'cancelled')])[0])
+
+    def test_a_broken_gh_stops_the_wait_at_once_and_says_why(self):
+        def run(command, **kwargs):
+            return done(1, '', 'To get started with GitHub CLI, please run:  gh auth login')
+        with patch.object(update_site.subprocess, 'run', run), patch.object(update_site.time, 'sleep', lambda s: None), \
+                self.assertRaises(Stop) as stopped:
+            update_site.wait_for_workflow('abc1234def', update_site.DEPLOY)
+        self.assertEqual(stopped.exception.code, 2, 'a person has to sign gh in again; waiting would only look like a slow GitHub')
+        self.assertIn('The GitHub command line (gh) failed: To get started with GitHub CLI, please run:  gh auth login', str(stopped.exception))
+        self.assertIn(f'could not ask GitHub about "{update_site.DEPLOY}" for abc1234', str(stopped.exception))
 
     def test_a_workflow_that_never_finishes_is_left_for_the_next_run(self):
         with self.assertRaises(Stop) as stopped:
@@ -706,7 +858,7 @@ class CommandTests(unittest.TestCase):
 
         def untouched(*args, **kwargs):  # fail closed: main() itself must reach neither Git nor the source
             raise AssertionError('the update was not replaced')
-        notes, alerts, printed = [], [], io.StringIO()
+        notes, alerts, printed, self.reported = [], [], io.StringIO(), []
         with tempfile.TemporaryDirectory() as tmp:
             capture, state = Path(tmp)/'capture', Path(tmp)/'state'
             if earlier:
@@ -716,6 +868,7 @@ class CommandTests(unittest.TestCase):
                     patch.object(refresh, 'git', untouched), patch.object(refresh, 'run', untouched), \
                     patch.object(refresh, 'say', lambda text: None), patch.object(update_site, 'notify', notes.append), \
                     patch.object(update_site, 'alert', alerts.append), patch.dict(os.environ, {'GREEK_TT_STATE': str(state)}), \
+                    patch.object(update_site, 'report_to_github', lambda summary: self.reported.append(summary['status'])), \
                     patch.object(sys, 'argv', ['update_site.py', *arguments]), contextlib.redirect_stdout(printed), \
                     contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as ended:
@@ -740,6 +893,14 @@ class CommandTests(unittest.TestCase):
     def test_the_outcome_is_shown_as_a_notification_when_asked(self):
         _, summary, notes = self.run_main({'status': 'published', 'version': '1.5.2', 'news': ['12 new singles']}, '--publish', '--notify')
         self.assertEqual((notes, self.alerts), (['Published as v1.5.2: 12 new singles.'], []))
+
+    def test_the_scheduled_run_and_a_publishing_run_report_their_outcome_to_github(self):
+        self.run_main(Stop(2, 'Release 1.5.2 was pushed, but its deploy failed'), '--publish', '--notify')
+        self.assertEqual(self.reported, ['stopped'])
+        self.run_main({'status': 'published', 'version': '1.5.2'}, '--publish')
+        self.assertEqual(self.reported, ['published'], 'a run by hand that publishes stands in for the scheduled one')
+        self.run_main({'status': 'staged', 'commit': 'abc1234'})
+        self.assertEqual(self.reported, [], 'a trial run that does not publish reports nothing')
 
     def test_what_needs_a_person_keeps_what_was_done_before_it_and_stays_on_the_screen(self):
         told = '1 competition(s) could not be checked and stay as archived: 874 (the source did not answer).'

@@ -28,7 +28,7 @@ The weekly update is the most important part of this project. It runs with no on
 
 ## When the update needs a person
 
-- **Exit status 2**, a "Please look" dialog or notification, means a person decides. Report it to the user and follow the `update-incident` skill (`.claude/skills/update-incident/SKILL.md`). Do not work around the check that stopped it.
+- **Exit status 2**, a "Please look" dialog or notification, or a GitHub issue "The weekly update needs a look", means a person decides. Report it to the user and follow the `update-incident` skill (`.claude/skills/update-incident/SKILL.md`). Do not work around the check that stopped it.
 - **Exit status 3 with `retry`** needs nothing: the next daily start tries again.
 - Useful commands:
   - `python3 scripts/schedule_update.py status` shows the jobs and the last runs.

@@ -620,12 +620,108 @@ def abandon(cycle, checked):
     shutil.rmtree(cycle.folder)
 
 
-def git(*args):
-    result = subprocess.run(['git', *args], cwd=ROOT, text=True, capture_output=True)
+# Seconds a Git command may take. A fetch or push that stalls must not hold the run, and its lock, for ever;
+# one that runs out says "timed out", which the update counts as trouble with the network and tries again.
+GIT_TIMEOUT = 600
+GH_TIMEOUT = 120
+# What gh prints when it is itself broken and only a person can mend it: signed out, or its sign-in refused.
+# Anything else it says (GitHub or the network not answering, a message not seen before) is asked again later.
+GH_BROKEN = re.compile(r'gh auth login|gh auth status|HTTP 401|Bad credentials|not logged in|authentication required|'
+                       r'token (?:has )?(?:expired|is invalid)', re.I)
+gh_said = ''  # what gh last said when it failed, for a run that gives up waiting
+# What git push prints when the branch moved on GitHub since this checkout last fetched it.
+MOVED = re.compile(r'\[rejected\]|non-fast-forward|fetch first|stale info')
+
+
+def git(*args, timeout=GIT_TIMEOUT):
+    try:
+        result = subprocess.run(['git', *args], cwd=ROOT, text=True, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise DataError(f"git {' '.join(args)} failed: timed out after {timeout:g} seconds") from None
     if result.returncode:
         raise DataError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     # Only trailing whitespace: a `git status --porcelain` line for an unstaged change starts with a space.
     return result.stdout.rstrip()
+
+
+def github_runs(commit, limit=20):
+    """GitHub's workflow runs for a commit (dicts), or None when GitHub or the network did not answer this time.
+
+    gh that is itself broken (not installed, signed out, refused) raises DataError, so that a run says so
+    instead of waiting as if GitHub were only slow.
+    """
+    global gh_said
+    command = ['gh', 'run', 'list', '--commit', commit, '--limit', str(limit), '--json', 'databaseId,name,status,conclusion']
+    try:
+        listing = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=GH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        gh_said = f'no answer within {GH_TIMEOUT} seconds'
+        return None
+    except OSError as exc:
+        raise DataError(f'The GitHub command line (gh) could not be started: {exc}') from None
+    if listing.returncode:
+        said = ((listing.stderr or '').strip().splitlines() or ['no message'])[-1]
+        if GH_BROKEN.search(listing.stderr or ''):
+            raise DataError(f'The GitHub command line (gh) failed: {said}. Check "gh auth status" on the Mac')
+        gh_said = said
+        return None
+    try:
+        runs = json.loads(listing.stdout or '[]')
+    except ValueError:
+        gh_said = 'an answer that is not JSON'
+        return None
+    gh_said = ''
+    return runs if isinstance(runs, list) else None
+
+
+def last_gh_said():
+    """What gh last said when it failed, as a clause for a message; empty when it did not fail."""
+    return f' (gh last said: {gh_said})' if gh_said else ''
+
+
+def data_paths(paths):
+    return {path for path in paths if path.startswith(('imports/', 'data/'))}
+
+
+def shared_data(mine, base, upstream):
+    """The data files (imports/, data/) that the results change and that newer work changed too since their base.
+
+    Newer work on those may have changed the very data a cycle started from: the results are not placed on top
+    of it, now or by a later run, and a person decides. Other files are left to Git, which stops on a conflict.
+    """
+    theirs = set(filter(None, git('diff', '--name-only', base, upstream).splitlines()))
+    return sorted(data_paths(mine) & theirs)
+
+
+def push_staged(paths, tries=3):
+    """Push the results commit to the staging branch. Returns the commit that reached it.
+
+    Another session may push to the branch while a cycle runs. The results are then placed on top of
+    that work and pushed again, unless it changed data the results change too (shared_data).
+    """
+    upstream = f'origin/{STAGING_BRANCH}'
+    for attempt in range(1, tries+1):
+        try:
+            git('push', 'origin', f'HEAD:{STAGING_BRANCH}')
+            return git('rev-parse', 'HEAD')
+        except DataError as exc:
+            if not MOVED.search(str(exc)) or attempt == tries:
+                raise
+        git('fetch', 'origin', STAGING_BRANCH)
+        try:
+            git('merge-base', '--is-ancestor', 'HEAD~1', upstream)
+        except DataError:
+            raise DataError(f'{STAGING_BRANCH} on GitHub was rewritten while the cycle ran; the results are committed here, unpushed') from None
+        both = shared_data(paths, 'HEAD~1', upstream)
+        if both:
+            raise DataError(f'Newer work reached {STAGING_BRANCH} while the cycle ran and changed data the results change too, '
+                            f'first {both[0]}; the results are committed here, unpushed')
+        say(f'  {STAGING_BRANCH} moved on GitHub while the cycle ran; the results are placed on top of the newer work.')
+        try:
+            git('rebase', upstream)
+        except DataError:
+            subprocess.run(['git', 'rebase', '--abort'], cwd=ROOT, capture_output=True)
+            raise
 
 
 def changed_paths():
@@ -659,21 +755,18 @@ def stage(cycle, summary, wait_minutes=30):
     git('add', '--', *paths)
     git('commit', '-m', f"Refresh results through {cycle.as_of}: {summary['counts']['matches']} singles, "
                         f"{summary['checked']} competitions checked")
-    commit = git('rev-parse', 'HEAD')
-    git('push', 'origin', f'HEAD:{STAGING_BRANCH}')
+    commit = push_staged(paths)
     say(f'  Pushed {commit[:7]} to {STAGING_BRANCH}; waiting for "{VALIDATION}".')
     deadline = time.monotonic()+wait_minutes*60
     while time.monotonic() < deadline:
-        listing = subprocess.run(['gh', 'run', 'list', '--commit', commit, '--limit', '10', '--json', 'name,status,conclusion'],
-                                 cwd=ROOT, text=True, capture_output=True)
-        runs = [r for r in json.loads(listing.stdout or '[]') if r['name'] == VALIDATION] if listing.returncode == 0 else []
+        runs = [r for r in github_runs(commit, 10) or [] if r.get('name') == VALIDATION]
         if any(r['status'] == 'completed' for r in runs):
             if any(r['conclusion'] != 'success' for r in runs):
                 raise DataError(f'"{VALIDATION}" failed for {commit[:7]}; the commit is on {STAGING_BRANCH} and needs review')
             return commit
         time.sleep(20)
     # The commit is on the staging branch; only GitHub's answer is missing, and a later run can ask again.
-    raise SourceUnavailable(f'GitHub did not finish "{VALIDATION}" for {commit[:7]} within {wait_minutes:g} minutes')
+    raise SourceUnavailable(f'GitHub did not finish "{VALIDATION}" for {commit[:7]} within {wait_minutes:g} minutes{last_gh_said()}')
 
 
 def describe(plan):

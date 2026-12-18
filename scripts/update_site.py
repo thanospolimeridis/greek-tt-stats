@@ -9,21 +9,28 @@
 
 One run does this:
 
-1. Only one run at a time. It waits for the network, then puts right what an earlier
-   run left unfinished. A cycle that was cut short is dropped, with anything it had
-   half written, because what it cached may be what stopped it. A results commit
-   that could not be pushed is pushed, and a release that could not be pushed is
-   dropped and cut again later. In the checkout of develop the run then brings the
+1. Only one run at a time: a run that is still going is never taken over, however
+   long it lasts (a Mac asleep can stretch one past the next day's start). It waits
+   for the network, then puts right what an earlier run left unfinished. A cycle
+   that was cut short is dropped, with anything it had half written, because what
+   it cached may be what stopped it. A results commit that could not be pushed is
+   pushed, and a release that could not be pushed is dropped and cut again later. In the checkout of develop the run then brings the
    checkout up to date and starts again if that changed the scripts.
 2. One refresh cycle for yesterday (scripts/refresh.py), always from the start. A
-   cycle that finds nothing new writes nothing. When the source or the network does
-   not answer, the cycle is tried again after a wait.
+   cycle that finds nothing new writes nothing. Results are pushed on top of work
+   another session pushed to develop meanwhile, unless that work changed the same
+   files. When the source or the network does not answer, the cycle is tried again
+   after a wait.
 3. With --publish, every results commit of this job that is on develop and not yet
    public is published as one patch release: the ones this run staged and any an
    earlier run staged and could not publish. Other unreleased work on develop is never
    published this way; while there is some, the results wait with it. The run waits
    for the deploy and confirms that the public site reports the new version. A
-   release that reached main and never reached the site is deployed again.
+   release that reached main and never reached the site is deployed again. When develop
+   moved on GitHub while the run waited, what to publish is decided again.
+
+Git and gh commands have time limits; one that runs out counts as trouble with the
+network. A gh that is broken (signed out, missing) stops the run and says so.
 
 One competition, ranking list or league table that cannot be taken over is left as
 archived and does not hold the rest back. The run reports it once everything else is
@@ -34,9 +41,12 @@ Exit status: 0 the site is up to date (updated, or nothing new); 2 a person shou
 look at something; 3 could not run or failed. The last line printed is a one-line
 JSON summary, which is also appended with its time to capture/update-runs.log.
 --notify shows the outcome on the desktop: a notification, and a dialog that stays
-until it is dismissed when a person is needed. --weekly N makes a run do nothing
-once a run has finished since weekday N began (1 Monday), so a job that starts
-every day updates once a week and tries again on the days after a failure.
+until it is dismissed when a person is needed. A scheduled run, or one that
+publishes, also leaves its status on GitHub (report_to_github), where
+.github/workflows/update-watch.yml opens an issue for the owner when a person is
+needed or no run has finished for nine days. --weekly N makes a run do nothing once
+a run has finished since weekday N began (1 Monday), so a job that starts every day
+updates once a week and tries again on the days after a failure.
 
 While the file capture/pause-update exists, a scheduled run (--weekly) does nothing
 but say so: scripts/schedule_update.py pause and resume create and remove it, and a
@@ -92,9 +102,27 @@ class Restart(Exception):
 RESTARTED = 'GREEK_TT_UPDATE_RESTARTED'
 
 
+def started(pid):
+    """When a process started, as ps tells it (the same text for as long as it runs); None when that cannot be told."""
+    # In one locale and time zone, whoever asks: the same process must read the same in every run.
+    ps = '/bin/ps' if os.path.exists('/bin/ps') else 'ps'
+    try:
+        said = subprocess.run([ps, '-o', 'lstart=', '-p', str(pid)], text=True, capture_output=True, timeout=10,
+                              env={**os.environ, 'LC_ALL': 'C', 'TZ': 'UTC'})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return (said.stdout.strip() or None) if said.returncode == 0 else None
+
+
 @contextlib.contextmanager
 def single_run(path, stale_hours=12):
-    """Hold a lock file for the run. A lock whose process is gone, or that is older than any run lasts, is taken over."""
+    """Hold a lock file for the run: the number of this process and when it started.
+
+    A lock is taken over when its process is gone, or when its number now belongs to a process that
+    started at another time. A run that is still going is never taken over, however long it has lasted:
+    on a Mac asleep with the lid shut, a run can outlast the next day's start. Only a lock without a start
+    time, written by an older version, is judged by its age instead.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     while True:
         try:
@@ -102,20 +130,26 @@ def single_run(path, stale_hours=12):
             break
         except FileExistsError:
             try:
-                owner = int(path.read_text().strip() or 0)
-                # No number: the run died before it could write one. Old: another process may have the number by now.
-                if owner <= 0 or time.time()-path.stat().st_mtime > stale_hours*3600:
+                number, _, since = path.read_text().strip().partition(' ')
+                owner = int(number or 0)
+                if owner <= 0:  # no number: the run died before it could write one
                     raise ProcessLookupError
                 os.kill(owner, 0)
+                if since:
+                    now = started(owner)
+                    if now is not None and now != since:  # the number was given to another process since
+                        raise ProcessLookupError
+                elif time.time()-path.stat().st_mtime > stale_hours*3600:
+                    raise ProcessLookupError
             except (ValueError, ProcessLookupError, FileNotFoundError):
                 path.unlink(missing_ok=True)  # stale
                 continue
             except PermissionError:
                 pass
-            raise Stop(3, f'Another update is running (process {owner}); nothing was started') from None
+            raise Stop(3, f'Another update is running (process {owner}); nothing was started', {'retry': True}) from None
     try:
         with os.fdopen(handle, 'w') as lock:
-            lock.write(str(os.getpid()))
+            lock.write(f'{os.getpid()} {started(os.getpid()) or ""}'.strip())
         yield
     finally:
         path.unlink(missing_ok=True)
@@ -267,6 +301,12 @@ def repair():
         raise Stop(2, f'The checkout of {RELEASE_BRANCH} holds {len(foreign)} commit(s) that are not on GitHub and that the update '
                       f'did not make (first: "{foreign[0]}"). Push or remove them; nothing was touched')
     if int(refresh.git('rev-list', '--count', f'HEAD..origin/{RELEASE_BRANCH}')):
+        base = refresh.git('merge-base', 'HEAD', f'origin/{RELEASE_BRANCH}')
+        mine = set(filter(None, refresh.git('diff', '--name-only', base, 'HEAD').splitlines()))
+        both = refresh.shared_data(mine, base, f'origin/{RELEASE_BRANCH}')
+        if both:
+            raise Stop(2, f'The results an earlier run committed change data that newer work on {RELEASE_BRANCH} changed too, '
+                          f'first {both[0]}; they are still in this checkout, unpushed')
         try:
             refresh.git('rebase', f'origin/{RELEASE_BRANCH}')
         except DataError:
@@ -286,9 +326,29 @@ def unreleased():
 
 
 def workflow_runs(commit, name):
-    listing = subprocess.run(['gh', 'run', 'list', '--commit', commit, '--limit', '20', '--json', 'databaseId,name,status,conclusion'],
-                             cwd=ROOT, text=True, capture_output=True)
-    return [r for r in json.loads(listing.stdout or '[]') if r['name'] == name] if listing.returncode == 0 else []
+    """The runs of the named workflow for a commit; empty while GitHub has none or does not answer. A broken gh stops the run."""
+    try:
+        runs = refresh.github_runs(commit)
+    except DataError as exc:
+        raise Stop(2, f'{exc}. The run could not ask GitHub about "{name}" for {commit[:7]}') from None
+    return [r for r in runs or [] if r.get('name') == name]
+
+
+def gh(*args):
+    """Ask gh to do something whose outcome the run checks for itself afterwards; never fails the run."""
+    try:
+        return subprocess.run(['gh', *args], cwd=ROOT, text=True, capture_output=True, timeout=refresh.GH_TIMEOUT).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def pushed(*args, publish=False):
+    """git push, with a time limit; a push that runs out of time reads like one the network refused."""
+    env = {**os.environ, 'PUBLISH': '1'} if publish else None
+    try:
+        return subprocess.run(['git', 'push', *args], cwd=ROOT, text=True, capture_output=True, env=env, timeout=refresh.GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(['git', 'push', *args], 1, '', f'git push timed out after {refresh.GIT_TIMEOUT:g} seconds')
 
 
 def wait_for_workflow(commit, name, minutes=30):
@@ -299,7 +359,7 @@ def wait_for_workflow(commit, name, minutes=30):
         if runs and all(r['status'] == 'completed' for r in runs):
             return all(r['conclusion'] == 'success' for r in runs)
         time.sleep(20)
-    raise Stop(3, f'Timed out waiting for "{name}" on {commit[:7]}', {'retry': True})
+    raise Stop(3, f'Timed out waiting for "{name}" on {commit[:7]}{refresh.last_gh_said()}', {'retry': True})
 
 
 def live_marker():
@@ -344,8 +404,7 @@ def shrank(before, after, accepted):
 
 def put_back(version):
     """Put an earlier release back on the public site and confirm it. Returns the version shown."""
-    push = subprocess.run(['git', 'push', '--force', 'origin', f'v{version}^{{commit}}:main'], cwd=ROOT, text=True,
-                          capture_output=True, env={**os.environ, 'PUBLISH': '1'})
+    push = pushed('--force', 'origin', f'v{version}^{{commit}}:main', publish=True)
     if push.returncode:
         raise Stop(2, f"Release {version} could not be put back: {(push.stderr.strip().splitlines() or ['no message'])[-1]}")
     for seen in live_version(attempts=40):
@@ -360,18 +419,39 @@ def pause_updates(reason):
     paused.write_text(f'{reason} ({dt.datetime.now().astimezone().isoformat(timespec="seconds")})\n')
 
 
+class Moved(Exception):
+    """develop moved on GitHub while the run waited to publish; what to publish is decided again."""
+
+
+def caught_up(head):
+    """Bring the checkout up to develop on GitHub when another session pushed there meanwhile. Raises Moved when it did."""
+    refresh.git('fetch', 'origin', RELEASE_BRANCH, 'main')
+    upstream = refresh.git('rev-parse', f'origin/{RELEASE_BRANCH}')
+    if upstream == head:
+        return
+    try:
+        refresh.git('merge-base', '--is-ancestor', head, upstream)
+    except DataError:
+        return  # not newer work on top of this one: release.py refuses, and a person looks
+    refresh.git('merge', '--ff-only', f'origin/{RELEASE_BRANCH}')
+    raise Moved(f'{RELEASE_BRANCH} moved on GitHub while the run waited; what to publish is decided again.')
+
+
 def publish():
     """Cut a patch release of what is staged and publish it. Returns the version once the site reports it."""
     head = refresh.git('rev-parse', 'HEAD')
     before = live_marker()  # what the public site shows now, to compare with after the release
     if not wait_for_workflow(head, refresh.VALIDATION):
         raise Stop(2, f'"{refresh.VALIDATION}" failed for {head[:7]}; the results are on {RELEASE_BRANCH} and were not published')
-    cut = subprocess.run([sys.executable, str(SCRIPTS/'release.py'), 'patch'], cwd=ROOT, text=True, capture_output=True)
+    caught_up(head)
+    try:
+        cut = subprocess.run([sys.executable, str(SCRIPTS/'release.py'), 'patch'], cwd=ROOT, text=True, capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        raise Stop(3, 'The refresh is staged, but cutting the release took more than five minutes', {'retry': True}) from None
     if cut.returncode:
         raise Stop(2, f'The refresh is staged, but the release was not cut: {(cut.stderr or cut.stdout).strip()}')
     version = read_version(ROOT)
-    push = subprocess.run(['git', 'push', '--atomic', 'origin', RELEASE_BRANCH, f'{RELEASE_BRANCH}:main', f'v{version}'],
-                          cwd=ROOT, text=True, capture_output=True, env={**os.environ, 'PUBLISH': '1'})
+    push = pushed('--atomic', 'origin', RELEASE_BRANCH, f'{RELEASE_BRANCH}:main', f'v{version}', publish=True)
     if push.returncode:
         # The release stays in this checkout; the next run drops it and cuts it again.
         retry = bool(OFFLINE.search(push.stderr))
@@ -416,9 +496,9 @@ def finish_deploy():
     if runs and all(r['status'] == 'completed' for r in runs) and not failed:
         return None  # deployed; the site is only slow to show it
     for run in failed:
-        subprocess.run(['gh', 'run', 'rerun', str(run['databaseId'])], cwd=ROOT, capture_output=True)
+        gh('run', 'rerun', str(run['databaseId']))
     if not runs:  # the deploy never started for this release
-        subprocess.run(['gh', 'workflow', 'run', DEPLOY, '--ref', 'main'], cwd=ROOT, capture_output=True)
+        gh('workflow', 'run', DEPLOY, '--ref', 'main')
     time.sleep(20 if failed or not runs else 0)
     confirm_deploy(commit, version)
     return f'Release {version} had not reached the public site; it is deployed now.'
@@ -428,6 +508,10 @@ def one_cycle(as_of, args, tries=3, wait=10):
     """One refresh cycle, tried again after a wait when the source or the network does not answer."""
     for attempt in range(1, tries+1):
         try:
+            if attempt > 1 and unpushed():
+                # The try before committed its results and could not push them: settle that first, as a new run would.
+                for sentence in drop_unfinished()+repair():
+                    refresh.say('  '+sentence)
             return refresh.run(argparse.Namespace(as_of=as_of, recheck_sheets=args.deep, offline=False, no_rankings=False,
                                                   no_standings=False, no_stage=False, always=False, retries=3, retry_wait=10,
                                                   allow_large_change=getattr(args, 'allow_large_change', False)))
@@ -438,6 +522,11 @@ def one_cycle(as_of, args, tries=3, wait=10):
                 raise Stop(3, f'The source or the network did not answer in {tries} tries: {exc}', {'as_of': as_of, 'retry': True}) from None
             refresh.say(f'  No answer ({exc}); trying again in {wait:g} minutes ({attempt}/{tries-1}).')
             time.sleep(wait*60)
+
+
+def unpushed():
+    """Whether the checkout of develop holds commits that are not on GitHub."""
+    return refresh.git('branch', '--show-current') == RELEASE_BRANCH and int(refresh.git('rev-list', '--count', f'origin/{RELEASE_BRANCH}..HEAD') or 0) > 0
 
 
 def previous_issues(log):
@@ -509,11 +598,29 @@ def update(args):
         if notices:
             summary['notices'] = notices
         staged = result.get('commit') if result['result'] == 'staged' else None
-    # Publish what is ready: this run's results and any an earlier run staged and could not publish.
-    own, other = unreleased() if (args.publish or staged) else ([], [])
     summary['status'] = 'staged' if staged else 'nothing_new'
     if staged:
         summary['commit'] = staged
+    # Publish what is ready: this run's results and any an earlier run staged and could not publish. Another
+    # session may push to develop while the run waits for GitHub; then what is ready is decided again.
+    for _ in range(3):
+        try:
+            release_what_is_ready(args, summary, staged, repaired)
+            break
+        except Moved as moved:
+            refresh.say(f'  {moved}')
+    else:
+        raise Stop(3, f'{RELEASE_BRANCH} kept moving on GitHub while the run waited to publish', {**summary, 'retry': True})
+    # What a person has to look at is reported once everything else is staged and published.
+    if attention:
+        summary['attention'] = attention
+        raise Stop(2, ' '.join(attention), summary)
+    return summary
+
+
+def release_what_is_ready(args, summary, staged, repaired):
+    """Publish the update's own results on develop when nothing else is waiting there. Fills in the summary."""
+    own, other = unreleased() if (args.publish or staged) else ([], [])
     if args.publish and own and other:
         summary.update(status='staged', waiting_for=other)
         refresh.say(f'Staged, not published: {RELEASE_BRANCH} also holds {len(other)} unreleased commit(s) that the update did not make '
@@ -529,11 +636,10 @@ def update(args):
         if deployed:
             summary.update(status='published', version=read_version(ROOT), repaired=[*repaired, deployed])
             refresh.say(deployed)
-    # What a person has to look at is reported once everything else is staged and published.
-    if attention:
-        summary['attention'] = attention
-        raise Stop(2, ' '.join(attention), summary)
-    return summary
+        elif staged and summary['status'] == 'staged':
+            # Another session released develop, and these results with it, while the run waited.
+            summary.update(status='published', version=read_version(ROOT))
+            refresh.say(f"Published with release {summary['version']}, which was cut elsewhere while this run waited.")
 
 
 def describe(summary):
@@ -560,10 +666,15 @@ def describe(summary):
 def log_run(summary, path=None, now=None):
     """Append the run's summary and its time to the run log: the record of every unattended run."""
     path = path or refresh.CAPTURE/'update-runs.log'
-    path.parent.mkdir(parents=True, exist_ok=True)
     at = now or dt.datetime.now().astimezone().isoformat(timespec='seconds')
-    with path.open('a', encoding='utf-8') as log:
-        log.write(json.dumps({'at': at, **summary}, ensure_ascii=False, sort_keys=True)+'\n')
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a', encoding='utf-8') as log:
+            log.write(json.dumps({'at': at, **summary}, ensure_ascii=False, sort_keys=True)+'\n')
+    except OSError as exc:  # a full disk, say: the run still leaves its heartbeat and is still told
+        print(f'The run could not be added to the run log ({exc}).', file=sys.stderr, flush=True)
+        return False
+    return True
 
 
 def state_folder():
@@ -582,6 +693,28 @@ def heartbeat(summary, folder=None, now=None):
             (folder/'last-ok').write_text(at+'\n')
     except OSError:
         pass  # a heartbeat that cannot be written must not fail the run it reports
+
+
+# A repository variable on GitHub that holds the outcome of the last scheduled run, for
+# .github/workflows/update-watch.yml: it opens an issue, which GitHub e-mails, when a person is needed.
+GITHUB_STATUS = 'WEEKLY_UPDATE_STATUS'
+
+
+def report_to_github(summary, folder=None, now=None):
+    """Leave the outcome where GitHub can see it, so that a problem is told even while the Mac is shut or away.
+
+    Only the status, whether the next run tries again by itself, and two times are sent: when this run
+    ended and when a run last finished its work.
+    Best effort: a report that does not get through is told by GitHub itself, once the last one is too old.
+    """
+    folder = folder or state_folder()
+    try:
+        last_ok = (folder/'last-ok').read_text().strip()
+    except OSError:
+        last_ok = ''
+    at = now or dt.datetime.now().astimezone().isoformat(timespec='seconds')
+    value = json.dumps({'at': at, 'status': summary.get('status'), 'retry': bool(summary.get('retry')), 'last_ok': last_ok}, sort_keys=True)
+    return gh('variable', 'set', GITHUB_STATUS, '--body', value)
 
 
 def back_up():
@@ -628,7 +761,8 @@ def stay_awake():
     if sys.platform != 'darwin':
         return None
     try:
-        return subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # -i: not idle; -s: not even with the lid shut, while on power (macOS ignores it on battery).
+        return subprocess.Popen(['/usr/bin/caffeinate', '-i', '-s', '-w', str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         return None
 
@@ -684,6 +818,8 @@ def main():
         summary = {'status': 'paused'}
         log_run(summary)
         heartbeat(summary)  # not a finished run: the watchdog speaks up if the pause is forgotten
+        if args.notify:
+            report_to_github(summary)
         raise SystemExit(0)
     if args.weekly and week_done(refresh.CAPTURE/'update-runs.log', args.weekly):
         print("This week's update has already run; nothing to do.", flush=True)
@@ -716,6 +852,8 @@ def main():
         refresh.say(f'Failed: {summary["reason"]}')
     log_run(summary)
     heartbeat(summary)
+    if args.notify or args.publish:  # the scheduled job, or a run by hand that publishes in its place
+        report_to_github(summary)
     failed = back_up()  # after the run is logged, so the copy holds its line
     if failed:
         refresh.say(failed)
