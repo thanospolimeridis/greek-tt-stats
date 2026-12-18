@@ -1003,8 +1003,11 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             def restart(args):
                 raise update_site.Restart
+            # Everything a run that went wrong after all could reach is stubbed: the heartbeat, the desktop and GitHub.
             with patch.object(update_site, 'update', restart), patch.object(refresh, 'CAPTURE', Path(tmp)), \
                     patch.object(refresh, 'say', lambda text: None), patch.object(update_site.os, 'execve', execve), \
+                    patch.dict(os.environ, {'GREEK_TT_STATE': str(Path(tmp)/'state')}), patch.object(update_site, 'notify', lambda text: None), \
+                    patch.object(update_site, 'alert', lambda text: None), patch.object(update_site, 'report_to_github', lambda summary: None), \
                     patch.object(sys, 'argv', ['update_site.py', '--publish', '--notify']):
                 with self.assertRaises(Replaced) as replaced:
                     update_site.main()
