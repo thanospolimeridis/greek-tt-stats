@@ -706,7 +706,11 @@ def report_to_github(summary, folder=None, now=None):
     Only the status, whether the next run tries again by itself, and two times are sent: when this run
     ended and when a run last finished its work.
     Best effort: a report that does not get through is told by GitHub itself, once the last one is too old.
+    A test or a trial run, which has its own capture or state folder (GREEK_TT_CAPTURE, GREEK_TT_STATE),
+    never reports: the variable is the scheduled job's alone.
     """
+    if os.environ.get('GREEK_TT_CAPTURE') or os.environ.get('GREEK_TT_STATE'):
+        return False
     folder = folder or state_folder()
     try:
         last_ok = (folder/'last-ok').read_text().strip()

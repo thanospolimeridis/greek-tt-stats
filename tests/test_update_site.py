@@ -527,11 +527,16 @@ class HelperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
             (state/'last-ok').write_text('2026-12-14T09:04:32+02:00\n')
-            with patch.object(update_site, 'gh', lambda *args: asked.append(args) or True):
+            scheduled = {key: value for key, value in os.environ.items() if key not in ('GREEK_TT_CAPTURE', 'GREEK_TT_STATE')}
+            with patch.dict(os.environ, scheduled, clear=True), patch.object(update_site, 'gh', lambda *args: asked.append(args) or True):
                 self.assertTrue(update_site.report_to_github({'status': 'stopped', 'reason': 'a path on this Mac'}, state,
                                                              now='2026-12-21T08:10:00+02:00'))
-            with patch.object(update_site.subprocess, 'run', lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError('gh'))):
+            with patch.dict(os.environ, scheduled, clear=True), \
+                    patch.object(update_site.subprocess, 'run', lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError('gh'))):
                 self.assertFalse(update_site.report_to_github({'status': 'published'}, Path(tmp)/'none'), 'a report that cannot be sent is no error')
+            for scratch in ('GREEK_TT_CAPTURE', 'GREEK_TT_STATE'):
+                with patch.dict(os.environ, {scratch: tmp}), patch.object(update_site, 'gh', lambda *args: asked.append(('scratch', *args))):
+                    self.assertFalse(update_site.report_to_github({'status': 'published'}, state), f'a run with its own {scratch} never reports')
         self.assertEqual(asked, [('variable', 'set', 'WEEKLY_UPDATE_STATUS', '--body',
                                   '{"at": "2026-12-21T08:10:00+02:00", "last_ok": "2026-12-14T09:04:32+02:00", "retry": false, "status": "stopped"}')])
 
@@ -972,6 +977,7 @@ class CommandTests(unittest.TestCase):
                 with patch.object(update_site, 'update', lambda args: ran.append(args) or {'status': 'nothing_new'}), \
                         patch.object(refresh, 'CAPTURE', capture), patch.dict(os.environ, {'GREEK_TT_STATE': str(state)}), \
                         patch.object(update_site, 'notify', lambda text: None), patch.object(update_site, 'stay_awake', lambda: None), \
+                        patch.object(update_site, 'report_to_github', lambda summary: None), \
                         patch.object(sys, 'argv', ['update_site.py', *arguments]), contextlib.redirect_stdout(printed), self.assertRaises(SystemExit) as ended:
                     update_site.main()
                 logged = [json.loads(line) for line in (capture/'update-runs.log').read_text().splitlines()]
