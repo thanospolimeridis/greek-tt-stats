@@ -4,6 +4,12 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.28.0 — 2026-12-18
+
+- Harden the weekly update: live-run lock, time limits, broken gh, mid-run pushes, GitHub watch
+- Test end to end: gh signed out then back, a feature pushed mid-run, data changed mid-run
+- Never report to GitHub from a test or a trial run, which has its own capture or state folder
+
 ## 1.27.0 — 2026-12-15
 
 - Recover three singles and one doubles match and close the review with 84 unresolved source issues
