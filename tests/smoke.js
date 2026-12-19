@@ -297,7 +297,7 @@ check(nav(clubsPage).includes('<a href="#players" class="navlink active ">Player
 check(clubsPage.includes('<a class="seg-btn " href="#players" >Players</a><a class="seg-btn active" href="#clubs" aria-current="page">Clubs</a>')&&playersPage.includes('<a class="seg-btn active" href="#players" aria-current="page">Players</a><a class="seg-btn " href="#clubs" >Clubs</a>'),'The Athletes and Clubs pages switch between each other');
 check(!render('events',sample,'en').html.includes('class="seg-btn'),'The Competitions page has no switch');
 check(render('clubs',sample).html.includes('>Σωματεία</a></div>')&&!nav(render('clubs',sample).html).includes('>Σωματεία<'),'In Greek too');
-check(!nav(clubsPage).includes('lang-switch')&&clubsPage.includes('</nav><button id="lang-switch" class="lang"'),'The language switch sits beside the menu, not in it, so it stays in view when the menu scrolls');
+check(!nav(clubsPage).includes('lang-switch')&&!nav(clubsPage).includes('search-open')&&clubsPage.includes('</nav><button id="search-open" class="lang theme find"')&&clubsPage.includes('</button><button id="lang-switch" class="lang"'),'The search button and the language switch sit beside the menu, not in it, so they stay in view when the menu scrolls');
 }
 // What a club label rests on. The label is read from a ranking list, and the source shows a list with
 // the club it holds when the list is asked for, so the list's date does not date the club: the profile
@@ -1950,6 +1950,68 @@ async function hostedChecks(){
   check(render('records',won,'el').html.includes('<b>2</b> πρώτες θέσεις')&&!render('records',sample,'en').html.includes('record-titles'),'The count is worded in Greek, and no list is drawn without rows');
   for(const broken of [null,7,'x',{},[null]]){const odd=structuredClone(sample);odd.meta={...odd.meta,winners:broken};
    check(!render('event/'+first,odd,'en').html.includes('winners-panel')&&!render('player/p1',odd,'en').html.includes('winners-panel'),`Winners that are not a list of rows (${JSON.stringify(broken)}) draw nothing and break nothing`);}
+ }
+ // Search (searchHit, searchResults and the header's panel in src/app.js). What is typed is found
+ // as it stands, or word by word in any order, each word starting a word of the row.
+ {
+  const named=structuredClone(sample);
+  named.players=[{id:'httf-11',name:'ΠΑΠΑΔΟΠΟΥΛΟΣ ΛΟΥΚΑΣ'},{id:'httf-12',name:'ΠΑΠΑΔΟΠΟΥΛΟΣ ΜΙΧΑΛΗΣ'},{id:'httf-13',name:'ΛΟΥΚΑΣ ΓΕΩΡΓΙΟΣ'},{id:'httf-14',name:'ΚΩΝΣΤΑΝΤΙΝΟΠΟΥΛΟΣ ΚΩΝΣΤΑΝΤΙΝΟΣ-ΠΑΝΑΓΙΩΤΗΣ',aliases:'ΚΩΝΣΤΑΝΤΙΝΟΠΟΥΛΟΣ ΚΩΣΤΑΣ'}];
+  named.matches=[];named.rankings=[];named.fixtures=[];
+  const found=(typed,route='home',box='search-home')=>{const view=render(route,named,'en');typeInto(view,box,typed);return [...view.html.matchAll(/<a class="search-hit" href="#player\/([^"]*)">/g)].map(m=>decodeURIComponent(m[1])).sort().join(' ');};
+  check(found('ΠΑΠΑΔΟΠΟΥΛΟΣ ΛΟΥΚΑΣ')==='httf-11','Surname then first name finds the athlete, as before');
+  check(found('ΛΟΥΚΑΣ ΠΑΠΑΔΟΠΟΥΛΟΣ')==='httf-11','First name then surname finds the same athlete');
+  check(found('ΠΑΠΑΔ ΛΟΥΚ')==='httf-11'&&found('λουκ παπαδ')==='httf-11','Two parts of words find the athlete, in either order');
+  check(found('loukas papadopoulos')==='httf-11'&&found('Papad Louk')==='httf-11','Latin letters find the athlete word by word too');
+  check(found('λουκάς παπαδόπουλος')==='httf-11','Accents and small letters change nothing');
+  check(found('ΠΑΠΑΔΟΠΟΥΛΟΣ Λ')==='httf-11'&&found('ΠΑΠΑΔΟΠΟΥΛΟΣ Μ')==='httf-12','A surname and the first letter of a first name still narrow to that athlete: a word must start a word');
+  check(found('ΠΑΠΑΔΟΠΟΥΛΟΣ')==='httf-11 httf-12'&&found('ΛΟΥΚΑΣ')==='httf-11 httf-13','One word finds everyone who has it');
+  check(found('ΔΟΠΟΥΛΟΣ')==='httf-11 httf-12'&&found('ΔΟΠΟΥΛΟΣ ΛΟΥΚΑΣ')==='httf-11'&&found('ΛΟΥΚΑΣ ΔΟΠΟΥΛΟΣ')==='','What is typed may be the middle of a name as it stands, as before; words in another order each start a word');
+  check(found('ΠΑΝΑΓ ΚΩΝΣΤΑΝΤΙΝΟΠ')==='httf-14'&&found('ΚΩΝΣΤΑΝΤΙΝΟΣ-ΠΑΝ')==='httf-14'&&found('ΚΩΣΤΑΣ ΚΩΝΣΤΑΝΤΙΝΟΠΟΥΛΟΣ')==='httf-14','A name in two parts is found by either, and another spelling by its words');
+  const none=render('home',named,'en');typeInto(none,'search-home','ΛΟΥΚΑΣ ΞΞΞ');
+  check(found('ΛΟΥΚΑΣ ΞΞΞ')===''&&none.html.includes('<p class="search-none">There are no records matching this selection.</p>'),'A word that nobody has finds nobody');
+  check(found('12')==='httf-12'&&found('  ')===''&&found(' - ')==='httf-14','A registration number still finds its athlete; spaces alone search for nothing');
+  const roster=render('players',named,'en');roster.search('ΛΟΥΚΑΣ ΠΑΠΑΔΟΠΟΥΛΟΣ');
+  check(roster.html.includes('>ΠΑΠΑΔΟΠΟΥΛΟΣ ΛΟΥΚΑΣ<')&&!roster.html.includes('>ΠΑΠΑΔΟΠΟΥΛΟΣ ΜΙΧΑΛΗΣ<')&&!roster.html.includes('>ΛΟΥΚΑΣ ΓΕΩΡΓΙΟΣ<'),'The Athletes list finds by words in any order too');
+  const firstEvent=named.events[0],turned=firstEvent.name.split(/\s+/).slice(0,3).reverse().join(' '),eventHome=render('home',named,'en');typeInto(eventHome,'search-home',turned);
+  check(firstEvent.name.split(/\s+/).length>2&&eventHome.html.includes(`<a class="search-hit" href="#event/${encodeURIComponent(firstEvent.id)}">`),'A competition is found by the words of its name in another order');
+  // The header's search: a button on every page but the home page, which has its own box in view.
+  const opened=html=>html.includes('id="search-panel"');
+  check(!render('home',named,'en').html.includes('id="search-open"'),'The home page has its own search box and no button for another');
+  for(const route of ['events','players','clubs','rankings','h2h','records','about','event/'+firstEvent.id,'player/httf-11','club/c1','nowhere']){
+   const view=render(route,named,'en');
+   check(view.html.includes('id="search-open"')&&view.html.includes('aria-expanded="false" aria-controls="search-panel"')&&!opened(view.html),`The ${route} page offers the search, closed`);
+  }
+  const top=render('player/httf-12',named,'en'),pageOnly=html=>html.slice(html.indexOf('<main'));
+  const before=pageOnly(top.html);
+  top.click('search-open');
+  check(opened(top.html)&&top.html.includes('aria-expanded="true"')&&top.html.includes('<input class="control" type="search" id="search-all"')&&top.html.includes('aria-label="Search the archive"')&&pageOnly(top.html)===before,'The button opens a panel with a search box above the page, which stays as it was');
+  check(top.html.indexOf('id="search-panel"')<top.html.indexOf('</header>')&&top.html.split('<h1').length-1===1,'The panel is part of the header and adds no heading');
+  typeInto(top,'search-all','ΛΟΥΚΑΣ ΠΑΠΑΔΟΠΟΥΛΟΣ');
+  check(top.html.includes('<a class="search-hit" href="#player/httf-11">')&&top.html.includes('value="ΛΟΥΚΑΣ ΠΑΠΑΔΟΠΟΥΛΟΣ"')&&top.html.includes('aria-live="polite"')&&pageOnly(top.html)===before,'Typing lists what is found under the box and keeps what was typed');
+  // In a browser only the results are drawn again: the page under the panel is not rebuilt per keystroke.
+  const box={innerHTML:''},known=top.context.document.getElementById,drawnBefore=top.html;
+  top.context.document.getElementById=id=>id==='search-all-results'?box:known(id);
+  typeInto(top,'search-all','ΜΙΧΑΛΗΣ');
+  check(box.innerHTML.includes('href="#player/httf-12"')&&!box.innerHTML.includes('httf-11')&&top.html===drawnBefore,'A keystroke redraws the results alone');
+  top.context.document.getElementById=known;
+  let went='';const enterIn=(view,id,href)=>view.handlers.keydown({key:'Enter',preventDefault(){went=href},target:{id,matches:sel=>sel.split(',').includes('#'+id),parentElement:{querySelector:sel=>sel==='.searchresults a'&&href?{getAttribute:()=>href}:null}}});
+  enterIn(top,'search-all','#player/httf-12');
+  check(went==='#player/httf-12'&&top.context.location.hash==='#player/httf-12','Enter opens the first result');
+  went='';enterIn(top,'search-all','');check(went==='','Enter with nothing found does nothing');
+  top.handlers.hashchange();
+  check(!opened(top.html)&&top.html.includes('aria-expanded="false"')&&!top.html.includes('ΜΙΧΑΛΗΣ"'),'Going to a result closes the panel and forgets what was typed');
+  top.click('search-open');typeInto(top,'search-all','ΛΟΥΚ');top.handlers.keydown({key:'Escape',target:{}});
+  check(!opened(top.html),'Escape closes the panel');
+  top.click('search-open');
+  check(opened(top.html)&&top.html.includes('id="search-all" autocomplete="off" placeholder="Search competitions, players or clubs..." value=""'),'Opened again, the box is empty');
+  top.click('search-close');check(!opened(top.html),'The close button closes the panel');
+  top.handlers.keydown({key:'Escape',target:{}});check(!opened(top.html),'Escape with the panel closed changes nothing');
+  const listPage=render('players',named,'en');listPage.click('search-open');typeInto(listPage,'search-all','ΛΟΥΚΑΣ');
+  check(listPage.html.includes('>ΠΑΠΑΔΟΠΟΥΛΟΣ ΜΙΧΑΛΗΣ<')&&listPage.html.includes('id="search-roster"')&&/id="search-roster"[^>]*value=""/.test(listPage.html),'The header\'s search does not filter the list of the page under it');
+  const greek=render('players',named,'el');greek.click('search-open');
+  check(greek.html.includes('aria-label="Αναζήτηση στο αρχείο"')&&greek.html.includes('aria-label="Κλείσιμο αναζήτησης"'),'The search button and its panel are named in Greek');
+  const homeEnter=render('home',named,'en');typeInto(homeEnter,'search-home','ΛΟΥΚΑΣ');went='';enterIn(homeEnter,'search-home','#player/httf-11');
+  check(went==='#player/httf-11','Enter in the home page\'s box opens the first result too');
  }
  // A page has one top-level heading: its visible title, or a hidden one where the page opens with
  // its search box (Competitions, Athletes). Drawn from the small sample: tests/every_page.js holds
