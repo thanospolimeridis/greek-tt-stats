@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.29.1 — 2026-12-19
+
+- Name a draw's winner after two played wins everywhere
+
 ## 1.29.0 — 2026-12-19
 
 - Name the winner of each individual knockout draw where the results leave no other reading
