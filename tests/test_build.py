@@ -1227,15 +1227,17 @@ class DrawWinnerTests(unittest.TestCase):
         self.assertEqual(draw_winners(draw_data([knock(1, 'a', 'b')])), [])
         self.assertEqual(draw_winners(draw_data([knock(1, 'a', 'b')]), wins=1), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
 
-    def test_two_wins_are_enough_unless_the_source_records_a_fault_in_that_knockout(self):
+    def test_two_wins_are_enough_and_a_fault_the_source_records_in_that_knockout_asks_for_no_more(self):
         four = [knock(1, 'a', 'b'), knock(2, 'c', 'd'), knock(3, 'a', 'c', day='2024-05-02'), knock(4, 'b', 'd', day='2024-05-02')]
-        self.assertEqual(draw_winners(draw_data(four)), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+        named = [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']]
+        self.assertEqual(draw_winners(draw_data(four)), named)
+        # Such a record is kept for the whole competition and says nothing about this draw's final:
+        # of the 55 winners it once held back, none had it in a match that decided the title.
         walkover = {'event': '1', 'phase': 'knockout', 'reason': 'walkover_excluded_from_played_results'}
-        self.assertEqual(draw_winners(draw_data(four, issues=[walkover])), [])
-        # Three played wins hold even then, and a fault in another phase or competition changes nothing.
+        for issue in (walkover, {**walkover, 'phase': 'groups'}, {**walkover, 'event': '2'}, 'not an issue', None):
+            self.assertEqual(draw_winners(draw_data(four, issues=[issue])), named, issue)
         self.assertEqual(len(draw_winners(draw_data(draw_of_eight(), issues=[walkover]))), 1)
-        for other in ({**walkover, 'phase': 'groups'}, {**walkover, 'event': '2'}, 'not an issue', None):
-            self.assertEqual(len(draw_winners(draw_data(four, issues=[other]))), 1, other)
+        self.assertEqual(draw_winners(draw_data(four, issues=[walkover]), wins=3), [])
 
     def test_a_draw_with_too_few_matches_names_nobody(self):
         # Five athletes and three matches: a part of the draw is missing.

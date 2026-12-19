@@ -786,8 +786,7 @@ def add_unbeaten_teams(records, data, rows=RECORD_ROWS, cap=RECORD_CAP):
     return {**records, 'seasons': seasons, 'tables': {scope: tables[scope] for scope in ['', *seasons]}}
 
 
-WINNER_WINS = 2              # played wins in the draw below which nobody is named its winner
-WINNER_WINS_AFTER_ISSUE = 3  # and where the source records a walkover or a fault in that competition's knockout
+WINNER_WINS = 2  # played wins in the draw below which nobody is named its winner
 
 
 def unfinished_events(data):
@@ -806,7 +805,7 @@ def unfinished_events(data):
     return unfinished
 
 
-def draw_winners(data, wins=WINNER_WINS, after_issue=WINNER_WINS_AFTER_ISSUE):
+def draw_winners(data, wins=WINNER_WINS):
     """The winner of each individual knockout draw, worked out from its results.
 
     The archive keeps no round and no placing for a knockout match, and a draw plays out
@@ -820,16 +819,20 @@ def draw_winners(data, wins=WINNER_WINS, after_issue=WINNER_WINS_AFTER_ISSUE):
     - the draw holds at least one match fewer than it has athletes;
     - the competition was over at the last source check (unfinished_events), so a name
       cannot appear and then change;
-    - that athlete has at least `wins` played wins in the draw, and `after_issue` where
-      the source records a walkover or a fault in that competition's knockout.
+    - that athlete has at least `wins` played wins in the draw.
 
     The last rule is there for what the archive cannot see. It holds played results
     only: an athlete who reached the final on a bye and a walkover, or whose final was
     never played, is not in the draw at all, and the finalist who did play would be
     its only athlete without a defeat. Checked against the source's own bracket pages
     (2026-12-19): with one win enough, two draws named a finalist whose final was
-    never played; from two wins all 579 names that could be compared agreed with the
+    never played; from two wins all 633 names that could be compared agreed with the
     source's.
+
+    A walkover or a fault that the source records in the competition's knockout asks
+    for nothing more. Until 1.29.0 it asked for three wins, which held 55 winners back:
+    54 could be compared and all agreed, and in none did the record touch the title
+    (49 were in another category's draw, 5 in the team event, 1 in a placing match).
 
     A draw with a result that cannot be read (a missing winner, athlete or day) names
     nobody, and so does every other case. Rows are [event, category, athlete, club]:
@@ -839,9 +842,6 @@ def draw_winners(data, wins=WINNER_WINS, after_issue=WINNER_WINS_AFTER_ISSUE):
     """
     from collections import Counter, defaultdict
     try:
-        coverage = ((data.get('meta') or {}).get('provenance') or {}).get('coverage') or {}
-        flagged = {'ttscore-' + str(i.get('event')) for i in coverage.get('issues') or []
-                   if isinstance(i, dict) and i.get('phase') == 'knockout'}
         unfinished = unfinished_events(data)
         draws, unreadable = defaultdict(list), set()
         for m in data.get('matches') or []:
@@ -879,7 +879,7 @@ def draw_winners(data, wins=WINNER_WINS, after_issue=WINNER_WINS_AFTER_ISSUE):
             athlete = unbeaten[0]
             if won[athlete] < max(won.values()) or last[athlete] < max(last.values()):
                 continue
-            if won[athlete] < (after_issue if event in flagged else wins):
+            if won[athlete] < wins:
                 continue
             club = next(iter(clubs[athlete])) if len(clubs[athlete]) == 1 else ''
             rows.append([event, category, athlete, club])
