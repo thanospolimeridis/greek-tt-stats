@@ -1547,7 +1547,7 @@ async function hostedChecks(){
  // The journey panel on a profile (journeyPanel in src/app.js): the earliest records, the ranking
  // categories, the clubs of the match sheets by season, and milestones dated by their match day.
  {
-  const journeyPart=html=>{const at=html.indexOf('<section class="white-panel journey-panel">');return at<0?'':html.slice(at,html.indexOf('</section>',at)+10)};
+  const journeyPart=html=>{const at=html.indexOf('<section class="white-panel journey-panel"');return at<0?'':html.slice(at,html.indexOf('</section>',at)+10)};
   const plain=s=>s.replace(/<[^>]+>/g,'');
   // Each row as "label | small text under it | value", without its markup.
   const journeyRows=part=>[...part.matchAll(/<div class="stat-row"><span>(.*?)(?:<span class="smallmuted journey-under">(.*?)<\/span>)?<\/span><span>(.*?)<\/span><\/div>/g)].map(m=>[m[1],m[2]||'',m[3]].map(plain).join(' | '));
@@ -1650,7 +1650,7 @@ async function hostedChecks(){
   check(listed(pairsEn)==='q3 3 matches 2–1|q5 1 match 0–1|q4 1 match 1–0','The partners panel lists each pair with its matches together and its wins–defeats, most matches first and then by name, never by the result');
   check(pairsEn.includes('<h3>Doubles partners</h3>')&&pairsEn.includes('<a class="text-link" href="#player/q5">Beta &lt;b&gt; Partner</a>')&&!pairsEn.includes('<b> Partner')&&!pairsEn.includes('ghost'),'Each partner is a link to their profile, with the name escaped');
   check(pairsEn.includes('Identified pairs only: a doubles match is counted when all four athletes are identified')&&pairsEn.includes('in the archive')&&!/%|undefined|NaN/.test(pairsEn),'The panel says it covers identified pairs only, and shows no rate');
-  check(pairsView.html.indexOf('pairs-panel')>pairsView.html.indexOf('Most-played opponents')&&pairsView.html.indexOf('pairs-panel')<pairsView.html.indexOf('By season'),'The partners panel closes the match breakdown');
+  check(pairsView.html.indexOf('pairs-panel')>pairsView.html.indexOf('Most-played opponents')&&pairsView.html.indexOf('pairs-panel')<pairsView.html.indexOf('<h3>By season</h3>'),'The partners panel closes the match breakdown');
   const pairsShuffled=structuredClone(pairsData);pairsShuffled.doubles.reverse();
   check(pairsPart(render('player/p1',pairsShuffled,'en').html)===pairsEn,'The order of the doubles in the data changes nothing');
   // From the other side of the table, x6 and x7 are matches of an identified pair (p2 with q5).
@@ -1928,7 +1928,7 @@ async function hostedChecks(){
   check(eventEn.indexOf('winners-panel')<eventEn.indexOf('class="subtabs"')&&eventEn.indexOf('winners-panel')>eventEn.indexOf('class="results-grid'),'The winners stand between the counts and the tabs');
   check(render('event/'+first,won,'el').html.includes('<h3>Νικητές ανά κατηγορία</h3>'),'The panel is named in Greek');
   check(!render('event/'+sample.events[2].id,won,'en').html.includes('winners-panel')&&!render('event/'+first,sample,'en').html.includes('winners-panel'),'A competition without a winner on record shows no panel');
-  const playerEn=render('player/p1',won,'en').html,playerPart=part(playerEn,'<section class="white-panel winners-panel">'),playerRows=rowsOf(playerPart);
+  const playerEn=render('player/p1',won,'en').html,playerPart=part(playerEn,'<section class="white-panel winners-panel" id="sec-titles">'),playerRows=rowsOf(playerPart);
   check(playerPart.includes('<h3>Tournament titles · 2</h3>')&&playerRows.length===2&&playerRows.every(r=>r.includes('href="#event/')),'An athlete page lists the titles with their number, each linked to its competition');
   const newer=[first,second].sort((a,b)=>String(won.events.find(e=>e.id===b).end_date||'').localeCompare(String(won.events.find(e=>e.id===a).end_date||'')))[0];
   check(playerRows[0].includes('href="#event/'+encodeURIComponent(newer)+'"'),'Titles are listed newest first');
@@ -1939,7 +1939,7 @@ async function hostedChecks(){
   const clubView=render('club/c1',won,'en'),clubNewest=clubView.html;clubView.change('club-season','all');
   const clubEn=clubView.html,clubAt=clubEn.indexOf('Tournament titles by its athletes'),clubPart=clubEn.slice(clubAt,clubEn.indexOf('</p>',clubAt));
   check(!clubNewest.includes('titles by its athletes')&&clubNewest.includes(`<option value="${won.events.find(e=>e.id===first).season}"`),'A club page shows the titles of the season chosen only, and offers a season that holds one');
-  check(clubAt>0&&clubPart.includes('titles by its athletes · 1</h3>')&&rowsOf(clubPart).length===1&&clubPart.includes('href="#player/p1"')&&clubPart.includes('href="#event/'+encodeURIComponent(first)+'"')&&clubPart.includes(' · Men</div>'),'A club page lists the titles its athletes won under its name in the season shown');
+  check(clubAt>0&&clubPart.includes('titles by its athletes · 1</h3>')&&rowsOf(clubPart).length===1&&clubPart.includes('href="#player/p1"')&&clubPart.includes('href="#event/'+encodeURIComponent(first)+'"')&&clubPart.includes('<div class="listmeta">Men · <a class="text-link" href="#event/'),'A club page lists the titles its athletes won under its name in the season shown');
   check(clubPart.includes('Under the club named on that competition&#39;s match sheets.'),'The club\'s list says which club is meant');
   const otherClub=render('club/c2',won,'en');otherClub.change('club-season','all');
   check(!render('club/c2',sample,'en').html.includes('titles by its athletes')&&otherClub.html.includes('titles by its athletes · 1</h3>')&&otherClub.html.includes('href="#player/p2"'),'A club without a title shows no list; each club lists its own');
@@ -2012,6 +2012,62 @@ async function hostedChecks(){
   check(greek.html.includes('aria-label="Αναζήτηση στο αρχείο"')&&greek.html.includes('aria-label="Κλείσιμο αναζήτησης"'),'The search button and its panel are named in Greek');
   const homeEnter=render('home',named,'en');typeInto(homeEnter,'search-home','ΛΟΥΚΑΣ');went='';enterIn(homeEnter,'search-home','#player/httf-11');
   check(went==='#player/httf-11','Enter in the home page\'s box opens the first result too');
+ }
+ // Shorter athlete pages on a phone (clip, clipRows, tagId and the jump row in src/app.js): shortcuts
+ // to the page's sections, and long lists that start with their first rows. Every row is in the
+ // page; the stylesheet hides the rest on a phone until "show all" is pressed.
+ {
+  const long=structuredClone(sample),ids=long.events.map(e=>e.id);
+  long.matches=Array.from({length:20},(_,i)=>({id:'lm'+i,event_id:ids[i%ids.length],date:`2026-02-${String(i+1).padStart(2,'0')}`,player1_id:'p1',player2_id:'p2',winner_id:'p1',score1:3,score2:0,status:'completed',source_url:'https://app.ttscore.io/test'}));
+  long.doubles=Array.from({length:8},(_,i)=>({id:'ld'+i,event_id:ids[0],date:`2026-02-${String(i+1).padStart(2,'0')}`,side1_name:'A / B',side2_name:'C / D',winner_side:'1',status:'completed',score1:3,score2:1,games:[],source_url:'https://app.ttscore.io/test',identity_status:'resolved_members',player1_id:'p1',partner1_id:'p2',player2_id:'x1',partner2_id:'x2'}));
+  long.meta={...long.meta,winners:ids.slice(0,7).map(id=>[id,'Men','p1','c1'])};
+  const trail={state:null,replaceState(s){this.state=s}},view=render('player/p1',long,'en',undefined,{history:trail});
+  const press=(attr,value)=>view.handlers.click({target:{closest:sel=>sel===`[${attr}]`?{getAttribute:()=>value}:null}});
+  const held=key=>{const open=`<div data-clip="${key}">`,shut=`<div class="clip" data-clip="${key}">`;return view.html.includes(shut)?'shut':view.html.includes(open)?'open':'none';};
+  const sectionOf=key=>{const at=view.html.indexOf(`data-clip="${key}">`);return view.html.slice(at,view.html.indexOf('</table>',at)>0&&key!=='titles'?view.html.indexOf('</table>',at):view.html.indexOf('</ul>',at));};
+  const extra=key=>sectionOf(key).split(' data-extra').length-1,rowsIn=key=>sectionOf(key).split(key==='titles'?'<li':'<tr><td>').length-1+(key==='titles'?0:extra(key));
+  check(['titles','events','history','doubles'].every(k=>held(k)==='shut'),'An athlete page with long lists starts each of them shut');
+  check(extra('titles')===2&&extra('events')===ids.length-8&&extra('history')===5&&extra('doubles')===2,'Each list keeps its first rows in view (5 titles, 8 competitions, 15 matches, 6 doubles) and marks the rest');
+  check(rowsIn('titles')===7&&rowsIn('history')===20&&rowsIn('doubles')===8,'Every row is in the page, shown or not');
+  check(view.html.includes('data-show-all="titles">Show all · 7</button>')&&view.html.includes(`data-show-all="events">Show all · ${ids.length}</button>`)&&view.html.includes('data-show-all="history">All matches on this page · 20</button>')&&view.html.includes('data-show-all="doubles">Show all · 8</button>'),'Each list has a button that says how many rows it holds');
+  press('data-show-all','events');
+  check(held('events')==='open'&&!view.html.includes('data-show-all="events"')&&held('history')==='shut'&&held('titles')==='shut'&&held('doubles')==='shut','"Show all" opens that list alone and removes its button');
+  view.click('scope-individual');view.click('scope-all');
+  check(held('events')==='open'&&held('history')==='shut','A redraw of the page leaves an opened list open');
+  press('data-show-all','history');press('data-show-all','nonsense');press('data-show-all','history');
+  check(held('history')==='open'&&view.context.location.hash==='#player/p1','A second press or an unknown list changes nothing');
+  view.context.window.scrollY=2400;view.handlers.click({target:{closest(sel){return sel==='a[href]'?{}:null}}});
+  check(trail.state&&trail.state.place&&trail.state.place.s.profileAll==='events history','Following a link saves which lists were open');
+  const saved=trail.state;
+  navigate(view,'player/p2');
+  check(held('history')==='shut'&&held('events')==='shut','Another athlete\'s page starts with its lists shut');
+  trail.state=saved;let landed=null;view.context.window.scrollTo=o=>{landed=o};navigate(view,'player/p1');
+  check(held('events')==='open'&&held('history')==='open'&&held('doubles')==='shut'&&landed&&landed.top===2400,'Back finds the lists as they were left, at the same place');
+  trail.state={place:{hash:'#player/p1',y:0,s:{profileAll:7}}};navigate(view,'player/p1');
+  check(held('events')==='shut','A saved value of another kind is not taken');
+  const greek=render('player/p1',long,'el').html;
+  check(greek.includes('data-show-all="events">Εμφάνιση όλων · '+ids.length+'</button>')&&greek.includes('data-show-all="history">Όλοι οι αγώνες της σελίδας · 20</button>'),'The buttons are worded in Greek');
+  const short=render('player/p1',sample,'en').html;
+  check(!short.includes('data-clip=')&&!short.includes('data-extra')&&!short.includes('data-show-all'),'A short list has no button and marks no row');
+  check(!render('event/'+ids[0],long,'en').html.includes('data-extra')&&!render('event/'+ids[0],long,'en').html.includes('data-clip'),'A competition\'s doubles list is not shortened');
+  // The shortcuts: one for each section the page has, as buttons, never as links.
+  const page=render('player/p1',long,'en'),nav=page.html.slice(page.html.indexOf('<nav class="jump"'),page.html.indexOf('</nav>',page.html.indexOf('<nav class="jump"')));
+  const targets=[...nav.matchAll(/<button type="button" class="chip" data-jump="([^"]+)">([^<]+)<\/button>/g)].map(m=>[m[1],m[2]]);
+  check(nav.includes('aria-label="Sections of the page"')&&JSON.stringify(targets)===JSON.stringify([['sec-ranking','Ranking'],['sec-journey','Journey'],['sec-titles','Titles'],['sec-insights','Breakdown'],['sec-seasons','By season'],['sec-events','Competitions'],['sec-history','Matches'],['sec-doubles','Doubles']]),'An athlete page names its sections in a row of shortcuts, in the order of the page');
+  check(targets.every(([id])=>page.html.split(` id="${id}"`).length-1===1)&&!page.html.includes('href="#sec-'),'Each shortcut points at one element of the page and none is a link');
+  check(page.html.indexOf('<nav class="jump"')>page.html.indexOf('</h1>')&&page.html.indexOf('<nav class="jump"')<page.html.indexOf('id="sec-ranking"'),'The shortcuts stand under the page\'s head, above its first section');
+  const bare=structuredClone(sample);bare.matches=[];bare.rankings=[];bare.doubles=[];
+  check(!render('player/p2',bare,'en').html.includes('class="jump"'),'A page with next to nothing on it has no shortcuts');
+  const partly=render('player/p1',sample,'en').html;
+  check(partly.includes('data-jump="sec-history"')&&!partly.includes('data-jump="sec-doubles"')&&!partly.includes('data-jump="sec-titles"'),'A section the page does not have gets no shortcut');
+  let scrolled=null,focused=null;const section={getBoundingClientRect:()=>({top:900}),setAttribute(name,value){this[name]=value},focus(o){focused=o}},known=page.context.document.getElementById;
+  page.context.document.getElementById=id=>id==='sec-history'?section:known(id);page.context.document.querySelector=sel=>sel==='.topbar'?{offsetHeight:98}:null;
+  page.context.window.scrollY=300;page.context.window.scrollTo=o=>{scrolled=o};
+  page.handlers.click({target:{closest:sel=>sel==='[data-jump]'?{getAttribute:()=>'sec-history'}:null}});
+  check(scrolled&&scrolled.top===900+300-98-12&&section.tabindex==='-1'&&focused&&focused.preventScroll===true&&page.context.location.hash==='#player/p1','A shortcut scrolls its section to just under the header, moves the keyboard there and leaves the address alone');
+  scrolled=null;page.handlers.click({target:{closest:sel=>sel==='[data-jump]'?{getAttribute:()=>'sec-gone'}:null}});
+  check(scrolled===null,'A shortcut to a section that is not there does nothing');
+  check(render('player/p1',long,'el').html.includes('<nav class="jump" aria-label="Ενότητες της σελίδας">')&&render('player/p1',long,'el').html.includes('data-jump="sec-history">Αγώνες</button>'),'The shortcuts are worded in Greek');
  }
  // A page has one top-level heading: its visible title, or a hidden one where the page opens with
  // its search box (Competitions, Athletes). Drawn from the small sample: tests/every_page.js holds
