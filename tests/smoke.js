@@ -1910,6 +1910,47 @@ async function hostedChecks(){
  const tallyPrivacy=visit({route:'about',source:dated.source}).html,tallyPrivacyEl=visit({route:'about',lang:'el',source:dated.source}).html,noTallyPrivacy=visit({route:'about',source:undated.source}).html;
  check(tallyPrivacy.includes('The page also reads from GoatCounter the number of visits counted so far, to show it at the foot of the page; with that request GoatCounter again receives your IP address')&&tallyPrivacy.includes('Finland and Germany. The page also')&&tallyPrivacy.includes('details. The legal basis')&&tallyPrivacyEl.includes('Η σελίδα διαβάζει επίσης από την GoatCounter τον αριθμό των επισκέψεων')&&tallyPrivacyEl.includes('του browser σας. Νομική βάση'),'With the footer count on, the privacy notice says that the page reads it from GoatCounter');
  check(noTallyPrivacy.includes('<strong>Visit counting.</strong>')&&noTallyPrivacy.includes('Finland and Germany. The legal basis')&&!noTallyPrivacy.includes('The page also reads'),'Without the footer count the privacy notice does not mention reading it');
+ // Winners of individual tournaments (winnersPanel, playerTitles, clubTitles and titlesList in
+ // src/app.js). The build works them out (draw_winners in scripts/build.py); the page only shows
+ // the rows it is given, and passes over one that does not fit.
+ {
+  const won=structuredClone(sample),first=sample.events[0].id,second=sample.events[1].id;
+  won.meta={...won.meta,winners:[[first,'Women','p2','c2'],[first,'Men','p1','c1'],[second,'Men','p1',''],
+   ['ttscore-no-such','Men','p1','c1'],[first,'Men','nobody','c1'],[first,'','p1','c1'],[first,'Boys','p2','no-such-club'],null,'x',[first,'Men']]};
+  won.records={format:'records-v1',seasons:[],tables:{'':{}},titles:[[1,'p1',2],[2,'p2',1],[2,'nobody',1],[3,'p2',0],'x',[4,'p2']]};
+  const part=(html,from)=>{const at=html.indexOf(from);return at<0?'':html.slice(at,html.indexOf('</section>',at));};
+  const rowsOf=html=>html.split('<li class="winner-row">').slice(1).map(r=>r.slice(0,r.indexOf('</li>')));
+  const eventEn=render('event/'+first,won,'en').html,eventPart=part(eventEn,'<section class="white-panel winners-panel">'),eventRows=rowsOf(eventPart);
+  check(eventPart.includes('<h3>Winners by category</h3>')&&eventRows.length===3,'A competition lists one winner for each category that has one, and passes over rows that do not fit');
+  check(eventRows.some(r=>r.includes('<span class="winner-lead">Men</span>')&&r.includes('href="#player/p1">Γιώργος Παίκτης</a>')&&r.includes('href="#club/c1">Test Club</a>')),'A winner is shown with the category and the club of the match sheets, each linked');
+  check(eventRows.some(r=>r.includes('<span class="winner-lead">Boys</span>')&&r.includes('href="#player/p2"')&&!r.includes('#club/')&&!r.includes('listmeta')),'A winner whose club the page does not hold is shown without one');
+  check(eventPart.includes('not taken from an announcement by the source')&&eventPart.includes('Where the results are not enough, no winner is named.'),'The panel says the winners are worked out and that some categories have none');
+  check(eventEn.indexOf('winners-panel')<eventEn.indexOf('class="subtabs"')&&eventEn.indexOf('winners-panel')>eventEn.indexOf('class="results-grid'),'The winners stand between the counts and the tabs');
+  check(render('event/'+first,won,'el').html.includes('<h3>Νικητές ανά κατηγορία</h3>'),'The panel is named in Greek');
+  check(!render('event/'+sample.events[2].id,won,'en').html.includes('winners-panel')&&!render('event/'+first,sample,'en').html.includes('winners-panel'),'A competition without a winner on record shows no panel');
+  const playerEn=render('player/p1',won,'en').html,playerPart=part(playerEn,'<section class="white-panel winners-panel">'),playerRows=rowsOf(playerPart);
+  check(playerPart.includes('<h3>Tournament titles · 2</h3>')&&playerRows.length===2&&playerRows.every(r=>r.includes('href="#event/')),'An athlete page lists the titles with their number, each linked to its competition');
+  const newer=[first,second].sort((a,b)=>String(won.events.find(e=>e.id===b).end_date||'').localeCompare(String(won.events.find(e=>e.id===a).end_date||'')))[0];
+  check(playerRows[0].includes('href="#event/'+encodeURIComponent(newer)+'"'),'Titles are listed newest first');
+  check(playerRows.some(r=>r.includes('<div class="listmeta">Men · Test Club</div>'))&&playerRows.some(r=>r.includes('<div class="listmeta">Men</div>')),'A title names its category, and the club of the match sheets where there is one');
+  check(playerPart.includes('There may be more.'),'The athlete\'s list says it may not be complete');
+  check(render('player/p1',sample,'en').html.indexOf('winners-panel')<0&&render('player/p1',won,'el').html.includes('<h3>Πρώτες θέσεις σε ατομικά τουρνουά · 2</h3>'),'An athlete without a title shows no list; the list is named in Greek');
+  // The club page opens on its newest season; the title here was won in an earlier one.
+  const clubView=render('club/c1',won,'en'),clubNewest=clubView.html;clubView.change('club-season','all');
+  const clubEn=clubView.html,clubAt=clubEn.indexOf('Tournament titles by its athletes'),clubPart=clubEn.slice(clubAt,clubEn.indexOf('</p>',clubAt));
+  check(!clubNewest.includes('titles by its athletes')&&clubNewest.includes(`<option value="${won.events.find(e=>e.id===first).season}"`),'A club page shows the titles of the season chosen only, and offers a season that holds one');
+  check(clubAt>0&&clubPart.includes('titles by its athletes · 1</h3>')&&rowsOf(clubPart).length===1&&clubPart.includes('href="#player/p1"')&&clubPart.includes('href="#event/'+encodeURIComponent(first)+'"')&&clubPart.includes(' · Men</div>'),'A club page lists the titles its athletes won under its name in the season shown');
+  check(clubPart.includes('Under the club named on that competition&#39;s match sheets.'),'The club\'s list says which club is meant');
+  const otherClub=render('club/c2',won,'en');otherClub.change('club-season','all');
+  check(!render('club/c2',sample,'en').html.includes('titles by its athletes')&&otherClub.html.includes('titles by its athletes · 1</h3>')&&otherClub.html.includes('href="#player/p2"'),'A club without a title shows no list; each club lists its own');
+  const recordsEn=render('records',won,'en').html,titlePart=part(recordsEn,'<section class="white-panel record-titles">'),titleRows=titlePart.split('<li class="record-row title-row">').slice(1);
+  check(titlePart.includes('<h3>Most tournament titles</h3>')&&titleRows.length===2,'The records page lists the athletes with the most titles and passes over rows that do not fit');
+  check(titleRows[0].includes('<span class="record-place">1</span>')&&titleRows[0].includes('href="#player/p1"')&&titleRows[0].includes('<b>2</b> titles')&&titleRows[1].includes('<b>1</b> title<'),'A row shows the place, the athlete and the number of titles');
+  check(titlePart.includes('Each category of a competition counts on its own.'),'The list says what it counts');
+  check(render('records',won,'el').html.includes('<b>2</b> πρώτες θέσεις')&&!render('records',sample,'en').html.includes('record-titles'),'The count is worded in Greek, and no list is drawn without rows');
+  for(const broken of [null,7,'x',{},[null]]){const odd=structuredClone(sample);odd.meta={...odd.meta,winners:broken};
+   check(!render('event/'+first,odd,'en').html.includes('winners-panel')&&!render('player/p1',odd,'en').html.includes('winners-panel'),`Winners that are not a list of rows (${JSON.stringify(broken)}) draw nothing and break nothing`);}
+ }
  // A page has one top-level heading: its visible title, or a hidden one where the page opens with
  // its search box (Competitions, Athletes). Drawn from the small sample: tests/every_page.js holds
  // every page of the build to the same rule, and drawing the whole archive here costs a second each time.

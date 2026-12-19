@@ -786,6 +786,115 @@ def add_unbeaten_teams(records, data, rows=RECORD_ROWS, cap=RECORD_CAP):
     return {**records, 'seasons': seasons, 'tables': {scope: tables[scope] for scope in ['', *seasons]}}
 
 
+WINNER_WINS = 2              # played wins in the draw below which nobody is named its winner
+WINNER_WINS_AFTER_ISSUE = 3  # and where the source records a walkover or a fault in that competition's knockout
+
+
+def unfinished_events(data):
+    """The competitions that were not over at the last source check."""
+    coverage = ((data.get('meta') or {}).get('provenance') or {}).get('coverage') or {}
+    batch = coverage.get('batch') or {}
+    unfinished = {'ttscore-' + str(e.get('event')) for e in batch.get('deferred') or [] if isinstance(e, dict)}
+    for ident, record in (coverage.get('events') or {}).items():
+        if isinstance(record, dict) and record.get('scope') == 'available_results':
+            unfinished.add('ttscore-' + str(ident))
+    as_of = batch.get('as_of') or ''
+    for event in data.get('events') or []:
+        end = event.get('end_date') or event.get('start_date') or ''
+        if isinstance(as_of, str) and isinstance(end, str) and RECORD_DAY.fullmatch(as_of) and RECORD_DAY.fullmatch(end) and end > as_of:
+            unfinished.add(event.get('id'))
+    return unfinished
+
+
+def draw_winners(data, wins=WINNER_WINS, after_issue=WINNER_WINS_AFTER_ISSUE):
+    """The winner of each individual knockout draw, worked out from its results.
+
+    The archive keeps no round and no placing for a knockout match, and a draw plays out
+    every placing, so the final cannot be picked out. A winner is named only where the
+    results leave no other reading:
+
+    - the draw is one competition's completed knockout singles in one category, with
+      the singles of team sheets left out;
+    - exactly one athlete in it has no defeat, and that athlete also has the most wins
+      of the draw and played on its last day;
+    - the draw holds at least one match fewer than it has athletes;
+    - the competition was over at the last source check (unfinished_events), so a name
+      cannot appear and then change;
+    - that athlete has at least `wins` played wins in the draw, and `after_issue` where
+      the source records a walkover or a fault in that competition's knockout.
+
+    The last rule is there for what the archive cannot see. It holds played results
+    only: an athlete who reached the final on a bye and a walkover, or whose final was
+    never played, is not in the draw at all, and the finalist who did play would be
+    its only athlete without a defeat. Checked against the source's own bracket pages
+    (2026-12-19): with one win enough, two draws named a finalist whose final was
+    never played; from two wins all 579 names that could be compared agreed with the
+    source's.
+
+    A draw with a result that cannot be read (a missing winner, athlete or day) names
+    nobody, and so does every other case. Rows are [event, category, athlete, club]:
+    the club is the one on the winner's own match sheets in that draw ('' when they
+    differ or are blank), never a ranking list's. Sorted by competition and category.
+    It must not raise: the build runs in the unattended weekly update.
+    """
+    from collections import Counter, defaultdict
+    try:
+        coverage = ((data.get('meta') or {}).get('provenance') or {}).get('coverage') or {}
+        flagged = {'ttscore-' + str(i.get('event')) for i in coverage.get('issues') or []
+                   if isinstance(i, dict) and i.get('phase') == 'knockout'}
+        unfinished = unfinished_events(data)
+        draws, unreadable = defaultdict(list), set()
+        for m in data.get('matches') or []:
+            if (not isinstance(m, dict) or m.get('status') != 'completed' or m.get('phase') != 'knockout'
+                    or m.get('fixture_id') or m.get('reviewed_fixture')
+                    or str(m.get('id') or '').startswith('ttscore-team-game-')):
+                continue
+            key = (m.get('event_id'), m.get('category'))
+            if not all(isinstance(v, str) and v for v in key):
+                continue
+            pair = (m.get('player1_id'), m.get('player2_id'))
+            day = m.get('date')
+            if (not all(isinstance(v, str) and v for v in pair) or pair[0] == pair[1] or m.get('winner_id') not in pair
+                    or not isinstance(day, str) or not RECORD_DAY.fullmatch(day)):
+                unreadable.add(key)
+                continue
+            draws[key].append(m)
+        rows = []
+        for key in sorted(draws):
+            event, category = key
+            if key in unreadable or event in unfinished:
+                continue
+            won, lost, last, clubs = Counter(), Counter(), {}, defaultdict(set)
+            for m in draws[key]:
+                first, second = m['player1_id'], m['player2_id']
+                winner = m['winner_id']
+                won[winner] += 1
+                lost[second if winner == first else first] += 1
+                for ident, club in ((first, m.get('club1_id')), (second, m.get('club2_id'))):
+                    last[ident] = max(last.get(ident, ''), m['date'])
+                    clubs[ident].add(club if isinstance(club, str) else '')
+            unbeaten = [ident for ident in last if not lost[ident]]
+            if len(unbeaten) != 1 or len(draws[key]) < len(last) - 1:
+                continue
+            athlete = unbeaten[0]
+            if won[athlete] < max(won.values()) or last[athlete] < max(last.values()):
+                continue
+            if won[athlete] < (after_issue if event in flagged else wins):
+                continue
+            club = next(iter(clubs[athlete])) if len(clubs[athlete]) == 1 else ''
+            rows.append([event, category, athlete, club])
+        return rows
+    except Exception:  # a list the page can do without must never stop the weekly build
+        return []
+
+
+def title_places(winners, rows=RECORD_ROWS, cap=RECORD_CAP):
+    """The athletes with the most draws won, as [place, athlete, draws] (see draw_winners)."""
+    from collections import Counter
+    count = Counter(row[2] for row in winners or [] if isinstance(row, list) and len(row) > 2 and isinstance(row[2], str))
+    return top_places([(n, [ident, n]) for ident, n in sorted(count.items())], rows, cap)
+
+
 def partition_results(data, dist, context=None, squads=None):
     """Build static route files; shared rows are copied, never inferred or aggregated."""
     from collections import defaultdict
@@ -961,6 +1070,12 @@ def build_site(root=ROOT):
     records=with_record(records,'reigns',ranking_reigns(data))
     records=add_unbeaten_teams(records,data)
     # The archive in numbers, with no names: beside the lists, in the same file.
+    # Who won each individual knockout draw, where the results leave no other reading: inline in
+    # both pages, since the competition, athlete and club pages all read it. The records page
+    # lists who won the most, for the whole archive only.
+    winners=draw_winners(data)
+    if winners:data['meta']['winners']=winners
+    records=with_record(records,'titles',title_places(winners))
     numbers=archive_numbers(data)
     if records and numbers:records['numbers']=numbers
     if records:data['records']=records

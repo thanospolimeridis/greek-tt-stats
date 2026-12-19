@@ -1181,3 +1181,140 @@ class ArchiveNumberTests(unittest.TestCase):
             catalog['matches']=matches[:30]
             (root/'data'/'catalog.json').write_text(json.dumps(catalog))
             self.assertNotIn('numbers',read(build_site(root))['records'])
+
+
+from build import draw_winners, title_places, unfinished_events
+
+
+def knock(ident, first, second, day='2024-05-01', event='ttscore-1', category='ΑΝΔΡΕΣ', club='c1', **extra):
+    """A completed knockout single that `first` won."""
+    return {'id': 'ttscore-game-'+str(ident), 'event_id': event, 'category': category, 'phase': 'knockout', 'status': 'completed',
+            'date': day, 'player1_id': first, 'player2_id': second, 'winner_id': first, 'club1_id': club, 'club2_id': 'c9',
+            'score1': 3, 'score2': 0, **extra}
+
+
+def draw_data(matches, issues=(), deferred=(), scopes=None, as_of='2026-12-13', events=None):
+    coverage = {'issues': list(issues), 'batch': {'as_of': as_of, 'deferred': list(deferred)},
+                'events': {ident: {'scope': scope} for ident, scope in (scopes or {}).items()}}
+    return {'matches': list(matches), 'events': events if events is not None else [{'id': 'ttscore-1', 'end_date': '2024-05-02'}],
+            'meta': {'provenance': {'coverage': coverage}}}
+
+
+def draw_of_eight(**extra):
+    """Eight athletes, every placing played out: `a` wins three rounds and is the only one unbeaten."""
+    first = [knock(1, 'a', 'b', **extra), knock(2, 'c', 'd', **extra), knock(3, 'e', 'f', **extra), knock(4, 'g', 'h', **extra)]
+    second = [knock(5, 'a', 'c', **extra), knock(6, 'e', 'g', **extra), knock(7, 'b', 'd', **extra), knock(8, 'f', 'h', **extra)]
+    last = [knock(9, 'a', 'e', **{'day': '2024-05-02', **extra}), knock(10, 'c', 'g', **{'day': '2024-05-02', **extra})]
+    return first+second+last
+
+
+class DrawWinnerTests(unittest.TestCase):
+    def test_the_only_unbeaten_athlete_of_a_complete_draw_is_named_with_the_club_of_the_match_sheets(self):
+        self.assertEqual(draw_winners(draw_data(draw_of_eight())), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+
+    def test_rows_are_sorted_by_competition_and_category(self):
+        matches = draw_of_eight(category='ΓΥΝΑΙΚΕΣ')+draw_of_eight()+draw_of_eight(event='ttscore-0')
+        self.assertEqual([row[:2] for row in draw_winners(draw_data(matches))],
+                         [['ttscore-0', 'ΑΝΔΡΕΣ'], ['ttscore-1', 'ΑΝΔΡΕΣ'], ['ttscore-1', 'ΓΥΝΑΙΚΕΣ']])
+
+    def test_two_unbeaten_athletes_name_nobody(self):
+        # The final is not in the archive: both finalists are without a defeat.
+        matches = [m for m in draw_of_eight() if m['id'] != 'ttscore-game-9']
+        self.assertEqual(draw_winners(draw_data(matches)), [])
+
+    def test_a_single_win_names_nobody(self):
+        # A semi-final and a final that was never played look like this: the other finalist had a bye.
+        self.assertEqual(draw_winners(draw_data([knock(1, 'a', 'b')])), [])
+        self.assertEqual(draw_winners(draw_data([knock(1, 'a', 'b')]), wins=1), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+
+    def test_two_wins_are_enough_unless_the_source_records_a_fault_in_that_knockout(self):
+        four = [knock(1, 'a', 'b'), knock(2, 'c', 'd'), knock(3, 'a', 'c', day='2024-05-02'), knock(4, 'b', 'd', day='2024-05-02')]
+        self.assertEqual(draw_winners(draw_data(four)), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+        walkover = {'event': '1', 'phase': 'knockout', 'reason': 'walkover_excluded_from_played_results'}
+        self.assertEqual(draw_winners(draw_data(four, issues=[walkover])), [])
+        # Three played wins hold even then, and a fault in another phase or competition changes nothing.
+        self.assertEqual(len(draw_winners(draw_data(draw_of_eight(), issues=[walkover]))), 1)
+        for other in ({**walkover, 'phase': 'groups'}, {**walkover, 'event': '2'}, 'not an issue', None):
+            self.assertEqual(len(draw_winners(draw_data(four, issues=[other]))), 1, other)
+
+    def test_a_draw_with_too_few_matches_names_nobody(self):
+        # Five athletes and three matches: a part of the draw is missing.
+        matches = [knock(1, 'a', 'b'), knock(2, 'a', 'c', day='2024-05-02'), knock(3, 'd', 'e')]
+        self.assertEqual(draw_winners(draw_data(matches)), [])
+
+    def test_the_unbeaten_athlete_must_have_the_most_wins_and_play_on_the_last_day(self):
+        fewer = draw_of_eight()+[knock(11, 'b', 'd', day='2024-05-02'), knock(12, 'b', 'f', day='2024-05-02'), knock(13, 'b', 'h', day='2024-05-02')]
+        self.assertEqual(draw_winners(draw_data(fewer)), [])
+        earlier = draw_of_eight()+[knock(11, 'c', 'g', day='2024-05-03')]
+        self.assertEqual(draw_winners(draw_data(earlier)), [])
+
+    def test_team_sheets_consolation_groups_and_reviewed_fixtures_are_no_draw(self):
+        for change in ({'fixture_id': 'f1'}, {'reviewed_fixture': 'f1'}, {'phase': 'consolation'}, {'phase': 'groups'}, {'status': 'scheduled'}):
+            self.assertEqual(draw_winners(draw_data(draw_of_eight(**change))), [], change)
+        sheets = [{**m, 'id': m['id'].replace('ttscore-game-', 'ttscore-team-game-')} for m in draw_of_eight()]
+        self.assertEqual(draw_winners(draw_data(sheets)), [])
+        # A team sheet beside a draw neither joins it nor stops it.
+        self.assertEqual(len(draw_winners(draw_data(draw_of_eight()+sheets[:1]))), 1)
+
+    def test_a_result_that_cannot_be_read_names_nobody_in_its_draw_only(self):
+        other = draw_of_eight(category='ΓΥΝΑΙΚΕΣ')
+        for change in ({'winner_id': None}, {'winner_id': 'z'}, {'player2_id': ''}, {'player2_id': 'a'}, {'date': None}, {'date': '01/05/2024'}):
+            matches = draw_of_eight()+[{**knock(11, 'a', 'h', day='2024-05-02'), **change}]+other
+            self.assertEqual(draw_winners(draw_data(matches)), [['ttscore-1', 'ΓΥΝΑΙΚΕΣ', 'a', 'c1']], change)
+
+    def test_rows_that_are_not_matches_are_passed_over_and_nothing_raises(self):
+        matches = draw_of_eight()+[None, 7, 'x', {}, {'phase': 'knockout', 'status': 'completed'}, {**knock(11, 'a', 'b'), 'category': None}]
+        self.assertEqual(len(draw_winners(draw_data(matches))), 1)
+        for broken in ({}, {'matches': None}, {'matches': 5, 'meta': None}, {'matches': draw_of_eight(), 'meta': {'provenance': 'x'}},
+                       {'matches': draw_of_eight(), 'events': [None, 5], 'meta': {'provenance': {'coverage': {'batch': 3, 'issues': 4, 'events': []}}}}):
+            self.assertIsInstance(draw_winners(broken), list, broken)
+
+    def test_clubs_that_differ_across_the_winners_match_sheets_give_no_club(self):
+        matches = draw_of_eight()
+        matches[4] = knock(5, 'a', 'c', club='c2')
+        self.assertEqual(draw_winners(draw_data(matches)), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', '']])
+        matches[4] = {**knock(5, 'c', 'a'), 'winner_id': 'a', 'club2_id': 'c1'}
+        self.assertEqual(draw_winners(draw_data(matches)), [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+
+    def test_a_competition_not_over_at_the_last_check_names_nobody(self):
+        matches = draw_of_eight()
+        self.assertEqual(draw_winners(draw_data(matches, deferred=[{'event': '1'}])), [])
+        self.assertEqual(draw_winners(draw_data(matches, scopes={'1': 'available_results'})), [])
+        self.assertEqual(len(draw_winners(draw_data(matches, scopes={'1': 'complete', '2': 'available_results'}))), 1)
+        ends_later = [{'id': 'ttscore-1', 'start_date': '2026-12-12', 'end_date': '2026-12-14'}]
+        self.assertEqual(draw_winners(draw_data(matches, events=ends_later)), [])
+        self.assertEqual(len(draw_winners(draw_data(matches, events=ends_later, as_of='2026-12-14'))), 1)
+        self.assertEqual(unfinished_events(draw_data([], deferred=[{'event': '904'}, None], scopes={'867': 'available_results'}, events=ends_later)),
+                         {'ttscore-904', 'ttscore-867', 'ttscore-1'})
+
+    def test_most_draws_won_keeps_whole_ties(self):
+        rows = [['e1', 'Α', 'a', ''], ['e2', 'Α', 'a', ''], ['e3', 'Α', 'b', ''], ['e4', 'Α', 'c', ''], None, ['e5']]
+        self.assertEqual(title_places(rows), [[1, 'a', 2], [2, 'b', 1], [2, 'c', 1]])
+        self.assertEqual(title_places(rows, rows=1), [[1, 'a', 2]])
+        self.assertEqual(title_places([]), [])
+        self.assertEqual(title_places(None), [])
+
+    def test_the_build_carries_the_winners_and_the_list_of_most_draws_won_to_both_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'data').mkdir()
+            shutil.copytree(Path(__file__).resolve().parents[1]/'src', root/'src')
+            read = lambda page: json.loads(re.search(r'id="site-data">(.*?)</script>', page, re.S)[1])
+            matches = [{**m, 'best_of': 5} for m in draw_of_eight()]
+            catalog = {'matches': matches, 'doubles': [], 'fixtures': [], 'players': [{'id': p, 'name': p.upper()} for p in 'abcdefgh'],
+                       'clubs': [{'id': 'c1', 'name': 'C1'}, {'id': 'c9', 'name': 'C9'}],
+                       'events': [{'id': 'ttscore-1', 'name': 'Open', 'season': '2023-24', 'end_date': '2024-05-02'}], 'meta': {}}
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            portable = read(build_site(root))
+            hosted = read((root/'dist'/'index.html').read_text())
+            self.assertEqual(portable['meta']['winners'], [['ttscore-1', 'ΑΝΔΡΕΣ', 'a', 'c1']])
+            # The hosted page holds no matches, so it carries the winners themselves.
+            self.assertEqual(hosted['meta']['winners'], portable['meta']['winners'])
+            self.assertEqual(portable['records']['titles'], [[1, 'a', 1]])
+            self.assertEqual(json.loads((root/'dist'/hosted['meta']['partitions']['records']['']).read_text())['records']['titles'], [[1, 'a', 1]])
+            # Without the final two athletes are unbeaten: no winner is named and neither key is written.
+            catalog['matches'] = matches[:8]
+            (root/'data'/'catalog.json').write_text(json.dumps(catalog))
+            again = read(build_site(root))
+            self.assertNotIn('winners', again['meta'])
+            self.assertNotIn('titles', again.get('records', {}))
