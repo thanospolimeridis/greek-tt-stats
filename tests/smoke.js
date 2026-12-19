@@ -2006,6 +2006,17 @@ async function hostedChecks(){
   check(opened(top.html)&&top.html.includes('id="search-all" autocomplete="off" placeholder="Search competitions, players or clubs..." value=""'),'Opened again, the box is empty');
   top.click('search-close');check(!opened(top.html),'The close button closes the panel');
   top.handlers.keydown({key:'Escape',target:{}});check(!opened(top.html),'Escape with the panel closed changes nothing');
+  // The page drawn again while someone types (a result file or a new release arriving) leaves the cursor in the box.
+  const busy=render('player/httf-12',named,'en');busy.click('search-open');typeInto(busy,'search-all','ΛΟΥ');
+  let refocused=0,caret=null;const liveBox={id:'search-all',value:'ΛΟΥ',selectionStart:2,focus(){refocused++},setSelectionRange(a,b){caret=[a,b]}},knownEl=busy.context.document.getElementById;
+  busy.context.document.activeElement=liveBox;busy.context.document.getElementById=id=>id==='search-all'?liveBox:knownEl(id);
+  busy.click('scope-all');
+  check(refocused===1&&caret&&caret[0]===2&&caret[1]===2&&busy.html.includes('value="ΛΟΥ"'),'A redraw of the page under the open panel keeps the cursor in the search box');
+  busy.context.document.activeElement={id:'search-open'};refocused=0;busy.click('scope-all');
+  check(refocused===0,'A redraw moves the cursor nowhere when it was not in the search box');
+  busy.context.document.activeElement=liveBox;busy.handlers.keydown({key:'Escape',target:{}});
+  check(!busy.html.includes('id="search-panel"'),'Escape from the box still closes the panel');
+  busy.context.document.getElementById=knownEl;
   const listPage=render('players',named,'en');listPage.click('search-open');typeInto(listPage,'search-all','ΛΟΥΚΑΣ');
   check(listPage.html.includes('>ΠΑΠΑΔΟΠΟΥΛΟΣ ΜΙΧΑΛΗΣ<')&&listPage.html.includes('id="search-roster"')&&/id="search-roster"[^>]*value=""/.test(listPage.html),'The header\'s search does not filter the list of the page under it');
   const greek=render('players',named,'el');greek.click('search-open');
