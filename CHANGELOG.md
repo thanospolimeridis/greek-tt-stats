@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.29.2 — 2026-12-21
+
+- Refresh results through 2026-12-20: 91246 singles, 24 competitions checked
+
 ## 1.29.1 — 2026-12-19
 
 - Name a draw's winner after two played wins everywhere
