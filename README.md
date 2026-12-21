@@ -10,6 +10,14 @@
 
 Free, open-source Greek table tennis statistics: **Python ingestion + a static, offline-ready website**. No database server, paid APIs, subscriptions or frontend dependencies. Independent project, not an official ΕΦΟΕπΑ service.
 
+## Website traffic
+
+[![Daily archive visits, seven-day average, cumulative visits and 30-day change](https://raw.githubusercontent.com/thanospolimeridis/greek-tt-stats/website-traffic/visits.svg)](https://github.com/thanospolimeridis/greek-tt-stats/blob/website-traffic/visits.csv)
+
+Each visit counts one recorded website load. Browsing between players, clubs and events adds no extra visits. [Daily counts](https://github.com/thanospolimeridis/greek-tt-stats/blob/website-traffic/visits.csv) · [How visits are counted](#visit-counter)
+
+## Archive scope
+
 The coverage figures below count preserved inputs. Published statistics exclude the voided A2 results, group walkovers and a repeated team sheet. The [historical correction notes](docs/OFFLINE_AUDIT.md#historical-corrections-in-v1250) explain which records count and how to verify the scores. The [v1.26.0 recovery notes](docs/OFFLINE_AUDIT.md#historical-recovery-in-v1260) cover 15 additional singles and two doubles.
 
 The [completeness review](docs/COMPLETENESS.md) closed with v1.27.0. It added three singles and one doubles match and documented [84 unresolved source issues](docs/unresolved-source-issues.csv) outside the statistics.
@@ -209,6 +217,10 @@ The page loads no outside script. Once per page load it requests `https://CODE.g
 `VISITS_SINCE` holds the day counting began. While it is set, the same pages that report a visit also read the number counted so far from `https://CODE.goatcounter.com/counter/%2F.json`, and the footer shows it as "12.345 επισκέψεις από 5 Δεκ 2026". GoatCounter serves that number only while "Allow adding visitor counts on your website" is on in its settings; it can be up to four hours old. When the number cannot be read (the setting is off, an ad blocker, no network) the footer shows no count. An empty `VISITS_SINCE` switches the footer count off, and the privacy notice then leaves out the sentence about it.
 
 The notice describes GoatCounter as its privacy policy does, and says that figures are kept as totals. That holds while the account's setting to collect individual page views stays off, as it is when an account is created. Ad blockers commonly block the request, so the figures are a lower bound.
+
+The [traffic workflow](.github/workflows/traffic.yml) updates the chart daily at 05:23 UTC using the same public counter, without an API key. The separate `website-traffic` branch holds the daily CSV and SVG. These updates leave website releases and the weekly results job untouched.
+
+The bars show up to 90 completed UTC days. The line starts after seven days and includes the six days before the first visible bar when available. The inset shows cumulative visits since 5 December 2026. Once two full 30-day periods exist, their percentage change replaces the busiest day. A zero baseline is labelled separately. The footer can include today's visits.
 
 ## Releases and versions
 

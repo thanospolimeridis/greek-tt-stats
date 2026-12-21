@@ -1,0 +1,55 @@
+name: Website traffic
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/website_traffic.py
+      - .github/workflows/traffic.yml
+
+concurrency:
+  group: website-traffic
+  cancel-in-progress: false
+
+jobs:
+  chart:
+    if: github.repository == 'thanospolimeridis/greek-tt-stats'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /scripts/website_traffic.py
+            /tests/test_website_traffic.py
+          sparse-checkout-cone-mode: false
+      - name: Test traffic calculations
+        run: python3 -m unittest discover -s tests -p test_website_traffic.py
+      - name: Build chart from public daily totals
+        run: |
+          set -euo pipefail
+          existing=$(git ls-remote --heads origin refs/heads/website-traffic)
+          if [[ -n "$existing" ]]; then
+            git fetch --depth=1 origin refs/heads/website-traffic
+            git worktree add --detach --no-checkout chart FETCH_HEAD
+            git -C chart sparse-checkout disable
+            git -C chart checkout HEAD -- visits.csv visits.svg
+          else
+            git worktree add --orphan chart
+            git -C chart sparse-checkout disable
+          fi
+          python3 scripts/website_traffic.py chart
+      - name: Publish only the chart and daily counts
+        working-directory: chart
+        run: |
+          set -euo pipefail
+          git add -- visits.csv visits.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update website traffic through $(tail -1 visits.csv | cut -d, -f1)"
+          git push origin HEAD:refs/heads/website-traffic
