@@ -1,81 +1,46 @@
 {
   "accepted_source_changes": [],
-  "as_of": "2026-12-13",
+  "as_of": "2026-12-20",
   "catalog_changes": {
-    "added": [
-      "908"
-    ],
-    "changed": [
-      {
-        "event": "901",
-        "field": "region",
-        "from": "ΑΤΤΙΚΗ - ΔΗΛΩΣΕΙΣ ΑΠΟ 19/11 ΕΩΣ 3/12/2026 ΩΡΑ 23.59",
-        "to": "ΒΥΖΑΝΤΙΝΟ ΑΘΛΗΤΙΚΟ ΚΕΝΤΡΟ"
-      },
-      {
-        "event": "903",
-        "field": "end_date",
-        "from": "2026-12-13",
-        "to": "2026-12-12"
-      },
-      {
-        "event": "903",
-        "field": "region",
-        "from": "ΛΟΙΠΗ ΕΛΛΑΔΑ- ΔΗΛΩΣΕΙΣ ΑΠΟ 19/11 ΕΩΣ 3/12/2026 ΩΡΑ 23.59",
-        "to": "ΤΗΝΟΣ"
-      }
-    ]
+    "added": [],
+    "changed": []
   },
   "catalog_sha256": "a492e2d6731c8d439a79942c8ed910d5609faea810a817b1e63f690a072d69cd",
-  "created_at": "2026-12-14T05:45:38+00:00",
-  "deferred": [
-    {
-      "end_date": "2026-12-20",
-      "event": "904",
-      "reason": "not_started_by_cutoff",
-      "season": "2026-27"
-    }
-  ],
+  "created_at": "2026-12-21T05:39:58+00:00",
+  "deferred": [],
   "historical_complete": false,
   "include_available_results": true,
   "kind": "refresh",
-  "previous_plan_sha256": "11c8a16b5ffa588efde24ebe5bdc366454e331af9d4d631993cf7d29057ac63a",
+  "previous_plan_sha256": "bfaad9afe5fc831112781a98c8ed682facfb2fd3aaa8ba2bc4348b25a8a54f41",
   "queue": [
     {
-      "end_date": "2026-12-12",
-      "event": "903",
-      "season": "2026-27"
-    },
-    {
-      "end_date": "2026-12-12",
-      "event": "906",
-      "season": "2026-27"
-    },
-    {
-      "date_status": "ongoing",
       "end_date": "2026-12-13",
       "event": "900",
-      "scope": "available_results",
+      "recheck": true,
       "season": "2026-27"
     },
     {
-      "date_status": "ongoing",
       "end_date": "2026-12-13",
       "event": "901",
-      "scope": "available_results",
+      "recheck": true,
       "season": "2026-27"
     },
     {
-      "date_status": "ongoing",
       "end_date": "2026-12-13",
       "event": "902",
-      "scope": "available_results",
+      "recheck": true,
+      "season": "2026-27"
+    },
+    {
+      "end_date": "2026-12-13",
+      "event": "908",
+      "recheck": true,
       "season": "2026-27"
     },
     {
       "date_status": "ongoing",
-      "end_date": "2026-12-13",
-      "event": "908",
+      "end_date": "2026-12-20",
+      "event": "904",
       "scope": "available_results",
       "season": "2026-27"
     },
