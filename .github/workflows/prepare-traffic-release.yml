@@ -1,14 +1,12 @@
-name: Verify traffic for v1.30.0
+name: Publish verified traffic chart with v1.30.0
 on:
   push:
     branches: [codex/traffic-release-1.30.0]
-concurrency:
-  group: website-traffic
-  cancel-in-progress: false
-
+permissions:
+  contents: read
 jobs:
-  chart:
-    if: github.repository == 'thanospolimeridis/greek-tt-stats'
+  release:
+    if: github.repository == 'thanospolimeridis/greek-tt-stats' && github.event.before == '0ef0a2faa7b4329c378fa0f3309a9c448bdd6dc7'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -16,34 +14,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            /scripts/website_traffic.py
-            /tests/test_website_traffic.py
-          sparse-checkout-cone-mode: false
-      - name: Test traffic calculations
-        run: python3 -m unittest discover -s tests -p test_website_traffic.py
-      - name: Build chart from public daily totals
+          ref: a8925504ed6f02b98c204d3108219d59fff91376
+          fetch-depth: 0
+      - name: Confirm the tested base and chart
         run: |
           set -euo pipefail
-          existing=$(git ls-remote --heads origin refs/heads/website-traffic)
-          if [[ -n "$existing" ]]; then
-            git fetch --depth=1 origin refs/heads/website-traffic
-            git worktree add --detach --no-checkout chart FETCH_HEAD
-            git -C chart sparse-checkout disable
-            git -C chart checkout HEAD -- visits.csv visits.svg
-          else
-            git worktree add --orphan chart
-            git -C chart sparse-checkout disable
-          fi
-          python3 scripts/website_traffic.py chart
-          cat chart/visits.csv
-      - name: Publish only the chart and daily counts
-        working-directory: chart
+          test "$(git rev-parse origin/main)" = 'cf641e6a09879c46da0218963b3d8a60ba716c9a'
+          test "$(git rev-parse origin/develop)" = 'cf641e6a09879c46da0218963b3d8a60ba716c9a'
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/develop)"
+          test "$(git rev-parse HEAD^{tree})" = 'b2f4f9d7066a82a57dc3c6fc80b9dd127ceb69ce'
+          git show origin/website-traffic:visits.svg | grep '<title>Greek TT Archive'
+          git switch -c develop
+          cp scripts/hooks/pre-push .git/hooks/pre-push
+          python3 -m unittest discover -s tests -p test_website_traffic.py
+          python3 scripts/check_no_loss.py
+      - name: Cut the tagged release and publish atomically
         run: |
           set -euo pipefail
-          git add -- visits.csv visits.svg
-          if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update website traffic through $(tail -1 visits.csv | cut -d, -f1)"
-          git push origin HEAD:refs/heads/website-traffic
+          python3 scripts/release.py minor
+          test "$(cat VERSION)" = 1.30.0
+          PUBLISH=1 git push --atomic origin develop develop:main v1.30.0
+  deploy:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the normal Pages validation and deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
