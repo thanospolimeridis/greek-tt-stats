@@ -35,6 +35,7 @@ from pathlib import Path
 import stat
 import sys
 import tarfile
+import tempfile
 
 FIRST = 'ttscore'                 # the pages of the first collection; they do not change
 WEEKLY = ('refresh', 'rankings')  # the weekly cycles' pages and the ranking-history pages
@@ -105,9 +106,16 @@ def signature(root, names):
     return digest.hexdigest()[:12]
 
 
+def first_archive(capture, folder, names):
+    """Only a completed archive for this exact collection covers the current source pages."""
+    return folder/f'pages-first-collection-{signature(capture, names)}.tar.gz'
+
+
 def write(target, root, names):
     """Archive the files; read the archive back in full before it takes its name. Returns its size in bytes."""
-    partial = target.with_name(target.name+'.partial')
+    # Leave any previous interrupted copy intact, including one still syncing to Dropbox.
+    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=target.name+'.', suffix='.partial', delete=False) as tmp:
+        partial = Path(tmp.name)
     try:
         with tarfile.open(partial, 'w:gz', compresslevel=6) as archive:
             for name in names:
@@ -135,8 +143,8 @@ def back_up(capture, folder, keep=KEEP, now=None):
     done = []
     first = files(capture, [FIRST])
     if first:
-        target = folder/f'pages-first-collection-{signature(capture, first)}.tar.gz'
-        if target.exists():
+        target = first_archive(capture, folder, first)
+        if target.is_file():
             done.append(f'the first collection ({len(first):,} pages) is there already')
         else:
             done.append(f'{target.name} ({len(first):,} pages, {size_text(write(target, capture, first))})')
@@ -152,7 +160,10 @@ def due(capture, folder):
     """Whether a backup is missing, or older than a page, log or plan it covers (not the update's own output log)."""
     capture, folder = Path(capture), Path(folder)
     weekly = sorted(folder.glob('weekly-*.tar.gz'))
-    if not weekly or ((capture/FIRST).is_dir() and not any(folder.glob('pages-first-collection-*.tar.gz'))):
+    if not weekly:
+        return True
+    first = files(capture, [FIRST])
+    if first and not first_archive(capture, folder, first).is_file():
         return True
     made = weekly[-1].stat().st_mtime
     watched = files(capture, [*WEEKLY, 'update-runs.log'])

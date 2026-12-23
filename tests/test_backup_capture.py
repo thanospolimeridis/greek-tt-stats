@@ -81,6 +81,8 @@ class BackupTests(unittest.TestCase):
         self.assertFalse(B.due(self.capture, self.folder))
         hour_ago = time.time()-3600  # the backup was made an hour ago, after everything it covers
         for path in [*self.capture.rglob('*'), *self.folder.glob('*.tar.gz')]:
+            if (self.capture/'ttscore') in path.parents:
+                continue  # Changing a base page's timestamp would also change its archive signature.
             os.utime(path, (hour_ago-60, hour_ago-60) if self.capture in path.parents else (hour_ago, hour_ago))
         (self.capture/'update-site.log').write_text('Published.\nThis week\'s update has already run.\n')
         self.assertFalse(B.due(self.capture, self.folder), "the update's own output log changes on every start; it does not count")
@@ -91,6 +93,30 @@ class BackupTests(unittest.TestCase):
         for archive in self.folder.glob('pages-first-collection-*'):
             archive.unlink()
         self.assertTrue(B.due(self.capture, self.folder), 'the first collection is missing from the folder')
+
+    def test_an_older_collection_and_a_partial_copy_do_not_hide_a_missing_current_backup(self):
+        B.remember(self.state, self.folder, self.capture)
+        B.back_up(self.capture, self.folder, now=dt.datetime(2026, 12, 7))
+        old, = self.archives('pages-first-collection-*')
+        (self.capture/'ttscore/new.json').write_text('{}')
+        self.assertTrue(B.due(self.capture, self.folder))
+        B.back_up(self.capture, self.folder, now=dt.datetime(2026, 12, 14))
+        current, = set(self.archives('pages-first-collection-*')) - {old}
+        partial = self.folder/(current+'.partial')
+        (self.folder/current).rename(partial)
+        before = partial.read_bytes()
+        self.assertTrue(B.due(self.capture, self.folder))
+        self.assertIn(current, B.when_due(self.capture, self.state))
+        self.assertIn('ttscore/new.json', self.members(current))
+        self.assertTrue((self.folder/old).is_file())
+        self.assertEqual(partial.read_bytes(), before)
+        self.assertIsNone(B.when_due(self.capture, self.state))
+
+    def test_an_empty_first_collection_needs_no_archive(self):
+        for page in (self.capture/'ttscore').iterdir():
+            page.unlink()
+        B.back_up(self.capture, self.folder)
+        self.assertFalse(B.due(self.capture, self.folder))
 
     def test_a_backup_cut_short_leaves_no_half_archive_and_the_last_good_one_stays(self):
         B.back_up(self.capture, self.folder, now=dt.datetime(2026, 12, 7))
