@@ -1,0 +1,90 @@
+name: Verify and publish v1.30.1
+on:
+  push:
+    branches: [codex/maintenance-release-1.30.1]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'thanospolimeridis/greek-tt-stats' && github.event.before == '26ca7f40a06096962f8005bf71804f2b930d4f7b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 26ca7f40a06096962f8005bf71804f2b930d4f7b
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install 'coverage>=7.6,<8' playwright
+      - name: Run archive tests, validate inputs and build
+        run: |
+          set -euo pipefail
+          export GREEK_TT_CAPTURE="$RUNNER_TEMP/capture" GREEK_TT_STATE="$RUNNER_TEMP/state"
+          python3 -m unittest discover -s tests
+          python3 scripts/check_no_loss.py
+          python3 scripts/import_csv.py
+          python3 scripts/build.py
+          node tests/smoke.js
+      - name: Verify the comparison at five widths in both languages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(channel="chrome")
+              page = browser.new_page()
+              page.route("https://**/*", lambda route: route.abort())
+              page.goto(Path("index.html").resolve().as_uri() + "#h2h/httf-20864/httf-19671")
+              page.locator(".compareline").wait_for()
+              for language in range(2):
+                  for width in [320, 375, 390, 480, 1280]:
+                      page.set_viewport_size({"width":width,"height":844})
+                      assert page.locator(".compareline span").count() == 2
+                      assert page.locator(".h2h-picked").count() == 2
+                      bad = page.evaluate("""() => [document.documentElement, ...document.querySelectorAll('.compareline, .compareline span, .h2h-picked, .h2h-picked .player-row-main, .h2h-picked .listmeta')].filter(e => e.scrollWidth > e.clientWidth+1).map(e => [e.className,e.scrollWidth,e.clientWidth])""")
+                      print(language, width, bad)
+                      assert not bad, bad
+                  page.locator("#lang-switch").click()
+              browser.close()
+          PY
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 26ca7f40a06096962f8005bf71804f2b930d4f7b
+          fetch-depth: 0
+      - name: Cut the verified patch and publish atomically
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/main)" = 'e6e523c37bead903b9f977a0b6058708957d4f8f'
+          test "$(git rev-parse origin/develop)" = 'e6e523c37bead903b9f977a0b6058708957d4f8f'
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/develop)"
+          test "$(git rev-parse HEAD^{tree})" = '699739aaf69171568649951f95c22c981beb5c16'
+          git switch -c develop
+          cp scripts/hooks/pre-push .git/hooks/pre-push
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 scripts/release.py patch
+          test "$(cat VERSION)" = 1.30.1
+          PUBLISH=1 git push --atomic origin develop develop:main v1.30.1
+  deploy:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start normal Pages validation and deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
