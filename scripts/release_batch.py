@@ -71,7 +71,7 @@ def corrections_line(path=ROOT/'data'/'identity-corrections.json'):
     if not players+clubs:
         return ''
     return (f'- **{players+clubs:,} reviewed identity corrections** on the published site: {players:,} athletes the source recorded '
-            f"under a second registration number and {clubs:,} clubs under a second spelling. The CSVs keep the source's identities.\n")
+            f"under a second registration number or without one, and {clubs:,} clubs under a second spelling. The CSVs keep the source's identities.\n")
 
 
 def spell(number):
