@@ -27,3 +27,8 @@ jobs:
           COVERAGE: ${{ runner.temp }}/coverage
       - name: Show the test coverage in the run summary
         run: python scripts/code_coverage.py "$RUNNER_TEMP/coverage" --markdown >> "$GITHUB_STEP_SUMMARY"
+      # Python and JavaScript are each held to it. Not for the weekly update's own commits, which bring results
+      # and no code: the update waits for this workflow, and must not be held back by a figure about the code.
+      - name: Hold the test coverage to the minimum
+        if: ${{ !startsWith(github.event.head_commit.message, 'Refresh results through ') }}
+        run: python scripts/code_coverage.py "$RUNNER_TEMP/coverage" --minimum 95

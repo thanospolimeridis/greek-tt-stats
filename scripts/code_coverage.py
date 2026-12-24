@@ -9,6 +9,7 @@ scripts/check_all.sh was recording.
     COVERAGE=.qa/coverage scripts/check_all.sh       record, then print the report
     python3 scripts/code_coverage.py .qa/coverage    print it again
         --markdown                                   as Markdown tables (the CI job summary)
+        --minimum 95                                 only the figure per language; fails when one is below 95%
 
 Python is measured by coverage.py, in executable statements. JavaScript comes from
 V8's block coverage (NODE_V8_COVERAGE), counted the way c8 counts lines: every
@@ -172,16 +173,30 @@ def markdown_report(measured):
     return '\n'.join(lines)
 
 
+def below(measured, minimum):
+    """The languages whose figure, as the reports and badges show it, is under the minimum. Each is held to it by itself."""
+    return [name for _, name, _, _, files in measured if percent(*total(files)) < minimum]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('recording', type=Path, help='the folder COVERAGE named when scripts/check_all.sh ran')
-    parser.add_argument('--markdown', action='store_true', help='print Markdown tables instead of plain text')
+    form = parser.add_mutually_exclusive_group()
+    form.add_argument('--markdown', action='store_true', help='print Markdown tables instead of plain text')
+    form.add_argument('--minimum', type=int, metavar='PERCENT', help='print one figure per language and fail when one is below this')
     args = parser.parse_args()
     try:
         measured = measure(args.recording)
     except CoverageError as error:
         raise SystemExit(f'No test coverage report: {error}.')
-    print(markdown_report(measured) if args.markdown else text_report(measured))
+    if args.minimum is None:
+        print(markdown_report(measured) if args.markdown else text_report(measured))
+        return
+    for _, name, unit, _, files in measured:
+        run, out_of = total(files)
+        print(f'{name}: {percent(run, out_of)}% ({run} of {out_of} {unit}), minimum {args.minimum}%')
+    if low := below(measured, args.minimum):
+        raise SystemExit(f"Test coverage is below the minimum of {args.minimum}%: {' and '.join(low)}. Add tests for the new code.")
 
 
 if __name__ == '__main__':

@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import code_coverage  # noqa: E402
 from code_coverage import (CoverageError, javascript_coverage, line_spans, lines_run,  # noqa: E402
                            markdown_report, measure, percent, python_coverage, text_report)
+from update_site import OWN_REFRESH  # noqa: E402
 
 # Five lines; `never` and the `else` block do not run.
 SCRIPT = ('const ran = 1;\n'
@@ -200,6 +202,26 @@ class ReportTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as stopped:
             self.report(measured=CoverageError('scripts/new.py is missing from the Python recording'))
         self.assertEqual(str(stopped.exception), 'No test coverage report: scripts/new.py is missing from the Python recording.')
+
+    def test_each_language_is_held_to_the_minimum_by_itself(self):
+        def at(python, js):
+            return [('python', 'Python', 'statements', '', {'scripts/a.py': (python, 1000)}), ('js', 'JavaScript', 'lines', '', {'src/app.js': (js, 1000)})]
+        self.assertEqual(self.report('--minimum', '95', measured=at(950, 1000)),
+                         'Python: 95% (950 of 1000 statements), minimum 95%\nJavaScript: 100% (1000 of 1000 lines), minimum 95%\n')
+        for python, js, low in ((949, 1000, 'Python'), (1000, 949, 'JavaScript'), (0, 0, 'Python and JavaScript')):
+            with self.subTest(low), self.assertRaises(SystemExit) as stopped:
+                self.report('--minimum', '95', measured=at(python, js))
+            self.assertEqual(str(stopped.exception), f'Test coverage is below the minimum of 95%: {low}. Add tests for the new code.')
+        with self.assertRaisesRegex(SystemExit, 'No test coverage report'):
+            self.report('--minimum', '95', measured=CoverageError('there is no Python recording'))
+
+    def test_the_minimum_never_holds_back_the_weekly_update(self):
+        workflows = ROOT / '.github' / 'workflows'
+        step = re.search(r"- name: Hold the test coverage.*\n +if: \$\{\{ !startsWith\(github\.event\.head_commit\.message, '(.+)'\) \}\}\n +run: .* --minimum \d+\n",
+                         (workflows / 'ci.yml').read_text(encoding='utf-8'))
+        self.assertTrue(step, 'the step in ci.yml is not the one described in the README')
+        self.assertTrue(OWN_REFRESH.match(step[1] + '2026-12-20: 91246 singles'), "the words that open the weekly update's own commits")
+        self.assertNotIn('--minimum', (workflows / 'deploy.yml').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':
