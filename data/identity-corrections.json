@@ -132,6 +132,318 @@
       "to_name": "ΑΟ ΞΥΛΟΚΑΣΤΡΟΥ",
       "basis": "same_name_different_punctuation",
       "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling appears only in 2018-19 (2 team fixtures) and in no ranking snapshot; the two never meet in a fixture."
+    },
+    {
+      "from": "club-name-839dde1815570d5d",
+      "to": "club-name-493ac823a0c3334a",
+      "from_name": "ΑΟ ΠΑΡΑΔΕΙΣΟΣ ΑΜΑΡΟΥΣΙΟΥ",
+      "to_name": "Α.Ο. ΠΑΡΑΔΕΙΣΟΣ ΑΜΑΡΟΥΣΙΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (293 singles, 5 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-79351cbc96229feb",
+      "to": "club-name-6aa3ade80922a67b",
+      "from_name": "Α.Ε.Κ. ΠΑΤΡΩΝ",
+      "to_name": "ΑΕΚ ΠΑΤΡΩΝ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (1 match, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-d1bffba8edea3513",
+      "to": "club-name-bb266f6a18979a4d",
+      "from_name": "Α.Ε.Σ. ΙΚΑΡΟΣ ΚΑΣΤΡΙΤΣΙΟΥ",
+      "to_name": "ΑΕΣ ΙΚΑΡΟΣ ΚΑΣΤΡΙΤΣΙΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (6 singles, 6 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-ae11541960819363",
+      "to": "club-name-29ac4d84c5a5096b",
+      "from_name": "ΑΘΛ.ΟΜΙΛΟΣ \"\"ΦΟΙΝΙΞ\"\" ΑΓ.ΣΟΦΙΑΣ ΠΕΙΡΑΙΑ",
+      "to_name": "ΑΘΛ.ΟΜΙΛΟΣ ΦΟΙΝΙΞ ΑΓ.ΣΟΦΙΑΣ ΠΕΙΡΑΙΑ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (3 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-52b10ea3002bb6f2",
+      "to": "club-name-d1f7382cab05dfac",
+      "from_name": "Α.Ο. ΑΡΙΩΝ ΑΜΑΛΙΑΔΑΣ",
+      "to_name": "ΑΟ ΑΡΙΩΝ ΑΜΑΛΙΑΔΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-6dcf66043818c249",
+      "to": "club-name-ec0819c373738037",
+      "from_name": "ΑΟ ΔΑΟ ΑΓ. ΒΑΡΒΑΡΑΣ",
+      "to_name": "ΑΟ ΔΑΟ ΑΓ ΒΑΡΒΑΡΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (34 singles, 7 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-d25ae553e97d2153",
+      "to": "club-name-ba7f2187c3f20548",
+      "from_name": "ΑΟ 'ΗΡΑΚΛΕΙΟ 2001'",
+      "to_name": "ΑΟ ΗΡΑΚΛΕΙΟ 2001",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (4 singles, 2 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-709dfc9cde294a5a",
+      "to": "club-name-d0ac121b3dceed95",
+      "from_name": "Α.Ο. ΞΥΛΟΚΑΣΤΡΟΥ",
+      "to_name": "ΑΟ ΞΥΛΟΚΑΣΤΡΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (7 singles, 7 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-250c6a32d78b005e",
+      "to": "club-name-c22ce3f24ed7ea48",
+      "from_name": "Α.Ο. ΠΕΥΚΗΣ",
+      "to_name": "ΑΟ ΠΕΥΚΗΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-21ad0b925c461313",
+      "to": "club-name-30bf0a19af073f76",
+      "from_name": "Α.Ο ΠΟΣΕΙΔΩΝ ΛΟΥΤΡΑΚΙΟΥ",
+      "to_name": "ΑΟ ΠΟΣΕΙΔΩΝ ΛΟΥΤΡΑΚΙΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (12 singles, 12 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-6cb9806af82db4ea",
+      "to": "club-name-b228ce00ee2b8311",
+      "from_name": "ΑΟ ΦΟΙΝΙΞ ΑΓ. ΣΟΦΙΑΣ",
+      "to_name": "ΑΟ ΦΟΙΝΙΞ ΑΓ ΣΟΦΙΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (3 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-a88e78ae28b7f8fd",
+      "to": "club-name-ec7a82efe4d645c2",
+      "from_name": "ΑΟ ΕΑ ΑΘΗΝΑ Ν.ΦΑΛΗΡΟΥ",
+      "to_name": "ΑΟΕΑ ΑΘΗΝΑ Ν ΦΑΛΗΡΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (2 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-ec90aa006485042a",
+      "to": "club-name-ec7a82efe4d645c2",
+      "from_name": "ΑΟΕΑ ΑΘΗΝΑ Ν.ΦΑΛΗΡΟΥ",
+      "to_name": "ΑΟΕΑ ΑΘΗΝΑ Ν ΦΑΛΗΡΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-91a09ff0d3b01cc5",
+      "to": "club-name-5b6c121320516120",
+      "from_name": "ΑΟ ΕΑ ΚΑΡΔΙΤΣΑΣ",
+      "to_name": "ΑΟΕΑ ΚΑΡΔΙΤΣΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (7 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-9521748c2fef5e99",
+      "to": "club-name-15a468e586f6ef91",
+      "from_name": "Α.Π.Σ. \"\"ΑΙΑΣ\"\" ΕΥΟΣΜΟΥ",
+      "to_name": "ΑΠΣ ΑΙΑΣ ΕΥΟΣΜΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (3 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-3fcb5ea7292a8a42",
+      "to": "club-name-15a468e586f6ef91",
+      "from_name": "Α.Π.Σ. ΑΙΑΣ ΕΥΟΣΜΟΥ",
+      "to_name": "ΑΠΣ ΑΙΑΣ ΕΥΟΣΜΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (20 singles, 8 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-e42c6fec9de845e0",
+      "to": "club-name-15a468e586f6ef91",
+      "from_name": "ΑΠΣ. ΑΙΑΣ ΕΥΟΣΜΟΥ",
+      "to_name": "ΑΠΣ ΑΙΑΣ ΕΥΟΣΜΟΥ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (96 singles, 9 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-956272b18f50953a",
+      "to": "club-name-475d4bbc380ebdcf",
+      "from_name": "ΑΠΣ ΝΑΥΑΡΧ.Ν.ΒΟΤΣΗ",
+      "to_name": "ΑΠΣ ΝΑΥΑΡΧ Ν ΒΟΤΣΗ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-b57aac126a5b075f",
+      "to": "club-name-4c8e1913cf3f7580",
+      "from_name": "Α.Σ.ΠΕΡΑ ΘΕΣ/ΝΙΚΗΣ",
+      "to_name": "ΑΣ ΠΕΡΑ ΘΕΣ/ΝΙΚΗΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (3 singles, 3 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-42d1f2d2170e74a8",
+      "to": "club-name-54404297097055c4",
+      "from_name": "Α.Σ.ΠΡΟΟΔΟΣ ΒΟΥΤΖΑΣ ΡΑΦΗΝΑΣ",
+      "to_name": "ΑΣ ΠΡΟΟΔΟΣ ΒΟΥΤΖΑΣ ΡΑΦΗΝΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (10 singles, 4 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-5ffb12e44de624bb",
+      "to": "club-name-71d933249d4f68fd",
+      "from_name": "Α.Σ. ΦΙΛΟΝΙΚΗΣ",
+      "to_name": "ΑΣ ΦΙΛΟΝΙΚΗΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (13 singles, 3 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-0ba288e9873981fc",
+      "to": "club-name-e816f4bc222e9921",
+      "from_name": "Α.Σ.Ε.Α. \"ΣΑΡΙΣΕΣ\" ΦΛΩΡΙΝΑΣ",
+      "to_name": "ΑΣΕΑ ΣΑΡΙΣΕΣ ΦΛΩΡΙΝΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (9 singles, 3 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-48915af920e0c517",
+      "to": "club-name-e816f4bc222e9921",
+      "from_name": "Α.Σ.Ε.Α. ΣΑΡΙΣΕΣ ΦΛΩΡΙΝΑΣ",
+      "to_name": "ΑΣΕΑ ΣΑΡΙΣΕΣ ΦΛΩΡΙΝΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (20 singles, 12 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-4422c1f99f3ffedf",
+      "to": "club-name-ceed1396e4501d9c",
+      "from_name": "Γ.Α.Ο. ΠΕΙΡΑΙΑ",
+      "to_name": "ΓΑΟ ΠΕΙΡΑΙΑ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (35 singles, 9 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-8ef30dde3bfc4245",
+      "to": "club-name-aded2f26f3361d1a",
+      "from_name": "ΓΟ ΠΕΡΙΣΤΕΡΙΟΥ Γ. ΠΑΛΑΣΚΑΣ",
+      "to_name": "ΓΟ ΠΕΡΙΣΤΕΡΙΟΥ Γ ΠΑΛΑΣΚΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (24 singles, 3 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-e9d25ed3d74c32f0",
+      "to": "club-name-10e1f30b1c73081e",
+      "from_name": "Γ.Σ. ΣΕΡΡΕΣ 93",
+      "to_name": "ΓΣ ΣΕΡΡΕΣ ΄93",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (3 singles, 1 athlete) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-e2db8b4c0b9849da",
+      "to": "club-name-10e1f30b1c73081e",
+      "from_name": "ΓΣ ΣΕΡΡΕΣ 93",
+      "to_name": "ΓΣ ΣΕΡΡΕΣ ΄93",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (145 singles, 7 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-913c9774f17e1513",
+      "to": "club-name-e29648b0622e337d",
+      "from_name": "Γ.Σ. ΦΙΛΙΑ ΟΡΕΣΤΙΑΔΑΣ",
+      "to_name": "ΓΣ ΦΙΛΙΑ ΟΡΕΣΤΙΑΔΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-908da8d0d975477e",
+      "to": "club-name-ec5166a46cc2a44b",
+      "from_name": "ΓΥΜ.ΟΜ.ΠΕΡΙΣΤΕΡΙΟΥ\"\"Ο ΓΙΑΝΝΗΣ ΠΑΛΑΣΚΑΣ\"",
+      "to_name": "ΓΥΜ.ΟΜ.ΠΕΡΙΣΤΕΡΙΟΥΟ ΓΙΑΝΝΗΣ ΠΑΛΑΣΚΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (2 singles, 2 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-e8adf07dde208dc6",
+      "to": "club-name-3f91ea7595902c63",
+      "from_name": "ΓΥΜΝ.ΑΘΛΗΤ.ΣΥΛΛ. \"Η ΕΛΕΥΣΙΣ\"",
+      "to_name": "ΓΥΜΝ.ΑΘΛΗΤ.ΣΥΛΛ. Η ΕΛΕΥΣΙΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (6 singles, 2 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-cf20c25dea40c377",
+      "to": "club-name-fdb79a056e69c915",
+      "from_name": "ΔΥΝΑΜΗ Α.Σ.",
+      "to_name": "ΔΥΝΑΜΗ ΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (13 singles, 8 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-8fc5480307026803",
+      "to": "club-name-ce79fe7d2d9ae055",
+      "from_name": "Μ.Γ.Σ. ΑΠΟΛΛΩΝ ΚΑΛΑΜΑΡΙΑΣ",
+      "to_name": "ΜΓΣ ΑΠΟΛΛΩΝ ΚΑΛΑΜΑΡΙΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (22 singles, 6 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-a2c40f447c1adb59",
+      "to": "club-name-94a0ba6c4d8f4dac",
+      "from_name": "Μ.Ε.Σ. ΝΕΝΗΤΩΝ Η ΒΟΚΑΡΙΑ",
+      "to_name": "ΜΕΣ ΝΕΝΗΤΩΝ Η ΒΟΚΑΡΙΑ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-b3796afdc656bb92",
+      "to": "club-name-06d8351901140dcc",
+      "from_name": "Ο.Α. ΧΑΝΙΩΝ",
+      "to_name": "ΟΑ ΧΑΝΙΩΝ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-7844fa2a0a570e12",
+      "to": "club-name-1eb6009f6c0582a2",
+      "from_name": "Ο.Ε.Α. ΕΔΕΣΣΑΣ",
+      "to_name": "ΟΕΑ ΕΔΕΣΣΑΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-9ad9e7519ce731c1",
+      "to": "club-name-3976e1517036b09c",
+      "from_name": "ΟΕΑ ΚΟΡΙΝΘΙΑΣ 'Ο ΛΕΩΝ'",
+      "to_name": "ΟΕΑ ΚΟΡΙΝΘΙΑΣ Ο ΛΕΩΝ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-8a4656e1299e4a81",
+      "to": "club-name-7df4a9ea802a91d5",
+      "from_name": "ΠΑΓΧΙΑΚΟΣ Γ.Σ.",
+      "to_name": "ΠΑΓΧΙΑΚΟΣ ΓΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (18 singles, 7 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-0d29d322e10152fe",
+      "to": "club-name-e4bb7051f4833b09",
+      "from_name": "ΠΑΝΑΘΗΝΑΙΚΟΣ Α.Ο.",
+      "to_name": "ΠΑΝΑΘΗΝΑΙΚΟΣ ΑΟ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (10 singles, 2 athletes) and appears in no fixture and in no ranking snapshot."
+    },
+    {
+      "from": "club-name-2bb84352c370f857",
+      "to": "club-name-e1b0c9dfc46434a2",
+      "from_name": "Π.Ο.Κ. ΕΣΠΕΡΟΣ",
+      "to_name": "ΠΟΚ ΕΣΠΕΡΟΣ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling comes only from the competitions of 2016-17 and 2017-18 (19 singles, 6 athletes) and appears in no fixture and in no ranking snapshot."
     }
   ],
   "distinct": [
