@@ -4,6 +4,11 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.30.5 — 2026-12-24
+
+- Fail "Validate archive" when Python or JavaScript test coverage falls below 95%
+- Check finished competitions again for four weeks, so results entered late are picked up
+
 ## 1.30.4 — 2026-12-24
 
 - Remove capture_ttscore.py, an early page-inspection tool nothing uses
