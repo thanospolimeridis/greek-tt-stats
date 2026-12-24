@@ -4,6 +4,10 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.30.2 — 2026-12-24
+
+- Test that the weekly run stops before staging when a published result would be lost
+
 ## 1.30.1 — 2026-12-23
 
 - Detect missing backups for the current source pages and fit long head-to-head names on phones
