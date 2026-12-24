@@ -4,6 +4,13 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.31.0 — 2026-12-24
+
+- Import the seasons 2016-17 and 2017-18 from the federation's earlier TTScore accounts
+- Import the 2016-17 and 2017-18 seasons: 36 competitions, 9,118 singles matches
+- Join 39 club spellings of 2016-18 that differ from another only in punctuation
+- Join the club spellings and athletes of 2016-18 that were reviewed and approved
+
 ## 1.30.5 — 2026-12-24
 
 - Fail "Validate archive" when Python or JavaScript test coverage falls below 95%
