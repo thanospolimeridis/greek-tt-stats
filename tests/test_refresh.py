@@ -1283,12 +1283,29 @@ class CoverageWordingTests(unittest.TestCase):
                         'provenance': {'coverage': {'batch': batch, 'event_catalog': {'count': 520}, 'issues': [], 'rankings': []}}}
         archive = coverage_section(data, dt.date(2026, 11, 28))
         self.assertIn('The current resumable batch has checked **19 of 21 additional eligible competitions**', archive)
+        self.assertIn('- **520 publicly listed TTScore events**.\n- **0 additional', archive)
+        self.assertIn('from 0 competitions across the listed seasons.', archive)
         batch.update(kind='refresh', rechecked=17)
         text = coverage_section(data, dt.date(2026, 11, 28))
         self.assertIn('The latest refresh checked **19 of 21 competitions** that were still in progress, finished lately or newly listed, '
                       '17 of them already in the archive. **2 remain queued**, and 1 listings remain explicitly deferred', text)
         self.assertIn('dated on or before 27 November 2026', text)
         self.assertNotIn('resumable batch', text)
+
+    def test_the_seasons_are_the_ones_the_source_lists(self):
+        batch = {'attempted': 1, 'eligible': 1, 'pending': 0, 'deferred': [], 'as_of': '2026-11-27', 'kind': 'refresh'}
+        coverage = {'batch': batch, 'issues': [], 'rankings': [], 'event_catalog': {'count': 521, 'seasons': ['2019-20', '2018-19']}}
+        data = {kind: [] for kind in TYPES}
+        data['meta'] = {'legacy_events_not_in_current_catalog': [], 'provenance': {'coverage': coverage}}
+        text = coverage_section(data, dt.date(2026, 11, 28))
+        self.assertIn('events**, reconciled across 2018–19 through 2019–20.\n- **0 additional', text)
+        self.assertIn('across all two listed seasons.', text)
+        coverage['earlier_accounts'] = {'count': 36, 'seasons': ['2017-18', '2016-17']}
+        text = coverage_section(data, dt.date(2026, 11, 28))
+        self.assertIn("- **36 more events** from the public listings of the federation's earlier TTScore accounts, 2016–17 through 2017–18.\n", text)
+        self.assertIn('across all four listed seasons.', text)
+        coverage['earlier_accounts'] = {'count': 1, 'seasons': ['2017-18']}
+        self.assertIn('accounts, 2017–18.\n', coverage_section(data, dt.date(2026, 11, 28)))
 
 
 if __name__ == '__main__':

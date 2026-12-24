@@ -9,6 +9,7 @@ Observed on 2026-11-20 from [customer 24](https://app.ttscore.io/customer/24), w
 | Purpose | Public UI request | Evidence and handling |
 | --- | --- | --- |
 | Season selector | GET `/customer_events.php?customer=24` | `select-season` lists nine seasons, 2018–19 through 2026–27 |
+| Seasons before 2018–19 | POST `/customer_events.php`: `customer=1`, `5` or `11`, `season=` empty, `getStats=1` | The federation's earlier accounts: 2016–17, 2017–18 opens, 2017–18 championships. Their events also open under customer 24. See [Earlier seasons](BATCH_IMPORT.md#earlier-seasons) |
 | Events | POST `/customer_events.php`: `customer=24`, `season=<selector value>`, `getStats=1` | Empty season means All. Reconcile union of all season IDs against All. 518 IDs matched |
 | League categories | GET `/tournament_groups_league.php?event=777&customer=24` | `agecategoryid_league`; select values are discovered, never enumerated |
 | League groups | POST same PHP path: `event`, `customer`, `getStats=1`, `agecategoryid_league` | Follow `loadSchedule(group,…)` IDs in returned markup |

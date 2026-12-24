@@ -99,6 +99,20 @@ node tests/smoke.js
 
 The helper freezes one complete checkpoint under `capture/releases/`, checking CSV hashes and rejecting a mixed export if collection advances during the copy. It verifies the original baseline, every referenced raw response, and a fresh offline replay before updating `imports/` and README coverage. Omitting `--promote` performs the audit without changing published inputs. Only the seven normalized CSVs and provenance are copied; unrelated files and raw responses cannot enter a release. Rebuild, test, commit and push to `develop` after promotion, then check the validation workflow. Keep the original baseline unchanged throughout the batch. This helper makes no network requests and does not schedule future work.
 
+## Earlier seasons
+
+The listing of customer 24 starts in 2018–19. TTScore holds the two seasons before it in the public listings of three earlier accounts of the federation: customer 1 (2016–17), customer 5 (the 2017–18 opens) and customer 11 (the 2017–18 qualifiers and championships). `scripts/import_earlier_seasons.py` adds them once:
+
+```sh
+python3 scripts/import_earlier_seasons.py collect    # reads the listings and the competitions; publishes nothing
+python3 scripts/import_earlier_seasons.py promote    # audit, offline replay, then imports/, data/import-plan.json and README
+```
+
+- **Scope.** Exactly the competitions those listings show, 36 on 24 December 2026. Event numbers that open but are in no listing (demos, a second copy of the 2016–17 final) are not imported, nor are the events of other organisers.
+- **Route.** The unchanged collector, audit, replay and promotion. The plan has `kind: earlier_seasons` and keeps the archive's cutoff, so the next refresh goes on from the same day.
+- **Evidence.** The pages stay in `capture/refresh/earlier-seasons/cache`, where every later audit looks for published evidence and the weekly backup copies them. The folder holds no `cycle.json`, so the weekly job never takes it for an unfinished cycle. Never delete it.
+- **Afterwards.** Their rows in `events.csv` carry `source_status: listed_by_earlier_account`. A refresh does not report them as delisted, and never checks them again. `coverage.earlier_accounts` in the provenance records the accounts and the count.
+
 ## Refresh cycles
 
 The archive plan above checks every competition once. While a season is running, `scripts/refresh.py` adds a cycle on top of it:

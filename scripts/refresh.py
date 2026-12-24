@@ -87,6 +87,9 @@ MAX_NEW_RESULTS = 5000  # new singles, doubles and team fixtures together (the b
 RECHECK_DAYS = 28
 # Coverage scope of a finished competition that is due another check. A complete check replaces it.
 RECHECK_DUE = 'recheck_due'
+# source_status of a competition listed by one of the federation's earlier accounts (scripts/import_earlier_seasons.py).
+# The present account never listed it, so its absence there is not news.
+EARLIER_ACCOUNT = 'listed_by_earlier_account'
 LABELS = {'matches': 'singles', 'doubles': 'doubles', 'fixtures': 'team fixtures', 'players': 'athletes', 'clubs': 'clubs', 'events': 'competitions'}
 LISTING_FIELDS = ('name', 'season', 'start_date', 'end_date', 'region', 'source_url', 'source_id', 'source_status')
 # What a refresh may change in the repository; anything else stops the staging step.
@@ -157,7 +160,8 @@ def apply_catalog(baseline, target, client, as_of):
     New competitions are added and changed listing fields are taken over, each recorded
     for the plan. A competition that is no longer listed is kept exactly as archived and
     recorded as delisted: what becomes of it is a person's decision, and the rest of the
-    refresh does not wait for it.
+    refresh does not wait for it. One that came from an earlier account of the federation
+    was never in this listing, and is left alone.
 
     The coverage record of a finished competition that is due another check is marked
     (RECHECK_DUE): the collector, the audit and the replay take a record without a scope
@@ -170,7 +174,7 @@ def apply_catalog(baseline, target, client, as_of):
     listing.catalog()
     known, listed = base.data['events'], listing.data['events']
     changes = {'added': [], 'changed': []}
-    missing = sorted(set(known)-set(listed), key=number)
+    missing = sorted((ident for ident in set(known)-set(listed) if known[ident].get('source_status') != EARLIER_ACCOUNT), key=number)
     if missing:
         changes['delisted'] = [str(number(ident)) for ident in missing]
     for ident in sorted(listed, key=number):

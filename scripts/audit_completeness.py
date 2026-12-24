@@ -16,6 +16,9 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit, parse_qsl
 
+# source_status of a competition from an earlier account of the federation, as in refresh.py (nothing is imported here).
+EARLIER_ACCOUNT = 'listed_by_earlier_account'
+
 
 def digest(b):
     return hashlib.sha256(b).hexdigest()
@@ -401,7 +404,9 @@ class Audit:
                         self.categories[scope[0], cid] = label
                         expected.add((*scope, cid))
         for event in sorted(all_events | seasonal.keys() | self.events.keys()):
-            if event not in all_events or event not in seasonal or event not in self.events:
+            if event not in all_events and event in self.events and self.events[event].get('source_status') == EARLIER_ACCOUNT:
+                pass  # listed by an earlier account of the federation, which import_earlier_seasons.py replays
+            elif event not in all_events or event not in seasonal or event not in self.events:
                 self.note('catalog_difference', event)
             elif seasons.get(seasonal[event]) != self.events[event]['season']:
                 self.note('season_difference', event)

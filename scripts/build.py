@@ -393,7 +393,7 @@ def career_and_unbeaten(played, season_of):
     end_date. The source's end dates do not always cover the results: in 2023-24, results
     are dated after the end of every competition of the season, so a rule from end dates
     would have called that season over while its results were still coming in. The newest
-    season is never over too early: in the nine seasons up to 2026-27, no season had a
+    season is never over too early: in the nine seasons from 2018-19 to 2026-27, no season had a
     result dated after the next season's first. A competition that is only scheduled
     holds no result, so it cannot take the mark from the season still being played.
     The cost is that a finished season stays "so far" through the summer, until the next

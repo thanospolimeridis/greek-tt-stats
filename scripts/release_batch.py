@@ -74,6 +74,17 @@ def corrections_line(path=ROOT/'data'/'identity-corrections.json'):
             f"under a second registration number and {clubs:,} clubs under a second spelling. The CSVs keep the source's identities.\n")
 
 
+def spell(number):
+    names = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve')
+    return names[number] if number < len(names) else str(number)
+
+
+def season_span(seasons):
+    """'2018–19 through 2026–27', or the one season there is."""
+    ordered = sorted(s.replace('-', '–') for s in seasons)
+    return ordered[0] if len(ordered) == 1 else f'{ordered[0]} through {ordered[-1]}'
+
+
 def coverage_section(data, today):
     coverage = data['meta']['provenance']['coverage']
     batch = coverage['batch']
@@ -85,6 +96,12 @@ def coverage_section(data, today):
     unresolved = counts['doubles']-resolved
     cutoff = dt.date.fromisoformat(batch['as_of']).strftime('%-d %B %Y')
     rankings, history = ranking_line(data)
+    listed, earlier = coverage['event_catalog'].get('seasons') or [], coverage.get('earlier_accounts')
+    across = f', reconciled across {season_span(listed)}' if listed else ''
+    # The seasons before the present account's first one come from the federation's earlier accounts at the source.
+    earlier_line = (f"- **{earlier['count']:,} more events** from the public listings of the federation's earlier TTScore accounts, "
+                    f"{season_span(earlier['seasons'])}.\n" if earlier else '')
+    seasons = len(set(listed) | set(earlier['seasons'] if earlier else []))
     progress = ('Collection continues through the remaining queue, with validated checkpoints published periodically.'
                 if batch['pending'] else 'The eligible competition queue has been checked; source gaps and deferred listings remain.')
     partial = (f'Results from active or undated events are limited to explicit, validated scores dated on or before {cutoff} '
@@ -101,9 +118,9 @@ def coverage_section(data, today):
                  f'deferred; the coverage report gives their reasons. {partial}')
     return f'''## Current coverage — {today.strftime('%-d %B %Y')}
 
-- **{catalog:,} publicly listed TTScore events**, reconciled across 2018–19 through 2026–27.
-- **{legacy} additional legacy event** retained from the original prototype, labelled absent from the current catalog ({counts['events']:,} displayed total).
-- **{counts['matches']:,} completed singles matches, {counts['doubles']:,} doubles matches and {counts['fixtures']:,} team fixtures**, from {competitions:,} competitions across all nine listed seasons.
+- **{catalog:,} publicly listed TTScore events**{across}.
+{earlier_line}- **{legacy} additional legacy event** retained from the original prototype, labelled absent from the current catalog ({counts['events']:,} displayed total).
+- **{counts['matches']:,} completed singles matches, {counts['doubles']:,} doubles matches and {counts['fixtures']:,} team fixtures**, from {competitions:,} competitions across {f'all {spell(seasons)} listed seasons' if seasons else 'the listed seasons'}.
 - **{counts['players']:,} athletes**, linked by federation registration number where available, and **{counts['clubs']:,} exact club names**.
 {corrections_line()}{rankings}
 - **{resolved:,} doubles matches identify all four members**; {unresolved:,} preserve source pair labels without invented athlete links.

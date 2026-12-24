@@ -269,6 +269,7 @@ The badges at the top of this page need no badge service. GitHub Actions draws t
 | `scripts/validate_batch.py` | Baseline preservation, coverage reconciliation and source-cache audit |
 | `scripts/release_batch.py` | Consistent checkpoint snapshots, offline release audits and promotion |
 | `scripts/refresh.py` | One refresh cycle: listing, a new plan for open and new competitions, results, rankings, standings, staged on `develop`; writes nothing when nothing is new |
+| `scripts/import_earlier_seasons.py` | Added the seasons 2016–17 and 2017–18 from the federation's earlier TTScore accounts, once |
 | `scripts/update_site.py` | One command from check to site: a refresh cycle and, with `--publish`, its patch release and deploy check |
 | `scripts/schedule_update.py` | Installs, starts, pauses, shows or removes the macOS background jobs: the weekly update and its watchdog |
 | `scripts/update_watch.py` | Run daily on GitHub: opens an issue for the owner when the weekly update needs a person or has not finished for nine days |

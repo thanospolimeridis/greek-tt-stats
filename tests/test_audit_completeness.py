@@ -388,6 +388,9 @@ class ReleaseAuditTests(unittest.TestCase):
         card = '<a href="https://app.ttscore.io/customer/24/event/9"><h4>N</h4></a></div>'
         self.cases(
             ('an event not held', lambda r: r.table('events.csv', without('ttscore-3')), {}, [('catalog_difference', '')]),
+            ('an event of an earlier account', lambda r: r.table('events.csv', lambda rows: rows+[
+                {**rows[0], 'id': 'ttscore-50', 'season': '2016-17', 'source_status': 'listed_by_earlier_account'}]), {},
+             [('uncached_event_navigation', '')]),
             ('an event held twice', lambda r: r.table('events.csv', lambda rows: rows+[rows[0]]), {}, [('duplicate_event', '')]),
             ('another season', lambda r: r.table('events.csv', with_values('ttscore-1', season='2024-25')), {}, [('season_difference', '')]),
             ('an event listed twice', lambda r: r.page(SEASON[0], swap('</div>', card.replace('/9', '/3')), SEASON[1]), {},
