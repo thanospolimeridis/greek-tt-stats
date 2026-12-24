@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -23,6 +24,7 @@ from import_csv import TYPES, DataError  # noqa: E402
 from release_batch import corrections_line, coverage_section  # noqa: E402
 from ttscore import BASE, Client, Importer, digest  # noqa: E402
 from validate_batch import audit, audit_cache  # noqa: E402
+import test_check_no_loss  # noqa: E402
 import test_standings  # noqa: E402
 
 OPEN = {'scope': 'available_results', 'date_status': 'ongoing'}
@@ -695,6 +697,17 @@ class RefreshCommandTests(CycleFixture):
         again = self.run_command(cycle, no_stage=False)
         self.assertEqual((again, self.checks), ({'result': 'already_staged', 'as_of': '2026-11-27'}, []))
 
+    def test_a_run_whose_archive_would_lose_what_a_release_published_stages_nothing(self):
+        self.first_cycle()
+        cycle = self.second_cycle()
+        for lost, told in ((['matches: m1 was removed'], 'matches: m1 was removed; nothing was staged'),
+                           (['matches: m1 was removed', 'clubs: c1 was removed'], r'matches: m1 was removed \(and 1 more\); nothing was staged')):
+            with patch.object(refresh, 'no_loss', lambda cycle: lost), \
+                    self.assertRaisesRegex(DataError, 'would lose or change what a release published: '+told):
+                self.run_command(cycle, no_stage=False, no_standings=True)
+            self.assertNotIn('staged', json.loads(cycle.note.read_text()))
+        self.assertEqual(self.run_command(cycle, no_stage=False, no_standings=True)['result'], 'staged', 'only the loss held it back')
+
     def test_what_the_ranking_step_could_not_take_over_is_handed_on_and_never_holds_results_back(self):
         self.first_cycle()
         cycle = self.second_cycle()
@@ -815,6 +828,51 @@ class RefreshCommandTests(CycleFixture):
                 clubs.write('club-added-by-hand,Club X\n')
             with self.assertRaises(DataError):
                 refresh.rehearse(argparse.Namespace())
+
+
+class NoLossTests(unittest.TestCase):
+    """refresh.no_loss(): the promoted inputs, not committed yet, against the last release. The rules are test_check_no_loss's."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.archive = test_check_no_loss.Archive(Path(tmp.name))  # its HEAD is the release, as after a weekly publish
+
+    def lost(self, destination='imports'):
+        with patch.object(refresh, 'ROOT', self.archive.root):
+            return refresh.no_loss(SimpleNamespace(destination=self.archive.root/destination))
+
+    def lose(self):
+        self.archive.tables['matches'][0]['score2'] = '2'
+        self.archive.tables['fixtures'] = []
+        self.archive.write()
+
+    def test_new_results_lose_nothing(self):
+        self.archive.tables['matches'].append({**self.archive.tables['matches'][0], 'id': 'm3', 'date': '2026-11-28'})
+        self.archive.write()
+        self.assertEqual(self.lost(), [])
+
+    def test_a_changed_and_a_missing_result_are_both_named_before_anything_is_committed(self):
+        self.lose()
+        self.assertEqual(self.lost(), ['matches: m1 changed (score2)', 'fixtures: f1 was removed'])
+
+    def test_the_newest_release_is_the_one_compared_with(self):
+        before = list(self.archive.tables['matches'])
+        self.archive.tables['matches'].append({**before[0], 'id': 'm3', 'date': '2026-11-28'})
+        self.archive.write()
+        self.archive.commit('Release 1.0.1', tag='v1.0.1')
+        self.archive.tables['matches'] = before
+        self.archive.write()
+        self.assertEqual(self.lost(), ['matches: m3 was removed'], 'm3 is public since 1.0.1 only')
+
+    def test_a_cycle_that_promotes_elsewhere_is_left_to_its_own_audit(self):
+        self.lose()
+        self.assertEqual(self.lost(destination='rehearsal'), [])
+
+    def test_a_checkout_without_release_tags_is_left_to_ci(self):
+        self.lose()
+        subprocess.run(['git', 'tag', '-d', 'v1.0.0'], cwd=self.archive.root, check=True, capture_output=True)
+        self.assertEqual(self.lost(), [])
 
 
 class StagingTests(unittest.TestCase):

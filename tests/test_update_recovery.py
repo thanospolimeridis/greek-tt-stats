@@ -102,6 +102,17 @@ if fault.startswith('push-race'):
                 subprocess.run(['git', *step], cwd=other, check=True, capture_output=True)
         return real_git(*args, **kwargs)
     refresh.git = racing
+if fault == 'lose-a-result':
+    # A mistake in the promotion that its own audit does not see: a singles match that is already public is gone from imports/.
+    real_release = refresh.release
+    def losing(cycle):
+        summary, table = real_release(cycle), refresh.ROOT/'imports'/'matches.csv'
+        public = subprocess.run(['git', 'show', 'v1.0.0:imports/matches.csv'], cwd=S/'work', text=True, capture_output=True, check=True).stdout
+        gone = min(line.split(',')[0] for line in public.splitlines()[1:])
+        kept = [line for line in table.read_text(encoding='utf-8').splitlines(True) if line.split(',')[0] != gone]
+        table.write_text(''.join(kept), encoding='utf-8')
+        return summary
+    refresh.release = losing
 def shown():
     deployed = (S/'control'/'gh_mode').read_text().strip() == 'ok'
     return subprocess.run(['git', 'show', 'origin/main:VERSION'], cwd=S/'work', text=True, capture_output=True).stdout.strip() if deployed else 'older'
@@ -347,6 +358,25 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('which an earlier run did not finish, was dropped; this run reads everything again', said)
         state = self.recovered(said)
         self.assertNotIn('2026-11-27', state['cycles'])
+
+    def test_a_cycle_that_would_lose_a_published_result_is_stopped_and_the_next_run_publishes_everything(self):
+        published = T.rows(self.project.work/'imports', 'matches')
+        develop = git(self.project.origin, 'rev-parse', 'develop')
+        self.project.week2()
+        code, said = self.project.run('2026-11-27', fault='lose-a-result')
+        self.assertEqual(code, 2, said)
+        self.assertIn('The refresh through 2026-11-27 stopped: The refreshed archive would lose or change what a release published: '
+                      f'matches: {min(published)} was removed; nothing was staged', said)
+        state = self.project.state()
+        self.assertEqual((state['main'], state['ahead'], state['cycles']['2026-11-27']), ('1.0.0', 0, None), 'nothing committed here')
+        self.assertEqual(git(self.project.origin, 'rev-parse', 'develop'), develop, 'nothing pushed')
+        self.project.week3(also_102=True)
+        code, said = self.project.run('2026-12-04')
+        self.assertEqual(code, 0, said)
+        self.assertIn('which an earlier run did not finish, was dropped; this run reads everything again', said)
+        self.recovered(said)
+        now = T.rows(self.project.work/'imports', 'matches')
+        self.assertEqual({ident: now.get(ident) for ident in published}, published, 'every result published before is there, unchanged')
 
     def test_a_release_that_shows_less_is_put_back_and_nothing_is_published_until_a_person_releases(self):
         paused = self.project.capture/'pause-update'
