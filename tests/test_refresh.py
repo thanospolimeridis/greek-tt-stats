@@ -225,7 +225,7 @@ class RefreshPlanTests(unittest.TestCase):
     def test_only_open_and_new_competitions_are_queued(self):
         partial = {'scope': 'available_results', 'snapshot_date': '2026-11-20'}
         plan = self.plan([
-            ('ttscore-1', '2025-26', '2025-09-01', '2026-03-01'),   # checked as finished: never again
+            ('ttscore-1', '2025-26', '2025-09-01', '2026-03-01'),   # finished long ago: never again
             ('ttscore-2', '2026-27', '2026-09-01', '2027-02-28'),   # open when checked, still open
             ('ttscore-3', '2026-27', '2026-10-01', '2026-11-22'),   # open when checked, finished since
             ('ttscore-4', '2020-21', '', ''),                       # undated listing from an old season
@@ -249,6 +249,25 @@ class RefreshPlanTests(unittest.TestCase):
         # Every queued item is unchecked under its own plan, so the collector will process it.
         records = {'1': {}, '2': partial, '3': partial, '5': partial, '10': partial}
         self.assertFalse(any(checked_in_plan(records.get(i['event']), i, plan['as_of']) for i in plan['queue']))
+
+    def test_a_finished_competition_is_checked_again_while_results_can_still_go_up_late(self):
+        some, none, due = {'singles': 9}, {'singles': 0, 'doubles': 0, 'fixtures': 0}, {'singles': 9, 'scope': refresh.RECHECK_DUE}
+        events = [
+            ('ttscore-1', '2026-27', '2026-10-30', '2026-10-30'),  # 28 days before the cutoff: the last time
+            ('ttscore-2', '2026-27', '2026-10-29', '2026-10-29'),  # 29 days: settled
+            ('ttscore-3', '2026-27', '2026-09-20', '2026-09-20'),  # long over, but it never showed a result
+            ('ttscore-4', '2025-26', '2026-03-01', '2026-03-01'),  # the same in an earlier season: left alone
+            ('ttscore-5', '2026-27', '2026-09-20', '2026-12-06'),  # its dates moved: under way again
+            ('ttscore-6', '2026-27', '2026-12-05', '2026-12-06'),  # its dates moved: not started
+            ('ttscore-7', '2026-27', '2026-09-20', '2026-09-20'),  # due since an earlier cycle that set it aside
+            ('ttscore-8', '2026-27', '', '')]                      # its dates are gone: nothing to go by
+        plan = self.plan(events, {'1': some, '2': some, '3': none, '4': none, '5': some, '6': some, '7': due, '8': none})
+        self.assertEqual({i['event']: i.get('scope', 'finished') for i in plan['queue']},
+                         {'1': 'finished', '3': 'finished', '5': 'available_results', '7': 'finished'})
+        self.assertTrue(all(i['recheck'] and i['late'] for i in plan['queue']))
+        self.assertEqual(plan['deferred'], [])
+        self.assertIn('  4 finished competition(s) checked again for late results', refresh.describe(plan))
+        self.assertIn('  0 competition(s) checked before and still open at that time', refresh.describe(plan))
 
 
 def grid(*events):
@@ -500,6 +519,85 @@ class RefreshCycleTests(CycleFixture):
         self.assertEqual(refresh.whats_new(cycle, {'queue': [{'event': '1', 'recheck': True}], 'catalog_changes': {}}),
                          ['1 competition(s) finished'])
         self.assertEqual(refresh.whats_new(cycle, {'queue': [{'event': '1', 'recheck': True, **OPEN}]}), [])
+
+    LATE = {'9': ('2026-27', [('1', 'Open League', '01/09/26-28/02/27'), ('3', 'Weekend Cup', '14/11/26-15/11/26')])}
+
+    def with_a_cup(self, as_of, open_score, cup, sheets):
+        """A cycle in which the open league (1) and a cup that ended on 15 November (3) look as given."""
+        cycle = self.cycle(as_of)
+        source = Source(cycle.cache, f'{as_of}T07:00:00+00:00', self.LATE)
+        source.league('1', '77', [('101', '26-11-14', '1-0'), ('102', '26-11-21', open_score)], self.TABLE,
+                      {'101': ('1001', True), '102': ('1002', False)})
+        source.league('3', '99', cup, self.TABLE, sheets)
+        return cycle
+
+    def cup_without_results(self):
+        """20 November: the cup is over and its fixtures are listed, but no result has been entered."""
+        first = self.with_a_cup('2026-11-20', '0-0', [('301', '26-11-14', '0-0'), ('302', '26-11-15', '0-0')], {})
+        listing = Importer(Client(first.cache, offline=True))
+        listing.catalog()
+        with open(self.root/'export.log', 'w') as log, __import__('contextlib').redirect_stdout(log):
+            listing.export(self.published)
+        self.run_cycle(first)
+        return self.cup_record()
+
+    def cup_record(self):
+        return json.loads((self.published/'provenance.json').read_text())['coverage']['events']['3']
+
+    def test_results_entered_after_a_competition_was_checked_as_finished_are_picked_up(self):
+        record = self.cup_without_results()
+        self.assertEqual((record.get('scope'), record['fixtures'], record['singles']), (None, 0, 0))
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101'])
+        # A week later the cup's first result is up; the open league has nothing new.
+        cycle = self.with_a_cup('2026-11-27', '0-0', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-0')], {'301': ('3001', True)})
+        plan, _, summary = self.run_cycle(cycle)
+        self.assertEqual([(i['event'], i.get('scope'), i.get('late')) for i in plan['queue']], [('3', None, True), ('1', 'available_results', None)])
+        self.assertEqual(refresh.whats_new(cycle, plan), ['1 new singles', '1 new team fixtures'])
+        self.assertEqual((cycle.set_aside, summary['pending'], summary['checked']), ([], 0, 2))
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-301'])
+        record = self.cup_record()
+        self.assertEqual((record.get('scope'), record['fixtures']), (None, 1))  # a complete check again, without the mark
+        self.assertEqual(json.loads(next(cycle.releases.glob('*/audit.json')).read_text())['offline_replayed_competitions'], 2)
+        # The next week it is asked again and shows the same: that is no news, so the cycle would be dropped.
+        cycle = self.with_a_cup('2026-12-04', '0-0', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-0')], {})
+        plan = refresh.prepare(cycle, offline=True)
+        refresh.verify_base(cycle)
+        refresh.collect(cycle, plan, offline=True)
+        self.assertEqual(([i['event'] for i in plan['queue']], cycle.set_aside), (['3', '1'], []))
+        self.assertEqual(refresh.whats_new(cycle, plan), [])
+        refresh.abandon(cycle, {'requests': 9, 'result': 'nothing new'})
+        # A month after its last day it is settled and costs nothing more.
+        cycle = self.with_a_cup('2026-12-14', '0-0', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-0')], {})
+        self.assertEqual([i['event'] for i in refresh.prepare(cycle, offline=True)['queue']], ['1'])
+
+    def test_a_late_check_that_is_set_aside_changes_no_result_and_is_asked_for_again(self):
+        self.cup_without_results()
+        self.run_cycle(self.with_a_cup('2026-11-27', '0-0', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-0')], {'301': ('3001', True)}))
+        cup = {kind: {k: v for k, v in rows(self.published, kind).items() if v['event_id'] == 'ttscore-3'} for kind in ('matches', 'fixtures')}
+        # The cup's published fixture is gone from the source in the week the open league has a new result.
+        cycle = self.with_a_cup('2026-12-13', '0-1', [('302', '26-11-15', '0-0')], {})
+        plan, _, summary = self.run_cycle(cycle)
+        self.assertEqual(([i['event'] for i in cycle.set_aside], summary['pending']), (['3'], 1))
+        self.assertEqual([(i['key'], i['level']) for i in refresh.issues(cycle, plan)], [('changed:3', 'act')])
+        self.assertEqual(sorted(rows(self.published, 'fixtures')), ['ttscore-game-101', 'ttscore-game-102', 'ttscore-game-301'])
+        self.assertEqual({kind: {k: v for k, v in rows(self.published, kind).items() if v['event_id'] == 'ttscore-3'} for kind in cup}, cup)
+        self.assertEqual(self.cup_record()['scope'], refresh.RECHECK_DUE)
+        # Its 28 days are over by the next cycle. It is still due, and a check that succeeds settles it.
+        cycle = self.with_a_cup('2026-12-20', '0-1', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-1')], {'302': ('3002', False)})
+        plan, _, summary = self.run_cycle(cycle)
+        self.assertEqual(([i['event'] for i in plan['queue']], cycle.set_aside, summary['pending']), (['3', '1'], [], 0))
+        self.assertIn('ttscore-game-302', rows(self.published, 'fixtures'))
+        self.assertNotIn('scope', self.cup_record())
+        cycle = self.with_a_cup('2026-12-27', '0-1', [('301', '26-11-14', '1-0'), ('302', '26-11-15', '0-1')], {})
+        self.assertEqual([i['event'] for i in refresh.prepare(cycle, offline=True)['queue']], ['1'])
+
+    def test_a_finished_competition_that_left_the_listing_is_not_asked_for_late_results(self):
+        self.cup_without_results()
+        cycle = self.cycle('2026-11-27')
+        Source(cycle.cache, '2026-11-27T07:00:00+00:00', {'9': ('2026-27', [('1', 'Open League', '01/09/26-28/02/27')])})
+        plan = refresh.prepare(cycle, offline=True)
+        self.assertEqual(([i['event'] for i in plan['queue']], plan['catalog_changes']['delisted']), (['1'], ['3']))
+        self.assertNotIn('scope', json.loads((cycle.base/'provenance.json').read_text())['coverage']['events']['3'])
 
     TWO = {'9': ('2026-27', [('1', 'League One', '01/09/26-28/02/27'), ('3', 'League Three', '01/09/26-28/02/27')])}
 
@@ -1187,7 +1285,7 @@ class CoverageWordingTests(unittest.TestCase):
         self.assertIn('The current resumable batch has checked **19 of 21 additional eligible competitions**', archive)
         batch.update(kind='refresh', rechecked=17)
         text = coverage_section(data, dt.date(2026, 11, 28))
-        self.assertIn('The latest refresh checked **19 of 21 competitions** that were still in progress or newly listed, '
+        self.assertIn('The latest refresh checked **19 of 21 competitions** that were still in progress, finished lately or newly listed, '
                       '17 of them already in the archive. **2 remain queued**, and 1 listings remain explicitly deferred', text)
         self.assertIn('dated on or before 27 November 2026', text)
         self.assertNotIn('resumable batch', text)

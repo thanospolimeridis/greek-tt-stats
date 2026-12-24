@@ -92,7 +92,7 @@ def coverage_section(data, today):
     if batch.get('kind') == 'refresh':
         # A refresh re-checks what was still open and adds what is new; the archive's totals are in the lines above.
         scope = (f"- The latest refresh checked **{batch['attempted']:,} of {batch['eligible']:,} competitions** that were still in "
-                 f"progress or newly listed, {batch.get('rechecked', 0):,} of them already in the archive. "
+                 f"progress, finished lately or newly listed, {batch.get('rechecked', 0):,} of them already in the archive. "
                  f"**{batch['pending']:,} remain queued**, and {len(batch['deferred']):,} listings remain explicitly deferred; "
                  f'the coverage report gives their reasons. {partial}')
     else:

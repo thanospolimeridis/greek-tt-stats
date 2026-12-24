@@ -3,11 +3,11 @@
 
 The archive collector checks each competition once. A refresh is one more cycle on
 top of it. The public listing is read again; competitions that were in progress at
-their last check, and newly listed ones that have started, are queued in a new frozen
-plan; and their pages are fetched into the cycle's own cache folder, so earlier source
-evidence is never overwritten. The usual release audit and offline replay then run,
-with the plan naming the only things a refresh may change. Official rankings and
-league standings are refreshed in the same pass, and the result is staged on
+their last check, ones that finished lately, and newly listed ones that have started,
+are queued in a new frozen plan; and their pages are fetched into the cycle's own
+cache folder, so earlier source evidence is never overwritten. The usual release audit
+and offline replay then run, with the plan naming the only things a refresh may change.
+Official rankings and league standings are refreshed in the same pass, and the result is staged on
 `develop`. Publishing stays a separate, deliberate release (README, "Releases and
 versions"); scripts/update_site.py runs a cycle and, when asked to, that release.
 
@@ -83,6 +83,10 @@ BUNDLE = tuple(f'{kind}.csv' for kind in TYPES)+('provenance.json',)
 # anything is written, and a person decides (refresh.py run --allow-large-change if it is real).
 MAX_DELISTED = 3        # competitions gone from the public listing at once
 MAX_NEW_RESULTS = 5000  # new singles, doubles and team fixtures together (the busiest week so far added 806)
+# A finished competition is checked again until this many days after its last day: results can go up late.
+RECHECK_DAYS = 28
+# Coverage scope of a finished competition that is due another check. A complete check replaces it.
+RECHECK_DUE = 'recheck_due'
 LABELS = {'matches': 'singles', 'doubles': 'doubles', 'fixtures': 'team fixtures', 'players': 'athletes', 'clubs': 'clubs', 'events': 'competitions'}
 LISTING_FIELDS = ('name', 'season', 'start_date', 'end_date', 'region', 'source_url', 'source_id', 'source_status')
 # What a refresh may change in the repository; anything else stops the staging step.
@@ -132,13 +136,33 @@ def same_bundle(first, second):
     return all((first/name).read_bytes() == (second/name).read_bytes() for name in BUNDLE)
 
 
-def apply_catalog(baseline, target, client):
+def recheck_due(row, record, as_of, current):
+    """Whether a competition already checked as finished is checked again, because results can go up late.
+
+    It is while its last day is at most RECHECK_DAYS before the cutoff. One that showed no
+    result at all is asked for the rest of its season. So is one whose listed dates moved
+    since, so that it is under way again.
+    """
+    end, start = row.get('end_date') or '', row.get('start_date') or ''
+    if not end or start > as_of:
+        return False
+    if (dt.date.fromisoformat(as_of)-dt.date.fromisoformat(end)).days <= RECHECK_DAYS:
+        return True
+    return row['season'] == current and not any(record.get(field) for field in ('singles', 'doubles', 'fixtures'))
+
+
+def apply_catalog(baseline, target, client, as_of):
     """Write the baseline with the public listing as it is now; return what the listing changed.
 
     New competitions are added and changed listing fields are taken over, each recorded
     for the plan. A competition that is no longer listed is kept exactly as archived and
     recorded as delisted: what becomes of it is a person's decision, and the rest of the
     refresh does not wait for it.
+
+    The coverage record of a finished competition that is due another check is marked
+    (RECHECK_DUE): the collector, the audit and the replay take a record without a scope
+    as checked, and would pass over it. A complete check writes a new record; one that is
+    set aside keeps the mark, and is asked for again by the next cycle.
     """
     base = History(client)
     restore_base(base, baseline)
@@ -164,6 +188,10 @@ def apply_catalog(baseline, target, client):
                 else:
                     del known[ident][field]
     base.coverage['event_catalog'] = listing.coverage['event_catalog']
+    current = max(row['season'] for row in known.values())
+    for ident, record in base.coverage.get('events', {}).items():
+        if 'scope' not in record and 'ttscore-'+ident not in missing and recheck_due(known['ttscore-'+ident], record, as_of, current):
+            record['scope'] = RECHECK_DUE
     with contextlib.redirect_stdout(io.StringIO()):
         base.export(target)
     return changes
@@ -192,8 +220,9 @@ def refresh_plan(base, as_of, created_at, changes, previous=None, accepted=()):
     - never checked, started and still running (or undated): the results available so far;
     - checked while open: checked again, complete if it has finished since. An undated
       listing from an earlier season is left alone, as nothing new is expected there;
+    - checked as finished: checked again while results may still go up late (recheck_due),
+      then never again;
     - not started by the cutoff: deferred, with the reason.
-    A competition already checked as finished is never queued again.
     """
     with (base/'events.csv').open(encoding='utf-8', newline='') as source:
         rows = list(csv.DictReader(source))
@@ -209,7 +238,7 @@ def refresh_plan(base, as_of, created_at, changes, previous=None, accepted=()):
         item = {'event': ident, 'season': row['season'], 'end_date': end}
         if ident in delisted:
             # Its pages may be gone with the listing: nothing is asked of it until a person has looked.
-            if records.get(ident, {}).get('scope') == 'available_results' or (ident not in records and ident not in legacy):
+            if records.get(ident, {}).get('scope') in ('available_results', RECHECK_DUE) or (ident not in records and ident not in legacy):
                 deferred.append({**item, 'reason': 'no_longer_listed'})
             continue
         finished = bool(end) and end < as_of
@@ -229,6 +258,8 @@ def refresh_plan(base, as_of, created_at, changes, previous=None, accepted=()):
                 queue.append({**item, 'recheck': True})
             elif end or row['season'] == current:
                 queue.append({**partial, 'recheck': True})
+        elif record.get('scope') == RECHECK_DUE or recheck_due(row, record, as_of, current):
+            queue.append({**(item if finished else partial), 'recheck': True, 'late': True})
     return {'schema_version': 3, 'kind': 'refresh', 'as_of': as_of, 'created_at': created_at,
             'catalog_sha256': catalog_fingerprint(base/'events.csv'),
             'previous_plan_sha256': plan_digest(previous) if previous else None,
@@ -250,7 +281,7 @@ def detail_key(game):
 
 
 def survey(plan, base, client):
-    """Read the pages of every open league that is checked again, before the collector does.
+    """Read the pages of every league that is checked again, before the collector does.
 
     These are the pages the collector reads first anyway: a league's categories, each
     category's table and each group's fixture list. The collector then finds them in
@@ -394,7 +425,7 @@ def prepare(cycle, offline=False):
         atomic_json(cycle.note, note)
     if not (cycle.base/'provenance.json').exists():
         with tempfile.TemporaryDirectory(dir=cycle.folder) as tmp:
-            note['catalog_changes'] = apply_catalog(cycle.baseline, Path(tmp)/'base', Client(cycle.cache, offline))
+            note['catalog_changes'] = apply_catalog(cycle.baseline, Path(tmp)/'base', Client(cycle.cache, offline), cycle.as_of)
             (Path(tmp)/'base').rename(cycle.base)
         atomic_json(cycle.note, note)
     plan = json.loads(cycle.plan_path.read_text(encoding='utf-8')) if cycle.plan_path.exists() else None
@@ -409,7 +440,7 @@ def prepare(cycle, offline=False):
 def verify_base(cycle):
     """The listing step must reproduce from the cycle's cache alone, like every other step."""
     with tempfile.TemporaryDirectory(dir=cycle.folder) as tmp:
-        apply_catalog(cycle.baseline, Path(tmp)/'base', Client(cycle.cache, offline=True))
+        apply_catalog(cycle.baseline, Path(tmp)/'base', Client(cycle.cache, offline=True), cycle.as_of)
         if not same_bundle(Path(tmp)/'base', cycle.base):
             raise DataError('The refreshed listing does not replay from its cached responses')
 
@@ -594,8 +625,9 @@ def whats_new(cycle, plan, ranking=None):
         if before != after:
             added = len(set(after)-set(before))
             news.append(f'{added} new {LABELS[kind]}' if added else f'changed {LABELS[kind]}')
-    # A competition that finished since its last check is settled by a complete check.
-    completed = [item for item in plan['queue'] if item.get('recheck') and item.get('scope') != 'available_results']
+    # A competition that finished since its last check is settled by a complete check. One checked
+    # as finished before is only news when it brings results, which the tables above show.
+    completed = [item for item in plan['queue'] if item.get('recheck') and not item.get('late') and item.get('scope') != 'available_results']
     if completed:
         news.append(f'{len(completed)} competition(s) finished')
     tables = (cycle.found or {}).get('tables') or []
@@ -770,10 +802,12 @@ def stage(cycle, summary, wait_minutes=30):
 
 
 def describe(plan):
-    recheck = [x for x in plan['queue'] if x.get('recheck')]
+    recheck = [x for x in plan['queue'] if x.get('recheck') and not x.get('late')]
+    late = [x for x in plan['queue'] if x.get('late')]
     fresh = [x for x in plan['queue'] if not x.get('recheck')]
     waiting = [x for x in plan['deferred'] if x.get('reason') != 'no_longer_listed']
     lines = [f"  {len(recheck)} competition(s) checked before and still open at that time",
+             f"  {len(late)} finished competition(s) checked again for late results",
              f"  {len(fresh)} competition(s) not checked yet",
              f"  {len(waiting)} listing(s) deferred: not started by {plan['as_of']}"]
     changes = plan.get('catalog_changes') or {}
@@ -887,7 +921,7 @@ def run(args):
     requests = fetched(cycle)
     carried = sum(1 for _ in cycle.cache.glob('*.json'))-requests
     if cycle.found and cycle.found['leagues']:
-        say(f"  {cycle.found['lists']} fixture list(s) of {cycle.found['leagues']} open league(s) read: "
+        say(f"  {cycle.found['lists']} fixture list(s) of {cycle.found['leagues']} league(s) read: "
             f"{cycle.found['changed_lists']} changed since the last check.")
     say(f'  Results collected: {requests} source requests in this cycle, {carried} match sheets carried forward.')
     for item in cycle.set_aside:

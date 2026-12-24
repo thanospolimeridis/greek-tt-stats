@@ -94,7 +94,7 @@ python3 scripts/ttscore.py --output /tmp/ttscore-base --league 777 \
 
 Add `--offline` to replay cached responses without network access. Use a **new `--cache` directory** for fresh retrievals. Output replaces the selected scope; repeat all desired league/ranking selections. Use `--output /tmp/ttscore-review` to stage new work. The importer refuses to overwrite manual CSV directories without its manifest.
 
-Refresh the archive while a season is running. One command reads the public listing again, checks again the competitions that were still open at their last check (and new ones that have started), adds any new official ranking snapshot, re-reads the standings of the leagues it checked, rebuilds, tests and stages the result on `develop`:
+Refresh the archive while a season is running. One command reads the public listing again, checks again the competitions that were still open at their last check or ended in the last four weeks (and new ones that have started), adds any new official ranking snapshot, re-reads the standings of the leagues it checked, rebuilds, tests and stages the result on `develop`:
 
 ```sh
 python3 scripts/refresh.py              # what a refresh would queue; makes no requests
