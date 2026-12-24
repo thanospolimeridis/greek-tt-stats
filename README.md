@@ -22,17 +22,18 @@ The coverage figures below count preserved inputs. Published statistics exclude 
 
 The [completeness review](docs/COMPLETENESS.md) closed with v1.27.0. It added three singles and one doubles match and documented [84 unresolved source issues](docs/unresolved-source-issues.csv) outside the statistics.
 
-## Current coverage — 21 December 2026
+## Current coverage — 24 December 2026
 
 - **521 publicly listed TTScore events**, reconciled across 2018–19 through 2026–27.
-- **1 additional legacy event** retained from the original prototype, labelled absent from the current catalog (522 displayed total).
-- **91,246 completed singles matches, 3,162 doubles matches and 8,947 team fixtures**, from 502 competitions across all nine listed seasons.
-- **3,528 athletes**, linked by federation registration number where available, and **192 exact club names**.
+- **36 more events** from the public listings of the federation's earlier TTScore accounts, 2016–17 through 2017–18.
+- **1 additional legacy event** retained from the original prototype, labelled absent from the current catalog (558 displayed total).
+- **100,364 completed singles matches, 3,162 doubles matches and 8,947 team fixtures**, from 525 competitions across all eleven listed seasons.
+- **3,879 athletes**, linked by federation registration number where available, and **344 exact club names**.
 - **16 reviewed identity corrections** on the published site: 7 athletes the source recorded under a second registration number and 9 clubs under a second spelling. The CSVs keep the source's identities.
 - **347,004 official ranking records**: 12 age categories, 81 snapshot dates from 15 September 2018 to 30 November 2026.
 - **1,418 doubles matches identify all four members**; 1,744 preserve source pair labels without invented athlete links.
-- **5,416 source issues** are recorded, including walkovers, unresolved fixtures and inconsistent scores. Coverage reports retain exclusion reasons and unplayed/bye counts.
-- The latest refresh checked **24 of 24 competitions** that were still in progress or newly listed, 23 of them already in the archive. **0 remain queued**, and 0 listings remain explicitly deferred; the coverage report gives their reasons. Results from active or undated events are limited to explicit, validated scores dated on or before 20 December 2026 and remain partial snapshots.
+- **7,289 source issues** are recorded, including walkovers, unresolved fixtures and inconsistent scores. Coverage reports retain exclusion reasons and unplayed/bye counts.
+- The current resumable batch has checked **36 of 36 additional eligible competitions**. **0 remain queued**, and 0 listings remain explicitly deferred; the coverage report gives their reasons. Results from active or undated events are limited to explicit, validated scores dated on or before 20 December 2026 and remain partial snapshots.
 
 **Historical results are incomplete.** The eligible competition queue has been checked; source gaps and deferred listings remain. The season-by-season table on About shows the exact scope. No results are invented. Validation checks source consistency, not independent historical truth. The About page exposes scope and exclusions, with downloadable coverage and provenance reports.
 
