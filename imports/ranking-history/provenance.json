@@ -5741,31 +5741,31 @@
       {
         "category": "Άνδρες",
         "date": "2026-11-30",
-        "rows": 2030,
+        "rows": 2031,
         "source_id": "a677cb7d7b4c2cc64edd79b45dd19730b3661c28bcb2c04b32aaab86b1ed227e"
       },
       {
         "category": "Έφηβοι",
         "date": "2026-11-30",
-        "rows": 1162,
+        "rows": 1163,
         "source_id": "ca10d24c695bcf4f88a9edace60e81e98f5eef71940136e18e53bebe788d0827"
       },
       {
         "category": "Γυναίκες",
         "date": "2026-11-30",
-        "rows": 497,
+        "rows": 499,
         "source_id": "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281"
       },
       {
         "category": "Κορασίδες",
         "date": "2026-11-30",
-        "rows": 174,
+        "rows": 176,
         "source_id": "bb1075c4505c67a1beba08d76709830a03a3868551990defad03459f51eca728"
       },
       {
         "category": "Μίνι Παγκορασίδων",
         "date": "2026-11-30",
-        "rows": 66,
+        "rows": 67,
         "source_id": "6a314ff5dec2008c0156eb83240a09f3e1bb647cbe81a05d3bff8dac0e853282"
       },
       {
@@ -5777,37 +5777,37 @@
       {
         "category": "Νέες Γυναίκες",
         "date": "2026-11-30",
-        "rows": 317,
+        "rows": 319,
         "source_id": "82264975ae938c05b4c65349efcb8c48f216f8cdfa52929fa94a58e8f5adfad4"
       },
       {
         "category": "Νέοι Άνδρες",
         "date": "2026-11-30",
-        "rows": 1266,
+        "rows": 1267,
         "source_id": "07397844cf5252f8f416d2e810585c9dc9d74f0189d6174163c2127ed4cb837c"
       },
       {
         "category": "Νεανίδες",
         "date": "2026-11-30",
-        "rows": 275,
+        "rows": 277,
         "source_id": "27f8261ea358aaddf6446e4ff12ec5a8fcbbce798c6a9717c401534c1363785f"
       },
       {
         "category": "Παίδες",
         "date": "2026-11-30",
-        "rows": 706,
+        "rows": 707,
         "source_id": "b05a55c71d7ea90d3792d8c570ec0d647305d9270fefd28772195ce4350edc23"
       },
       {
         "category": "Παγκορασίδες",
         "date": "2026-11-30",
-        "rows": 123,
+        "rows": 125,
         "source_id": "a661f41b550ba989a4a8e4235c4ffb9c1d7540f23c10076e2e9fdcb84f65edc6"
       },
       {
         "category": "Παμπαίδες",
         "date": "2026-11-30",
-        "rows": 405,
+        "rows": 406,
         "source_id": "74df13bb2ae131fad0f3823eadf1c4c4a69ef8fd8b444da83dedf85f061d33f1"
       }
     ],
@@ -5913,7 +5913,7 @@
     ]
   },
   "csv_sha256": {
-    "players.csv": "a6359093a5f3c96e831cce25799c2a2b7834351f020bcd39b249f3ecf18b7f40",
+    "players.csv": "52cf32ec229cc1633eef075c1d0bc1da7269c48e3d7984a73ba75f644b973bda",
     "rankings-2018.csv": "12eb00b2d4f86f783a2897ee0d7cf16a690a741a6efce1b1bb3ddf5de6c8f7dd",
     "rankings-2019.csv": "a01d169430eab832fb5e25f1582e9beb6ccedc04af53e6e8d593ab73024428c8",
     "rankings-2020.csv": "ed1f8350c7120e86ca1b8f742e2283b9056e3497f9e4c3d79abe231a083df022",
@@ -5922,7 +5922,7 @@
     "rankings-2023.csv": "811900ef63aba857ed7ddd44d464c77b8f4bd4e8c5305adb800b8a9063085772",
     "rankings-2024.csv": "131fa94e2b34503421ed7a9ac21d1de57883443d08e787fab2872a04762af81e",
     "rankings-2025.csv": "b8cfc9c6529b068c5fba54d9d028b60fb97b22ea6df46e45ccdd8cdb900a8bec",
-    "rankings-2026.csv": "7e73c786a456b80b0c9fc39b9df9eb799d5ce5779c76951642c1cf40d0c5e4c1"
+    "rankings-2026.csv": "3fa10530a4b3774b11b839e65eb83d9385e3936bbd79a6ab69820786905ddfe2"
   },
   "requests": {
     "002775dd6439120a8299d72d75ad6d2d0d864f0dd9608b301c7ea85a82fbb570": {
@@ -6358,7 +6358,7 @@
       "status": 200
     },
     "07397844cf5252f8f416d2e810585c9dc9d74f0189d6174163c2127ed4cb837c": {
-      "bytes": 223987,
+      "bytes": 224162,
       "request": {
         "form": {
           "agecategoryid": "14",
@@ -6369,8 +6369,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-14T06:38:15+00:00",
-      "sha256": "b446ff7db714a8bbf9a48525fbc07ae3b7eda49f5cac4072a986cef8b3889300",
+      "retrieved_at": "2026-12-28T07:39:42+00:00",
+      "sha256": "a0c7d88f46c145f9120f20ab2df26dd16747cade152cc6c611507d12b31e0646",
       "status": 200
     },
     "074c76065be47f68e3a9c28a2c30ffb4d665a5970d1d4a8bc92114ae454f1967": {
@@ -8438,7 +8438,7 @@
       "status": 200
     },
     "27f8261ea358aaddf6446e4ff12ec5a8fcbbce798c6a9717c401534c1363785f": {
-      "bytes": 47525,
+      "bytes": 47852,
       "request": {
         "form": {
           "agecategoryid": "8",
@@ -8449,8 +8449,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:07:45+00:00",
-      "sha256": "bb1d706b0f0962165df12f473d925a93a31ccc5cd297ea8a83f3654daede271f",
+      "retrieved_at": "2026-12-28T07:39:22+00:00",
+      "sha256": "5e6020e6c2e440fdec8dd86bdc7ef1ca9f8b677039b5957ce8f106b754e8eca1",
       "status": 200
     },
     "281fe9a5d3fddf03d8f961ea2af341ed2c0b2b70022b5311fe78a0526c2cb5a1": {
@@ -12550,7 +12550,7 @@
       "status": 200
     },
     "6a314ff5dec2008c0156eb83240a09f3e1bb647cbe81a05d3bff8dac0e853282": {
-      "bytes": 11656,
+      "bytes": 11813,
       "request": {
         "form": {
           "agecategoryid": "19",
@@ -12561,8 +12561,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:08:12+00:00",
-      "sha256": "a64d8942fc63ad760eb82812fc837748c396bd90aa4135fa1e0de18ec82ee461",
+      "retrieved_at": "2026-12-28T07:39:51+00:00",
+      "sha256": "e0dcd8573253bc451da1273da02c27ec6b114999cbb149b49b381d254ea124bb",
       "status": 200
     },
     "6a8e9436590426bdc8f712ba0428fa0727b219eeaa2689c56c86b9f4c10d9c08": {
@@ -13190,7 +13190,7 @@
       "status": 200
     },
     "74df13bb2ae131fad0f3823eadf1c4c4a69ef8fd8b444da83dedf85f061d33f1": {
-      "bytes": 71593,
+      "bytes": 71768,
       "request": {
         "form": {
           "agecategoryid": "11",
@@ -13201,8 +13201,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-14T06:38:05+00:00",
-      "sha256": "b0053c0410d195fb4b57bdf1f24c533f6f45e389cf233362d9e0fea68c5d5300",
+      "retrieved_at": "2026-12-28T07:39:32+00:00",
+      "sha256": "ed2e3a6a5534d3776ab7249967f09ba4447a73f7346d8aa8ed395b2b16931cdf",
       "status": 200
     },
     "74e58750b2e8181d04ca6de25505f84b5c08c7d7faf8163c231a43d5dbb9d480": {
@@ -13846,7 +13846,7 @@
       "status": 200
     },
     "82264975ae938c05b4c65349efcb8c48f216f8cdfa52929fa94a58e8f5adfad4": {
-      "bytes": 54767,
+      "bytes": 55094,
       "request": {
         "form": {
           "agecategoryid": "9",
@@ -13857,8 +13857,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:07:48+00:00",
-      "sha256": "ca096619ac621ddfb942c7d8822549beabcc6c6b413f0674144047404ea3c417",
+      "retrieved_at": "2026-12-28T07:39:25+00:00",
+      "sha256": "24887984aa07d30243a45dd2c988b318f06a965adde58aaebd5102e06dfe323f",
       "status": 200
     },
     "82c9662700b239f29ebf0664d046497f7a20c5df5f530b82c7e5bb0ebe0f3b5c": {
@@ -15894,7 +15894,7 @@
       "status": 200
     },
     "a661f41b550ba989a4a8e4235c4ffb9c1d7540f23c10076e2e9fdcb84f65edc6": {
-      "bytes": 21495,
+      "bytes": 21821,
       "request": {
         "form": {
           "agecategoryid": "6",
@@ -15905,12 +15905,12 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:07:39+00:00",
-      "sha256": "8ae49fbfb10ee5f8a5e164679ab96dac285d49ae5cb5c278783ca37d3b435ad0",
+      "retrieved_at": "2026-12-28T07:39:16+00:00",
+      "sha256": "3016a36921c3b7d42af5f920670290c5255a2eac87cf16fae71ae23d3bab9770",
       "status": 200
     },
     "a677cb7d7b4c2cc64edd79b45dd19730b3661c28bcb2c04b32aaab86b1ed227e": {
-      "bytes": 358329,
+      "bytes": 358505,
       "request": {
         "form": {
           "agecategoryid": "15",
@@ -15921,8 +15921,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-14T06:38:18+00:00",
-      "sha256": "72a7b7633aa1d6e63ab1d9dc5088fab456e746ebad428ea9e2fdae092be0f2d8",
+      "retrieved_at": "2026-12-28T07:39:45+00:00",
+      "sha256": "58e86a96265bd1f0e7f7f20d6266630d7139ffe22984663414f8fb6f259d1f69",
       "status": 200
     },
     "a67edcda8446b2ecc4a5271f2baf93e7e8fdebf49642554d954229a58485d98b": {
@@ -16582,7 +16582,7 @@
       "status": 200
     },
     "b05a55c71d7ea90d3792d8c570ec0d647305d9270fefd28772195ce4350edc23": {
-      "bytes": 124960,
+      "bytes": 125135,
       "request": {
         "form": {
           "agecategoryid": "12",
@@ -16593,8 +16593,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-14T06:38:09+00:00",
-      "sha256": "5c6395e1b610609f7e7faf74549a69d0960622c658789a75cbc06a12318b0d08",
+      "retrieved_at": "2026-12-28T07:39:35+00:00",
+      "sha256": "53ff9a7aa719b9bd5a1461ec36f2f2e78554972efa6b5ce3c978db7faa8f28b1",
       "status": 200
     },
     "b0d8c55664a8349ca6cd57e715b560f9a80583ee5813caa15d48da9758115f59": {
@@ -17350,7 +17350,7 @@
       "status": 200
     },
     "bb1075c4505c67a1beba08d76709830a03a3868551990defad03459f51eca728": {
-      "bytes": 30307,
+      "bytes": 30634,
       "request": {
         "form": {
           "agecategoryid": "7",
@@ -17361,8 +17361,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:07:42+00:00",
-      "sha256": "7dddd14e73202ebc722df622b8e5ea26823c8d4466fd73008dfb76e29e35aed8",
+      "retrieved_at": "2026-12-28T07:39:19+00:00",
+      "sha256": "258fa9bd06bb7fa04ccb6cbcbc08e5cf941dd22287d7bdd41a49c64b7ef6ee16",
       "status": 200
     },
     "bb4ea675f82d2308d4d07097e36b6fc4a96bd99bc0ba4dbd29b2aaadd9fae7b8": {
@@ -17372,7 +17372,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/customer_ranking.php?customer=24"
       },
-      "retrieved_at": "2026-12-21T06:37:01+00:00",
+      "retrieved_at": "2026-12-28T07:39:08+00:00",
       "sha256": "a15fe43c83a34b8c41e9688456c3feed9cb3f6c31a6658d159598dd6da1c62fd",
       "status": 200
     },
@@ -17831,7 +17831,7 @@
         "method": "GET",
         "url": "https://app.ttscore.io/robots.txt"
       },
-      "retrieved_at": "2026-12-21T06:36:57+00:00",
+      "retrieved_at": "2026-12-28T07:39:05+00:00",
       "sha256": "8fa3036c68bfcbd32365f6225d24333264093b7cd38d306e106b4dbdc934fd5b",
       "status": 200
     },
@@ -18284,7 +18284,7 @@
       "status": 200
     },
     "ca10d24c695bcf4f88a9edace60e81e98f5eef71940136e18e53bebe788d0827": {
-      "bytes": 205460,
+      "bytes": 205636,
       "request": {
         "form": {
           "agecategoryid": "13",
@@ -18295,8 +18295,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-14T06:38:12+00:00",
-      "sha256": "498ac1ed256cd79a134067182fa581bbc6473a3972b18eadcf575e707eb34a34",
+      "retrieved_at": "2026-12-28T07:39:38+00:00",
+      "sha256": "781238ab1c599d7b7ed26fe1e014827bcbe26af16a3fcb7a67dda364e2015bbc",
       "status": 200
     },
     "ca92aeb8e2d2e9674371940f28b8b9236b2e127d35187cb68079c89a9be1cdb0": {
@@ -19004,7 +19004,7 @@
       "status": 200
     },
     "d7a21c72cb317c46cc88dc08a0c1d8a61cd13fc2ae2829a1ccd97049d1bc3281": {
-      "bytes": 85457,
+      "bytes": 85784,
       "request": {
         "form": {
           "agecategoryid": "10",
@@ -19015,8 +19015,8 @@
         "method": "POST",
         "url": "https://app.ttscore.io/customer_ranking.php"
       },
-      "retrieved_at": "2026-12-10T16:07:51+00:00",
-      "sha256": "6802f75d2521c4b0564d14dd7589716766fee6d58a1599e13d8e8dce1d2fa0a3",
+      "retrieved_at": "2026-12-28T07:39:29+00:00",
+      "sha256": "fb77544f12159f3c8d53d123227a891b9337e2ebafb965b06f155675055b9ea0",
       "status": 200
     },
     "d7b9e4363e0958ff7f44503581ed5581b9c09aae83ea31332df0c857c565c89b": {
