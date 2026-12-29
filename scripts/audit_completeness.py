@@ -241,6 +241,7 @@ class Audit:
         self.walkovers = set()
         self.uncited = []
         self.reviewed = {}
+        self.dates = {}
         self.counts = defaultdict(Counter)
 
     def note(self, reason, event='', record='', source='', detail=''):
@@ -281,6 +282,13 @@ class Audit:
             for parent, spec in review.items():
                 for match in spec['matches']:
                     self.reviewed[match] = (parent, spec['event'], spec['sheet'], spec['sheet_sha256'])
+        path = self.base.parent/'data'/'reviewed-dates.json'
+        review = json.loads(path.read_bytes()) if path.exists() else {}
+        if review != c.get('reviewed_dates', {}):
+            self.note('review_scope_mismatch', detail='dates')
+        else:
+            self.dates = {(event, game): part['date'] for event, spec in review.get('events', {}).items()
+                          for part in spec['days'] for game in part['games']}
         self.cutoff = c['batch']['as_of']
         self.deferred = {x['event'] for x in c['batch']['deferred']}
         self.cutoffs = {i: x['snapshot_date'] for i, x in c['events'].items() if x.get('snapshot_date')}
@@ -600,7 +608,10 @@ class Audit:
                 try:
                     fields['date'] = iso_day(cells[1])
                 except ValueError:
-                    pass
+                    # The day of a reviewed result comes from the review; all else is still read from the page.
+                    if (event, game) in self.dates:
+                        fields['date'] = self.dates[event, game]
+                        self.stats['reviewed_dates'] += 1
                 if kind == 'fixture':
                     self.sheets[game] = (event, cat, phase, cells[0], fields.get('date', ''), score)
                 if 'W.O' in cells[4] and (kind != 'fixture' or not score or not max(score) or 'date' not in fields):

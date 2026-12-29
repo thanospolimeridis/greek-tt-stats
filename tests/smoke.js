@@ -556,6 +556,16 @@ check(render('event/ttscore-3',kinds,'en').html.includes('Team · knockout'),'Te
  check(render('event/ttscore-2',roundRobin,'en').html.includes('Individual tournament'),'A reviewed individual round robin is not a team league');
  check(render('event/ttscore-2',kinds,'en').html.includes('Team · league table'),'Ordinary leagues retain their type');
 }
+// Results that took their day from the competition or the category say so on its page.
+{
+ const days=structuredClone(kinds),note=(basis,lang='en')=>{
+  days.meta.provenance.coverage.reviewed_dates={reviewed:'2026-12-29',events:{'2':{basis,days:[{date:'2025-11-08',category:'Men',games:['1','2']},{date:'2025-11-09',category:'Women',games:['3']}]}}};
+  return render('event/ttscore-2',days,lang).html;
+ };
+ check(note('listing').includes('no day beside 3 of the matches; they carry the day it gives for the competition.'),'A day taken from the listing is explained');
+ check(note('notice_by_category').includes('gives for the category.')&&note('notice_by_category','el').includes('για την κατηγορία τους.'),'A day taken from an announcement by category is explained');
+ check(!note('printed').includes('no day beside')&&!render('event/ttscore-1',days,'en').html.includes('no day beside'),'A day the source prints needs no note, and neither do other competitions');
+}
 // Competitions that share a name within a season show where each is held beside the name, in place
 // of the venue under it. A venue that is missing, or that another of them has too, adds nothing.
 {

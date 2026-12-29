@@ -228,3 +228,43 @@ python3 scripts/recover_team_results.py --base /path/to/v1.26.0/imports \
 ```
 
 The literal source comparison adds four `mismatch` rows to the existing 42. The details are `invalid_points` for 105517 and 112198, `duplicate_identity` for 99953 and `kind,missing_identity` for 109880. Verify each complete ID, source hash, participant list and score against [the four decisions](../data/reviewed-team-results.json). The remaining 136,976 ledger entries match the previous audit. These exceptions apply only to the reviewed IDs. The weekly importer and audit rules are unchanged.
+
+## Undated singles of 2017–18
+
+The source holds complete scores for several competitions of 2017–18 without a
+usable day beside them, so the collector refuses them. `data/reviewed-dates.json`
+lists the 502 singles whose day the source gives somewhere else, with the basis:
+
+| Basis | Competitions | Singles |
+| --- | --- | ---: |
+| The row prints the day; only its time is missing | 70 | 100 |
+| Listed for one day, and its announcement names that day | 63, 64, 66, 72 | 143 |
+| Listed for one day, and every dated result is of that day | 99, 100 | 80 |
+| Listed for one day; nothing else names one | 101 | 121 |
+| The announcement gives each category its own day | 65 | 58 |
+
+No athlete of these results has a result in another competition on the same day.
+In the archive before them, 54 of the 57 one-day competitions with results had
+every one on the listed day.
+
+`scripts/recover_undated_singles.py` has the collector read each competition again
+from the cited pages, with the reviewed days in those rows, and merges what it finds
+the way a refresh does. It stops unless exactly these results are added. The solved
+source issues leave the manifest; the review stays in it as `reviewed_dates`. The
+announcements are cited, and kept with the season's other pages in
+`capture/refresh/earlier-seasons/cache`.
+
+```sh
+python3 scripts/recover_undated_singles.py --base /path/to/v1.31.1/imports \
+    --capture /path/to/capture --out /path/to/new-imports
+```
+
+`audit_completeness.py` takes the day of these rows from the review and checks
+everything else against the page.
+
+Still outside the archive, because the source gives no day or contradicts itself:
+
+- Competition 71, 60 singles: listed for 24 February 2018, announced for the 25th.
+- 75 singles missing a day inside the opens 12, 44, 51, 55, 60, 67 and 93.
+- The four national finals (77, 81, 89, 106): 383 singles, 81 doubles and 67 team
+  fixtures. Each lasted two or three days.

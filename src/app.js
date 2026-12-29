@@ -1157,9 +1157,17 @@ function coverageRecord(event){
  if(c.leagues?.[id]){const l=c.leagues[id];return {singles:l.singles_imported,doubles:l.doubles_imported||0,fixtures:l.fixtures_imported,issues:l.review_rows||0,phases:['league'],status:l.status};}
  return null;
 }
+// Results whose own row at the source names no day (data/reviewed-dates.json): how many, and whose day they carry.
+function reviewedDaysNote(event){
+ const spec=db.meta.provenance?.coverage?.reviewed_dates?.events?.[event.id.replace(/^ttscore-/,'')];
+ if(!spec||spec.basis==='printed')return '';
+ const n=spec.days.reduce((sum,part)=>sum+part.games.length,0),own=spec.basis==='notice_by_category';
+ return ' '+esc(state.lang==='el'?`Σε ${n} από τους αγώνες η πηγή δεν γράφει ημέρα· εδώ έχουν την ημέρα που δίνει για τη${own?'ν κατηγορία τους':' διοργάνωση'}.`
+  :`The source gives no day beside ${n} of the matches; they carry the day it gives for the ${own?'category':'competition'}.`);
+}
 function eventCoverageNote(event){
  const c=coverageRecord(event),deferred=db.meta.provenance?.coverage?.batch?.deferred?.find(e=>'ttscore-'+e.event===event.id);
- if(c)return `<p class="source-note">${esc(t('checked'))} · ${c.issues||0} ${esc(t('sourceIssues'))}.${c.scope==='available_results'?` ${esc(t('availableThrough'))} ${datefmt(c.snapshot_date)}.`:''} ${link('#about',t('coverageReport'))}</p>`;
+ if(c)return `<p class="source-note">${esc(t('checked'))} · ${c.issues||0} ${esc(t('sourceIssues'))}.${c.scope==='available_results'?` ${esc(t('availableThrough'))} ${datefmt(c.snapshot_date)}.`:''}${reviewedDaysNote(event)} ${link('#about',t('coverageReport'))}</p>`;
  return `<p class="source-note">${esc(deferred?t(deferred.reason==='undated'?'undated':deferred.reason==='not_started_by_cutoff'?'notStarted':'notFinished'):t('pending'))}${deferred?.reason==='not_started_by_cutoff'&&db.meta.provenance.coverage.batch.as_of?` (${datefmt(db.meta.provenance.coverage.batch.as_of)})`:''}. ${link('#about',t('coverageReport'))}</p>`;
 }
 function historyCoverage(){

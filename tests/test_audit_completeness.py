@@ -340,6 +340,21 @@ class ReleaseAuditTests(unittest.TestCase):
                    ('the sheet has changed since', reviewed(sha='0'*64), {**rest, 'team-game-1': 'mismatch fixture_id'}, []),
                    ('not in the review file', reviewed(kept=False), {**rest, 'team-game-1': 'mismatch fixture_id'}, [('review_scope_mismatch', '')]))
 
+    def test_a_reviewed_day_is_used_only_where_the_row_shows_none_and_the_rest_is_still_checked(self):
+        def reviewed(day='2025-11-08', kept=True, shown='00-00-00'):
+            def change(release):
+                review = {'reviewed': DAY, 'events': {'1': {'basis': 'listing', 'days': [{'date': day, 'category': 'Men', 'games': ['10']}]}}}
+                release.page(GROUP, swap('25-11-08', shown))
+                release.manifest(lambda m: m['coverage'].update(reviewed_dates=review))
+                (release.imports.parent/'data').mkdir()
+                (release.imports.parent/'data'/'reviewed-dates.json').write_text(json.dumps(review if kept else {}))
+            return change
+        self.cases(('as reviewed', reviewed(), {}, []),
+                   ('another day than the archive holds', reviewed('2025-11-09'), {'game-10': 'mismatch date'}, []),
+                   ('the row shows a day of its own', reviewed(shown='25-11-07'), {'game-10': 'mismatch date'}, []),
+                   ('another score', (reviewed(), lambda r: r.table('matches.csv', with_values('ttscore-game-10', games='11:5|11:5|11:6'))), {'game-10': 'mismatch games'}, []),
+                   ('not in the review file', reviewed(kept=False), {'game-10': 'mismatch invalid_date'}, [('matrix_pair_unconfirmed', '100'), ('review_scope_mismatch', '')]))
+
     def test_a_result_after_the_cutoff_is_not_an_omission(self):
         ended = lambda r: r.manifest(lambda m: m['coverage']['events']['1'].update(snapshot_date='2025-11-08'))  # noqa: E731
         gone = lambda r: r.table('matches.csv', without('ttscore-game-10', 'ttscore-game-20'))  # noqa: E731
