@@ -1356,6 +1356,14 @@
       "to_name": "ΑΣ ΣΕΡΡΩΝ ΠΛΑΤΩΝ",
       "basis": "reviewed_same_club",
       "evidence": "One name is the other abbreviated, written in full, or without a prefix, an article or a place name. This spelling comes only from the competitions of 2016-17 and 2017-18 (no singles) and appears in no fixture and in no ranking snapshot. No athlete played under both, so the names are the only evidence. Approved by the archive's owner on 2026-12-24."
+    },
+    {
+      "from": "club-name-709953fc25c2adaa",
+      "to": "club-name-e2e6700dfc135442",
+      "from_name": "ΜΕΣ.ΝΕΝΗΤΩΝ ΒΟΚΑΡΙΑ",
+      "to_name": "ΜΕΣ ΝΕΝΗΤΩΝ ΒΟΚΑΡΙΑ",
+      "basis": "same_name_different_punctuation",
+      "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling appears only in the 2018 national finals of event 81 (3 team fixtures) and in no ranking snapshot; the two never meet in a fixture."
     }
   ],
   "distinct": [

@@ -1,4 +1,4 @@
-"""Offline recovery of 502 singles whose rows at the source name no usable day. Writes only a new imports directory.
+"""Offline recovery of results whose rows at the source name no usable day. Writes only a new imports directory.
 
 The results are whole but for the day, so the collector refuses them. data/reviewed-dates.json
 names each one, its day and where the source gives that day:
@@ -8,11 +8,19 @@ names each one, its day and where the source gives that day:
     listing_and_dated_results   it is listed for one day and every dated result of it is of that day
     listing                     it is listed for one day; nothing else names one
     notice_by_category          its announcement gives each category its own day
+    competition_dates           nothing says on which of the competition's days a result was played
+
+In the last case the results carry the competition's last day, by which they had certainly
+been played, and the site shows the competition's dates in its place. That needs every
+result of the competition to lack a day, and no other result in the archive to fall within
+its dates, so that such a day never mixes with a known one.
 
 The collector then reads the competition again from the published evidence, with the reviewed
 days written into those rows and nothing else changed, and the refresh's own merge adds what
 it finds. Identities, scores and winners therefore follow the ordinary rules, and the run
 stops unless exactly the reviewed results are added and everything else stays as it was.
+A team fixture brings the matches of its team sheet, which the review names by its hash.
+Competitions the archive already holds as reviewed are left alone.
 """
 import argparse
 import contextlib
@@ -32,8 +40,8 @@ from import_csv import DataError, ROOT, build
 from ttscore import BASE, SourceAccessError, clean, digest, schedule_rows
 
 REVIEW = ROOT/'data'/'reviewed-dates.json'
-SHA = '3bd531ca0030ff98c707cb873333e27c8eec8e8fe39bced8dbe78b9e7bc8bae5'
-BASES = ('printed', 'listing_and_notice', 'listing_and_dated_results', 'listing', 'notice_by_category')
+SHA = '88109804e06b4f81fe7300e8f1c35557beeac54958fe9f90173cb7fd6e93897f'
+BASES = ('printed', 'listing_and_notice', 'listing_and_dated_results', 'listing', 'notice_by_category', 'competition_dates')
 DAYS = ('Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή')
 # How an announcement names a category it gives a day to.
 NAMED = {'ΕΦΗΒΟΙ': 'Έφηβοι', 'ΝΕΑΝΙΔΕΣ': 'Νεάνιδες'}
@@ -104,6 +112,11 @@ def check_basis(event, spec, row, matches, text):
     basis = spec['basis']
     require(basis in BASES and ('notice' in spec) == (basis in ('listing_and_notice', 'notice_by_category')), f'Event {event}: unknown basis')
     days = {part['date'] for part in spec['days']}
+    if basis == 'competition_dates':
+        require(spec['dates'] == [row['start_date'], row['end_date']] and row['start_date'] < row['end_date'] and days == {row['end_date']},
+                f'Event {event}: not the dates of the competition')
+        require(not any(m['event_id'] == row['id'] for m in matches.values()), f'Event {event}: some of its results have a day')
+        return
     require(all(row['start_date'] <= day <= row['end_date'] for day in days), f'Event {event}: a day outside the competition')
     if basis == 'notice_by_category':
         for part in spec['days']:
@@ -129,6 +142,13 @@ def read_again(importer, evidence, event, as_of):
     return {'data': found.data, 'coverage': found.coverage, 'requests': evidence.records, 'adapter_sha256': record['adapter_sha256']}
 
 
+def recovered(data, event, days):
+    """The records the reviewed games of a competition gave: its own rows, and the team matches of its fixtures."""
+    fixtures = {'ttscore-game-'+game for game in days}
+    return {kind: {ident for ident, row in data[kind].items() if row['event_id'] == 'ttscore-'+event and
+                   (ident in fixtures or row.get('fixture_id') in fixtures)} for kind in RESULT_KINDS}
+
+
 def recover(base, capture, out):
     require(not out.exists() and not any(out.resolve().is_relative_to(p.resolve())
             for p in (base, capture, ROOT/'imports')), 'Use a new staging folder')
@@ -138,12 +158,15 @@ def recover(base, capture, out):
     importer = History(SimpleNamespace(records={}))
     restore_base(importer, base)
     coverage, data, requests = importer.coverage, importer.data, importer.client.records
-    require('reviewed_dates' not in coverage, 'Already recovered')
+    done = coverage.get('reviewed_dates', {'events': {}})['events']
+    require(all(review['events'].get(event) == spec for event, spec in done.items()), 'The archive holds other reviewed days')
+    todo = {event: spec for event, spec in review['events'].items() if event not in done}
+    require(todo, 'Already recovered')
     before = {kind: {ident: dict(row) for ident, row in rows.items()} for kind, rows in data.items()}
     order, cache = list(coverage['batch'].get('processed_order', [])), Cache(capture)
     pairs = {(m['date'], frozenset((m['player1_id'], m['player2_id'])), m['games']) for m in data['matches'].values()}
-    wanted = {}
-    for event, spec in review['events'].items():
+    wanted = {kind: set() for kind in RESULT_KINDS}
+    for event, spec in todo.items():
         text = ''
         if 'notice' in spec:
             key = spec['notice']['source_id']
@@ -151,28 +174,45 @@ def recover(base, capture, out):
             meta = json.loads(cache.index[key][0].read_bytes())
             text = notice_text(cache, meta, event, spec['notice'])
             requests[key] = meta
-        check_basis(event, spec, data['events']['ttscore-'+event], before['matches'], text)
+        for key, sha in spec.get('sheets', {}).items():
+            meta = json.loads(cache.index[key][0].read_bytes()) if cache.index.get(key) else {}
+            require(key not in requests and meta.get('sha256') == sha, f'Event {event}: a team sheet is missing or not the reviewed one')
+            requests[key] = meta
+        check_basis(event, spec, data['events']['ttscore-'+event], {**before['matches'], **before['doubles'], **before['fixtures']}, text)
         days, categories = {}, {}
         for part in spec['days']:
             for game in part['games']:
                 require(game not in days, f'Game {game} is reviewed twice')
                 days[game], categories['ttscore-game-'+game] = part['date'], part['category']
-                wanted['ttscore-game-'+game] = part['date']
         old, issues = dict(coverage['events'][event]), [i for i in coverage['issues'] if i['event'] == event]
         solved = [i for i in issues if i.get('game') in days]
         require(len(solved) == len(days) and all(i['reason'].startswith(UNDATED) for i in solved), f'Event {event}: a result was refused for another reason')
         merge_event(importer, read_again(importer, Evidence(cache, requests, days), event, coverage['batch']['as_of']), event)
         require([i for i in coverage['issues'] if i['event'] == event] == [i for i in issues if i not in solved], f'Event {event}: other open questions than before')
-        require(coverage['events'][event] == {**old, 'singles': old['singles']+len(days), 'issues': old['issues']-len(days)}, f'Event {event}: more changed than the reviewed results')
-        for ident, category in categories.items():
-            row = data['matches'].get(ident)
-            require(row and row['category'] == category and row['date'] == wanted[ident], f'{ident}: not read as reviewed')
-            pair = (row['date'], frozenset((row['player1_id'], row['player2_id'])), row['games'])
-            require(pair not in pairs, f'{ident}: held already under another number')
-            pairs.add(pair)
+        added = recovered(data, event, days)
+        count = {name: len(added[kind]) for name, kind in (('singles', 'matches'), ('doubles', 'doubles'), ('fixtures', 'fixtures'))}
+        require(count == spec.get('results', {'singles': len(days), 'doubles': 0, 'fixtures': 0}), f'Event {event}: found {count}')
+        require(set(categories) <= set().union(*added.values()), f'Event {event}: a reviewed result was not read')
+        left = old['issues']-len(days)
+        require(coverage['events'][event] == {**old, **{name: old[name]+n for name, n in count.items()}, 'issues': left,
+                                              'status': old['status'] if left else 'public_views_traversed'},
+                f'Event {event}: more changed than the reviewed results')
+        for kind, idents in added.items():
+            wanted[kind] |= idents
+            for ident in idents:
+                row, game = data[kind][ident], (data[kind][ident].get('fixture_id') or ident).removeprefix('ttscore-game-')
+                require(row.get('category', categories['ttscore-game-'+game]) == categories['ttscore-game-'+game] and row['date'] == days[game], f'{ident}: not read as reviewed')
+                if kind == 'matches':
+                    pair = (row['date'], frozenset((row['player1_id'], row['player2_id'])), row['games'])
+                    require(pair not in pairs, f'{ident}: held already under another number')
+                    pairs.add(pair)
     for kind in RESULT_KINDS:
-        added = set(data[kind])-set(before[kind])
-        require(added == (set(wanted) if kind == 'matches' else set()), f'{kind}: other results than the reviewed ones')
+        require(set(data[kind])-set(before[kind]) == wanted[kind], f'{kind}: other results than the reviewed ones')
+    for event, spec in review['events'].items():
+        if spec['basis'] == 'competition_dates':
+            first, last = spec['dates']
+            require(not any(first <= row['date'] <= last and row['event_id'] != 'ttscore-'+event for kind in RESULT_KINDS for row in data[kind].values()),
+                    f'Event {event}: another competition has results within its dates')
     for kind, rows in before.items():
         for ident, row in rows.items():
             now = dict(data[kind][ident])
@@ -186,7 +226,7 @@ def recover(base, capture, out):
     with contextlib.redirect_stdout(io.StringIO()):
         importer.export(out)
     build(out, ROOT/'data'/'verified_events.json')
-    print(f"Added {len(wanted)} singles, {len(data['players'])-len(before['players'])} athletes and {len(data['clubs'])-len(before['clubs'])} clubs.")
+    print(f"Added {len(wanted['matches'])} singles, {len(wanted['doubles'])} doubles, {len(wanted['fixtures'])} team fixtures, {len(data['players'])-len(before['players'])} athletes and {len(data['clubs'])-len(before['clubs'])} clubs.")
 
 
 if __name__ == '__main__':

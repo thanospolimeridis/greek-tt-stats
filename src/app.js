@@ -128,6 +128,29 @@ const SEARCH_GAPS=/[^\p{L}\p{N}]+/u,searchKept=new WeakMap();
 const searchParts=obj=>{let kept=searchKept.get(obj);if(!kept){const text=[obj.name,obj.region,obj.season,obj.aliases,obj.category,obj.type].filter(Boolean).map(v=>fold(v)+'\n'+romanize(v)).join('\n');kept={text,words:[...new Set(text.split(SEARCH_GAPS).filter(Boolean))]};searchKept.set(obj,kept);}return kept;};
 const searchHit=(obj,q)=>{const typed=fold(q).trim().replace(/\s+/g,' ');if(!typed)return true;const {text,words}=searchParts(obj),asked=typed.split(SEARCH_GAPS).filter(Boolean);return text.includes(typed)||(asked.length>1&&asked.every(w=>words.some(x=>x.startsWith(w))));};
 const datefmt=v=>{if(!v)return '—';const d=new Date(v+'T12:00:00Z');return Number.isNaN(d.getTime())?esc(v):new Intl.DateTimeFormat(state.lang==='el'?'el-GR':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d)};
+// A stretch of days with what its two ends share said once: 3–4 Mar 2018, 31 Mar – 2 Apr 2018.
+function rangefmt(from,to){
+ if(from===to||from.slice(0,4)!==to.slice(0,4))return from===to?datefmt(from):`${datefmt(from)} – ${datefmt(to)}`;
+ const same=from.slice(0,7)===to.slice(0,7),d=new Date(from+'T12:00:00Z');
+ if(Number.isNaN(d.getTime()))return `${datefmt(from)} – ${datefmt(to)}`;
+ return new Intl.DateTimeFormat(state.lang==='el'?'el-GR':'en-GB',same?{day:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'}).format(d)+(same?'–':' – ')+datefmt(to);
+}
+// Competitions of which the source says when they were held but not on which day each result was played
+// (basis competition_dates in data/reviewed-dates.json). Their rows carry the last day, and every page
+// shows the competition's dates in its place. No other result falls within those dates, so a day that
+// has been added up without its competition is recognised by its date alone.
+let playRangesOf=null;
+function playRanges(){
+ const spec=db.meta?.provenance?.coverage?.reviewed_dates;
+ if(!playRangesOf||playRangesOf.spec!==spec){
+  const event=new Map(),day=new Map();
+  for(const [id,e] of Object.entries(spec?.events||{}))if(e.basis==='competition_dates'){event.set('ttscore-'+id,e.dates);day.set(e.dates[1],e.dates);}
+  playRangesOf={spec,event,day};
+ }
+ return playRangesOf;
+}
+const playday=(date,event)=>{const known=playRanges(),dates=event?known.event.get(event):known.day.get(date);return dates&&dates[1]===date?rangefmt(...dates):datefmt(date);};
+const playspan=(from,to)=>from===to?playday(from):`${datefmt(playRanges().day.get(from)?.[0]||from)} – ${datefmt(to)}`;
 const eventById=new Map(db.events.map(v=>[v.id,v]));
 const playerById=new Map(db.players.map(v=>[v.id,v]));
 const clubById=new Map(db.clubs.map(v=>[v.id,v]));
@@ -441,7 +464,7 @@ function followRow(kind,id,name,meta,day){
  const stop=`<button type="button" class="follow-star" data-follow="${esc(kind+':'+id)}" aria-label="${esc(t('followStop'))} ${esc(name)}" title="${esc(t('followStop'))}">★</button>`;
  return digestRow(link('#'+kind+'/'+encodeURIComponent(id),name,'listname'),meta.filter(Boolean).join(' · '),`${day?`<b>${esc(day[1])}–${esc(day[2])}</b>`:''}${stop}`);
 }
-const followDay=(day,event)=>day?datefmt(day[0])+digestWhere({event}):esc(t('followNoResults'));
+const followDay=(day,event)=>day?playday(day[0],event)+digestWhere({event}):esc(t('followNoResults'));
 function followedPlayer({id,day}){
  const p=getPlayer(id),rank=(rankingIndex().byPlayer.get(id)||[])[0];
  const club=listedClub(p).id;
@@ -494,10 +517,10 @@ function matchRow(m,id){
  const score=scores.every(v=>v!==null&&v!==undefined&&v!=='')?scores.join('–'):'—';
  const games=(m.games||[]).map(g=>(reverse?[g[1],g[0]]:g).join('–')).join(', ');
  const result=id&&m.status==='completed'?(m.winner_id===id?'✓':'✕'):'';
- return `<tr><td>${datefmt(m.date)}</td><td>${id?link('#player/'+encodeURIComponent(counterpart),getPlayer(counterpart).name):link('#player/'+encodeURIComponent(m.player1_id),getPlayer(m.player1_id).name)+' <span class="smalltext">vs</span> '+link('#player/'+encodeURIComponent(m.player2_id),getPlayer(m.player2_id).name)}</td><td><span class="score ${result?(result==='✓'?'win':'loss'):''}">${esc(result)} ${esc(score)}</span>${games?`<details><summary>${esc(t('games'))}</summary>${esc(games)}</details>`:''}<div class="smalltext">${esc(t(m.status))}</div></td><td>${link('#event/'+encodeURIComponent(m.event_id),getEvent(m.event_id).name)}<div class="smalltext">${esc(t(m.phase||'league'))} · ${esc(m.category||'')}</div></td><td>${singlesSource(m)}</td></tr>`;
+ return `<tr><td>${playday(m.date,m.event_id)}</td><td>${id?link('#player/'+encodeURIComponent(counterpart),getPlayer(counterpart).name):link('#player/'+encodeURIComponent(m.player1_id),getPlayer(m.player1_id).name)+' <span class="smalltext">vs</span> '+link('#player/'+encodeURIComponent(m.player2_id),getPlayer(m.player2_id).name)}</td><td><span class="score ${result?(result==='✓'?'win':'loss'):''}">${esc(result)} ${esc(score)}</span>${games?`<details><summary>${esc(t('games'))}</summary>${esc(games)}</details>`:''}<div class="smalltext">${esc(t(m.status))}</div></td><td>${link('#event/'+encodeURIComponent(m.event_id),getEvent(m.event_id).name)}<div class="smalltext">${esc(t(m.phase||'league'))} · ${esc(m.category||'')}</div></td><td>${singlesSource(m)}</td></tr>`;
 }
-function fixturesTable(fixtures){return dataTable(['date','club','score','opponent','source'],fixtures.map(f=>`<tr><td>${datefmt(f.date)}</td><td>${link('#club/'+encodeURIComponent(f.home_club_id),getClub(f.home_club_id).name)}</td><td><span class="score">${f.home_score??'—'}–${f.away_score??'—'}</span><div class="smalltext">${esc(t(f.status))}</div></td><td>${link('#club/'+encodeURIComponent(f.away_club_id),getClub(f.away_club_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`),'noFixtures');}
-function doublesTable(rows,keep=Infinity){return dataTable(['date','players','score','events','source'],clipRows(rows.map(m=>`<tr><td>${datefmt(m.date)}</td><td>${esc(m.side1_name)}<br>vs<br>${esc(m.side2_name)}<div class="smalltext">${esc(t(m.identity_status==='resolved_members'?'resolvedPairs':'sourcePairs'))}</div></td><td><span class="score">${m.score1}–${m.score2}</span><details><summary>${esc(t('games'))}</summary>${(m.games||[]).map(g=>g.join('–')).join(', ')}</details></td><td>${link('#event/'+encodeURIComponent(m.event_id),getEvent(m.event_id).name)}<div>${esc(t(m.phase||'doubles'))}${m.category?' · '+esc(m.category):''}</div></td><td>${external(m.source_url,t('source'))}</td></tr>`),keep),'noDoubles');}
+function fixturesTable(fixtures){return dataTable(['date','club','score','opponent','source'],fixtures.map(f=>`<tr><td>${playday(f.date,f.event_id)}</td><td>${link('#club/'+encodeURIComponent(f.home_club_id),getClub(f.home_club_id).name)}</td><td><span class="score">${f.home_score??'—'}–${f.away_score??'—'}</span><div class="smalltext">${esc(t(f.status))}</div></td><td>${link('#club/'+encodeURIComponent(f.away_club_id),getClub(f.away_club_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`),'noFixtures');}
+function doublesTable(rows,keep=Infinity){return dataTable(['date','players','score','events','source'],clipRows(rows.map(m=>`<tr><td>${playday(m.date,m.event_id)}</td><td>${esc(m.side1_name)}<br>vs<br>${esc(m.side2_name)}<div class="smalltext">${esc(t(m.identity_status==='resolved_members'?'resolvedPairs':'sourcePairs'))}</div></td><td><span class="score">${m.score1}–${m.score2}</span><details><summary>${esc(t('games'))}</summary>${(m.games||[]).map(g=>g.join('–')).join(', ')}</details></td><td>${link('#event/'+encodeURIComponent(m.event_id),getEvent(m.event_id).name)}<div>${esc(t(m.phase||'doubles'))}${m.category?' · '+esc(m.category):''}</div></td><td>${external(m.source_url,t('source'))}</td></tr>`),keep),'noDoubles');}
 // Doubles partners on a profile: who the athlete played doubles with, and each pair's record
 // together. Only a match whose four members are all identified tells who played with whom, so a
 // match the source gives as pair labels alone is not counted, and neither is a row that does not
@@ -711,18 +734,18 @@ function fixtureDays(fixtures,club){
 function fixtureDayChip(day){
  const total=day.won+day.drawn+day.lost,kinds=[['won','matrixW','matrixWon'],['drawn','matrixD','matrixDrawn'],['lost','matrixL','matrixLost']].filter(([k])=>day[k]);
  const short=kinds.map(([k,letter])=>(total>1?day[k]:'')+t(letter)).join(' '),long=kinds.map(([k,,word])=>`${day[k]} ${t(day[k]===1?word:word+'Many')}`).join(', ');
- return `<span class="matrix-day${day.won===total?' won':''}" title="${esc(long)}"><span class="smallmuted">${datefmt(day.date)}</span><b aria-hidden="true">${esc(short)}</b><span class="sr-only">${esc(long)}</span></span>`;
+ return `<span class="matrix-day${day.won===total?' won':''}" title="${esc(long)}"><span class="smallmuted">${playday(day.date)}</span><b aria-hidden="true">${esc(short)}</b><span class="sr-only">${esc(long)}</span></span>`;
 }
 const matrixClub=(g,id)=>(clubById.has(id)?link('#club/'+encodeURIComponent(id),getClub(id).name):esc(getClub(id).name))+(g.teams.get(id)>1?`<span class="smallmuted"> · ${g.teams.get(id)} ${esc(t('teamsShort'))}</span>`:'');
 function matrixTable(g,label){
  const cells=new Map();
  for(const f of g.fixtures){const key=f.home_club_id+'\n'+f.away_club_id;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(f);}
- const mark=(f,several)=>{
+ const when=f=>playday(f.date,f.event_id),mark=(f,several)=>{
   const text=esc(`${f.home_score??'—'}–${f.away_score??'—'}`),decided=fixtureDecided(f),css=`matrix-score${decided&&f.home_score>f.away_score?' home':''}`;
-  const name=`${esc(getClub(f.home_club_id).name)} ${text} ${esc(getClub(f.away_club_id).name)} · ${datefmt(f.date)}`;
+  const name=`${esc(getClub(f.home_club_id).name)} ${text} ${esc(getClub(f.away_club_id).name)} · ${when(f)}`;
   // The same test as external(): only a plain https address becomes a link.
-  const score=/^https:\/\/[^\s"<>]+$/.test(f.source_url||'')?`<a class="${css}" href="${esc(f.source_url)}" rel="noopener noreferrer" target="_blank" title="${datefmt(f.date)}" aria-label="${name} · ${esc(t('source'))}">${text}</a>`:`<span class="${css}" title="${datefmt(f.date)}">${text}</span>`;
-  return `<span class="matrix-fixture">${score}${several?`<span class="smallmuted">${datefmt(f.date)}</span>`:''}${decided?'':`<span class="smallmuted">${esc(t(f.status))}</span>`}</span>`;
+  const score=/^https:\/\/[^\s"<>]+$/.test(f.source_url||'')?`<a class="${css}" href="${esc(f.source_url)}" rel="noopener noreferrer" target="_blank" title="${when(f)}" aria-label="${name} · ${esc(t('source'))}">${text}</a>`:`<span class="${css}" title="${when(f)}">${text}</span>`;
+  return `<span class="matrix-fixture">${score}${several?`<span class="smallmuted">${when(f)}</span>`:''}${decided?'':`<span class="smallmuted">${esc(t(f.status))}</span>`}</span>`;
  };
  const head=g.clubs.map((id,i)=>`<th scope="col"><span aria-hidden="true" title="${esc(getClub(id).name)}">${i+1}</span><span class="sr-only">${esc(getClub(id).name)}</span></th>`).join('');
  const rows=g.clubs.map((home,i)=>{
@@ -783,12 +806,12 @@ function formPanel(done,id){
  const shown=days.slice(-FORM_DAYS).reverse(),{runs,latest}=unbeatenRuns(days);
  const longer=(a,b)=>b.days-a.days||b.won-a.won||b.from.localeCompare(a.from),best=[...runs].sort(longer)[0];
  const chip=day=>{
-  const css=`form-day${day.lost?'':' unbeaten'}`,body=`<span class="smallmuted">${datefmt(day.date)}</span><b>${day.won}–${day.lost}</b>`,only=day.events.size===1?[...day.events][0]:'';
+  const css=`form-day${day.lost?'':' unbeaten'}`,only=day.events.size===1?[...day.events][0]:'',body=`<span class="smallmuted">${playday(day.date,only)}</span><b>${day.won}–${day.lost}</b>`;
   return only?`<a class="${css}" href="#event/${encodeURIComponent(only)}" title="${esc(getEvent(only).name)}">${body}</a>`:`<span class="${css}">${body}</span>`;
  };
  const count=(n,one,many)=>`<b>${n}</b> ${esc(t(n===1?one:many))}`;
  const row=(label,dates,value)=>`<div class="stat-row"><span>${esc(t(label))}${dates?`<span class="smallmuted form-span">${dates}</span>`:''}</span><span>${value}</span></div>`;
- const run=(label,r)=>row(label,r.from===r.to?datefmt(r.from):`${datefmt(r.from)} – ${datefmt(r.to)}`,`${count(r.days,'formDay','formDays')} · <b>${r.won}</b> ${esc(t('formWins'))}`);
+ const run=(label,r)=>row(label,playspan(r.from,r.to),`${count(r.days,'formDay','formDays')} · <b>${r.won}</b> ${esc(t('formWins'))}`);
  const won=shown.reduce((n,day)=>n+day.won,0),lost=shown.reduce((n,day)=>n+day.lost,0);
  const rows=[row('formRecord','',`<b>${won}–${lost}</b> <span class="smallmuted">${Math.round(won/(won+lost)*100)}%</span>`)];
  // A run is listed once it holds two wins: one win alone is no run. No run is a row left out,
@@ -822,7 +845,7 @@ function playerInsights(done,id){
  if(ranked){
   panels.push(`<section class="white-panel"><h3>${esc(t('vsRanking'))}</h3>${Object.entries(vs).filter(([k,v])=>k!=='oppLevel'||v[0]+v[1]).map(([k,v])=>row(esc(t(k)),record(v))).join('')}<p class="source-note">${esc(t('vsRankingNote'))}</p></section>`);
   const best=beaten.sort((a,b)=>a.position-b.position||b.m.date.localeCompare(a.m.date)).slice(0,5);
-  panels.push(`<section class="white-panel"><h3>${esc(t('bestWins'))}</h3>${best.length?best.map(b=>row(`<strong>#${b.position}</strong> <span class="smalltext">${esc(b.category)}</span> · ${link('#player/'+encodeURIComponent(b.other),getPlayer(b.other).name)}`,`<span class="smalltext">${esc(b.score)} · ${datefmt(b.m.date)}</span>`)).join('')+`<p class="source-note">${esc(t('bestWinsNote'))}</p>`:`<p class="source-note">${esc(t('noRankedWins'))}</p>`}</section>`);
+  panels.push(`<section class="white-panel"><h3>${esc(t('bestWins'))}</h3>${best.length?best.map(b=>row(`<strong>#${b.position}</strong> <span class="smalltext">${esc(b.category)}</span> · ${link('#player/'+encodeURIComponent(b.other),getPlayer(b.other).name)}`,`<span class="smalltext">${esc(b.score)} · ${playday(b.m.date,b.m.event_id)}</span>`)).join('')+`<p class="source-note">${esc(t('bestWinsNote'))}</p>`:`<p class="source-note">${esc(t('noRankedWins'))}</p>`}</section>`);
  }
  const top=[...opponents.values()].sort((a,b)=>b.played-a.played||b.won-a.won||getPlayer(a.id).name.localeCompare(getPlayer(b.id).name,'el')).slice(0,6);
  panels.push(`<section class="white-panel"><h3>${esc(t('topOpponents'))}</h3>${top.map(o=>row(link('#player/'+encodeURIComponent(o.id),getPlayer(o.id).name),record([o.won,o.played-o.won]))).join('')}<p class="source-note">${opponents.size} ${esc(t('opponentsShort'))}</p></section>`);
@@ -850,7 +873,7 @@ function journeyPanel(id,matches,ranks){
  const span=(a,b)=>a===b?datefmt(a):`${datefmt(a)} – ${datefmt(b)}`;
  const row=(label,value,under='')=>`<div class="stat-row"><span>${label}${under?`<span class="smallmuted journey-under">${under}</span>`:''}</span><span>${value}</span></div>`;
  const block=(title,rows)=>rows.length?`<div class="journey-block"><h4>${esc(t(title))}</h4>${rows.join('')}</div>`:'';
- const on=(date,events)=>{const only=events.size===1?[...events][0]:'',name=only&&eventById.has(only)?getEvent(only).name:'';return name?`<a class="text-link" href="#event/${encodeURIComponent(only)}" title="${esc(name)}" aria-label="${datefmt(date)} · ${esc(name)}">${datefmt(date)}</a>`:datefmt(date);};
+ const on=(date,events)=>{const only=events.size===1?[...events][0]:'',name=only&&eventById.has(only)?getEvent(only).name:'';return name?`<a class="text-link" href="#event/${encodeURIComponent(only)}" title="${esc(name)}" aria-label="${playday(date,only)} · ${esc(name)}">${playday(date,only)}</a>`:playday(date);};
  const clubLink=club=>link('#club/'+encodeURIComponent(club),getClub(club).name);
  const played=matches.filter(m=>m.status==='completed'&&[m.player1_id,m.player2_id].includes(id));
  const sound=played.every(m=>ISO_DAY.test(m.date||'')&&[m.player1_id,m.player2_id].includes(m.winner_id)),days=sound?matchDays(played,id):[];
@@ -909,7 +932,7 @@ function playerPage(id){
   const row=bySeason.get(s)||{events:new Set(),played:0,won:0};row.events.add(m.event_id);row.played++;if(m.winner_id===id)row.won++;bySeason.set(s,row);
   const er=byEvent.get(m.event_id)||{ev,last:m.date,played:0,won:0};er.played++;if(m.winner_id===id)er.won++;if(m.date>er.last)er.last=m.date;byEvent.set(m.event_id,er);}
  const seasonRows=[...bySeason.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([s,r])=>`<tr><td>${esc(s)}</td><td>${r.events.size}</td><td>${r.played}</td><td>${r.won}</td><td>${r.played-r.won}</td><td>${Math.round(r.won/r.played*100)}%</td></tr>`);
- const eventRows=[...byEvent.values()].sort((a,b)=>b.last.localeCompare(a.last)).map(r=>`<tr><td>${datefmt(r.last)}</td><td>${link('#event/'+encodeURIComponent(r.ev.id),r.ev.name)}<div class="smalltext">${esc(r.ev.season||'')}</div></td><td>${kindTag(r.ev)}</td><td>${r.played}</td><td><span class="score">${r.won}–${r.played-r.won}</span></td></tr>`);
+ const eventRows=[...byEvent.values()].sort((a,b)=>b.last.localeCompare(a.last)).map(r=>`<tr><td>${playday(r.last,r.ev.id)}</td><td>${link('#event/'+encodeURIComponent(r.ev.id),r.ev.name)}<div class="smalltext">${esc(r.ev.season||'')}</div></td><td>${kindTag(r.ev)}</td><td>${r.played}</td><td><span class="score">${r.won}–${r.played-r.won}</span></td></tr>`);
  const page=paginate(ms),pairs=(db.doubles||[]).filter(m=>[m.player1_id,m.partner1_id,m.player2_id,m.partner2_id].includes(id));
  const chart=tagId(rankingSection(ranks),'sec-ranking'),journey=tagId(journeyPanel(id,allMs,ranks),'sec-journey'),titles=playerTitles(id),insights=done.length?tagId(playerInsights(done,id),'sec-insights'):'';
  // Shortcuts to the sections the page has, as buttons: a link's "#" is the page's own address.
@@ -950,7 +973,7 @@ function clubPage(id){
  const playerRows=[...people.values()].sort((a,b)=>b.played-a.played||b.won-a.won||getPlayer(a.id).name.localeCompare(getPlayer(b.id).name,'el')).map(o=>`<tr><td>${link('#player/'+encodeURIComponent(o.id),getPlayer(o.id).name)}</td><td class="opt">${o.events.size}</td><td>${o.played}</td><td><span class="score">${o.won}–${o.played-o.won}</span></td><td class="opt">${Math.round(o.won/o.played*100)}%</td></tr>`);
  const page=paginate(fs);
  const fixtureRows=page.rows.map(f=>{const home=f.home_club_id===id,mine=home?f.home_score:f.away_score,theirs=home?f.away_score:f.home_score,other=home?f.away_club_id:f.home_club_id,played=f.status==='completed';
-  return `<tr><td>${datefmt(f.date)}</td><td>${link('#club/'+encodeURIComponent(other),getClub(other).name)}</td><td><span class="score ${played&&mine!==theirs?(beat(f)?'win':'loss'):''}">${played?(beat(f)?'✓ ':mine===theirs?'':'✕ '):''}${mine??'—'}–${theirs??'—'}</span>${played?'':`<div class="smalltext">${esc(t(f.status))}</div>`}</td><td>${link('#event/'+encodeURIComponent(f.event_id),getEvent(f.event_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`;});
+  return `<tr><td>${playday(f.date,f.event_id)}</td><td>${link('#club/'+encodeURIComponent(other),getClub(other).name)}</td><td><span class="score ${played&&mine!==theirs?(beat(f)?'win':'loss'):''}">${played?(beat(f)?'✓ ':mine===theirs?'':'✕ '):''}${mine??'—'}–${theirs??'—'}</span>${played?'':`<div class="smalltext">${esc(t(f.status))}</div>`}</td><td>${link('#event/'+encodeURIComponent(f.event_id),getEvent(f.event_id).name)}</td><td>${external(f.source_url,t('source'))}</td></tr>`;});
  // Listed athletes: everyone whose club label (see listedClub) is this club, in the order of the latest
  // official ranking. The label is read from a ranking list and is the same whatever season is chosen above,
  // so the heading and its note say it is neither a roster of that season nor a membership record.
@@ -1034,12 +1057,12 @@ function recordList(kind,rows,season){
  const name=r=>String(getPlayer(r[1]).name||''),num=v=>Number(v).toLocaleString(state.lang==='el'?'el-GR':'en-US');
  const count=(n,one,many)=>`<b>${esc(num(n))}</b> ${esc(t(n===1?one:many))}`,wins=n=>count(n,'recWin','recWinsMany');
  // Each date and each count is kept whole, so a narrow screen can stack a run's two counts.
- const part=html=>`<span class="record-part">${html}</span>`,day=v=>part(datefmt(v));
+ const part=html=>`<span class="record-part">${html}</span>`,day=v=>part(v);
  const placed=rows.filter(r=>Array.isArray(r)&&r.length>2).sort((a,b)=>a[0]-b[0]||name(a).localeCompare(name(b),'el'));
  if(!placed.length)return '';
  const items=placed.map(r=>{
   const shared=placed.filter(o=>o[0]===r[0]).length>1;
-  const meta=kind==='wins'?(season?'':link(recordsHref(r[2]),r[2],'digest-event')):kind==='runs'?(r[4]===r[5]?day(r[4]):`${day(r[4])} – ${day(r[5])}`):'';
+  const meta=kind==='wins'?(season?'':link(recordsHref(r[2]),r[2],'digest-event')):kind==='runs'?playspan(r[4],r[5]).split(' – ').map(day).join(' – '):'';
   const value=kind==='wins'?wins(r[3]):kind==='runs'?`${part(count(r[2],'formDay','formDays'))}<span class="record-sep"> · </span>${part(wins(r[3]))}`:wins(r[2]);
   return `<li class="record-row"><span class="record-place">${esc(r[0])}${shared?'=':''}</span><div class="digest-main">${digestPlayer(r[1])}${meta?`<div class="listmeta">${meta}</div>`:''}</div><div class="digest-value">${value}</div></li>`;
  }).join('');
@@ -1161,6 +1184,8 @@ function coverageRecord(event){
 function reviewedDaysNote(event){
  const spec=db.meta.provenance?.coverage?.reviewed_dates?.events?.[event.id.replace(/^ttscore-/,'')];
  if(!spec||spec.basis==='printed')return '';
+ if(spec.basis==='competition_dates')return ' '+esc(state.lang==='el'?'Η πηγή δεν γράφει ποια ημέρα έγινε κάθε αγώνας· εδώ φαίνονται οι ημερομηνίες της διοργάνωσης, που μετρά ως μία αγωνιστική ημέρα στη φόρμα.'
+  :"The source does not say on which day each match was played; the competition's dates are shown, and it counts as one match day in form.");
  const n=spec.days.reduce((sum,part)=>sum+part.games.length,0),own=spec.basis==='notice_by_category';
  return ' '+esc(state.lang==='el'?`Σε ${n} από τους αγώνες η πηγή δεν γράφει ημέρα· εδώ έχουν την ημέρα που δίνει για τη${own?'ν κατηγορία τους':' διοργάνωση'}.`
   :`The source gives no day beside ${n} of the matches; they carry the day it gives for the ${own?'category':'competition'}.`);
@@ -1473,7 +1498,7 @@ function matchEntry(m){
  const has=v=>v!==null&&v!==undefined&&v!=='';
  const games=(m.games||[]).map(g=>flip?[g[1],g[0]]:g);
  const line=(pid,club,sets,i,win)=>`<div class="mr-line ${win?'win':''}"><span class="mr-mark">${win?`<span aria-hidden="true">✓</span><span class="sr-only">${esc(t('winner'))}</span>`:''}</span><span class="mr-player">${link('#player/'+encodeURIComponent(pid),getPlayer(pid).name,'listname')}${club?`<span class="listmeta">${esc(getClub(club).name)}</span>`:''}</span><span class="mr-sets">${has(sets)?esc(sets):'—'}</span><span class="mr-games">${games.map(g=>Number(g[i])>Number(g[1-i])?`<b>${esc(g[i])}</b>`:`<span>${esc(g[i])}</span>`).join('')}</span></div>`;
- return `<article class="match-row" aria-label="${esc(getPlayer(a).name)} – ${esc(getPlayer(b).name)}${has(sa)&&has(sb)?` ${esc(sa)}–${esc(sb)}`:''}"><div class="mr-meta"><span class="mr-date">${datefmt(m.date)}</span><span>${esc(t(m.phase||'league'))}${m.category?' · '+esc(m.category):''}</span>${done?'':`<span class="mr-status">${esc(t(m.status))}</span>`}</div><div class="mr-board">${line(a,ca,sa,0,done&&m.winner_id===a)}${line(b,cb,sb,1,false)}</div><div class="mr-src">${singlesSource(m)}</div></article>`;
+ return `<article class="match-row" aria-label="${esc(getPlayer(a).name)} – ${esc(getPlayer(b).name)}${has(sa)&&has(sb)?` ${esc(sa)}–${esc(sb)}`:''}"><div class="mr-meta"><span class="mr-date">${playday(m.date,m.event_id)}</span><span>${esc(t(m.phase||'league'))}${m.category?' · '+esc(m.category):''}</span>${done?'':`<span class="mr-status">${esc(t(m.status))}</span>`}</div><div class="mr-board">${line(a,ca,sa,0,done&&m.winner_id===a)}${line(b,cb,sb,1,false)}</div><div class="mr-src">${singlesSource(m)}</div></article>`;
 }
 // The list the Athletes page shows: a chosen tab, else the first senior list (men); a
 // search before any tab is chosen covers every athlete.

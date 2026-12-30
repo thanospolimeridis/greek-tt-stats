@@ -229,7 +229,7 @@ python3 scripts/recover_team_results.py --base /path/to/v1.26.0/imports \
 
 The literal source comparison adds four `mismatch` rows to the existing 42. The details are `invalid_points` for 105517 and 112198, `duplicate_identity` for 99953 and `kind,missing_identity` for 109880. Verify each complete ID, source hash, participant list and score against [the four decisions](../data/reviewed-team-results.json). The remaining 136,976 ledger entries match the previous audit. These exceptions apply only to the reviewed IDs. The weekly importer and audit rules are unchanged.
 
-## Undated singles of 2017–18
+## Undated results of 2017–18
 
 The source holds complete scores for several competitions of 2017–18 without a
 usable day beside them, so the collector refuses them. `data/reviewed-dates.json`
@@ -262,9 +262,30 @@ python3 scripts/recover_undated_singles.py --base /path/to/v1.31.1/imports \
 `audit_completeness.py` takes the day of these rows from the review and checks
 everything else against the page.
 
+### The four national finals
+
+Competitions 77, 81, 89 and 106 lasted two or three days, and no result of theirs
+names one. Their basis is `competition_dates`: each result carries the last day, by
+which it had certainly been played, and the site shows the competition's dates in its
+place. The script accepts this only when no result of the competition has a day and no
+other result in the archive falls within its dates.
+
+| Competition | Dates | Singles | Doubles | Team fixtures |
+| --- | --- | ---: | ---: | ---: |
+| 77, ΑΝΔΡΕΣ – ΓΥΝΑΙΚΕΣ | 3–4 March 2018 | 94 | 21 | |
+| 81, ΕΦΗΒΟΙ – ΝΕΑΝΙΔΕΣ | 31 March – 2 April 2018 | 223 | 34 | 35 |
+| 89, ΠΑΙΔΕΣ – ΚΟΡΑΣΙΔΕΣ | 13–15 April 2018 | 220 | 29 | 32 |
+| 106, ΠΑΜΠΑΙΔΕΣ – ΠΑΓΚΟΡΑΣΙΔΕΣ | 26–28 May 2018 | 101 | 15 | |
+
+The team sheets were first read on 30 December 2026; the review names each by its
+hash. 255 of the singles and 18 of the doubles come from them. The eight singles
+champions the site names are those at the end of the source's own brackets. Event 106
+also lists 31 team fixtures without a score, some dated June 2019; they stay out, as do
+three walkovers and one doubles match with an impossible game score (event 89).
+
+### What is still missing
+
 Still outside the archive, because the source gives no day or contradicts itself:
 
 - Competition 71, 60 singles: listed for 24 February 2018, announced for the 25th.
 - 75 singles missing a day inside the opens 12, 44, 51, 55, 60, 67 and 93.
-- The four national finals (77, 81, 89, 106): 383 singles, 81 doubles and 67 team
-  fixtures. Each lasted two or three days.

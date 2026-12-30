@@ -780,6 +780,7 @@ check(table.html.includes('not calculated from the fixtures in this archive')&&t
 table.click('tab-players');check(table.html.includes('Γιώργος Παίκτης')&&!table.html.includes('Slot One'),'The other event tabs stay reachable');
 check(render('event/ttscore-777',league,'el').html.includes('>Βαθμολογία <span'),'Greek standings tab label');
 check(!render('event/ttscore-777',sample,'en').html.includes('tab-standings'),'Events without a published table have no standings tab');
+const chipsOf=html=>[...html.matchAll(/class="form-day[^>]*><span class="smallmuted">([^<]*)</g)].map(m=>m[1]);
 const insight=structuredClone(sample);
 insight.players.push({id:'p3',name:'Third Opponent'},{id:'p4',name:'<i>Fourth</i>'});
 const single=(id,opp,won,mine,theirs,extra={})=>({id,event_id:'ttscore-777',date:'2026-03-01',player1_id:'p1',player2_id:opp,winner_id:won?'p1':opp,score1:mine,score2:theirs,status:'completed',source_url:'https://app.ttscore.io/test',...extra});
@@ -795,6 +796,22 @@ check(JSON.stringify([...breakdown.matchAll(/<strong>#(\d+)<\/strong>/g)].map(m=
 check(breakdown.includes('&lt;i&gt;Fourth&lt;/i&gt;')&&!breakdown.includes('<i>Fourth'),'Opponent names in the breakdown are HTML escaped');
 check(/Most-played opponents<\/h3>.*?Player Two.*?Fourth.*?Third Opponent.*?3 opponents/s.test(breakdown),'Most-played opponents are ordered by matches, then wins');
 check(!breakdown.includes('rating'),'The breakdown never calls official positions a rating');
+// A competition whose results have no day of their own shows its dates wherever one of them would show a day.
+{
+ const final=structuredClone(insight),days=(basis,from)=>{(final.meta.provenance??={}).coverage={...final.meta.provenance.coverage,events:{777:{singles:7,issues:0}},reviewed_dates:{events:{777:{basis,dates:[from,'2026-03-03'],days:[{date:'2026-03-03',category:'Men',games:['1']}]}}}};};
+ for(const m of final.matches)m.date='2026-03-03';
+ final.fixtures=(final.fixtures||[]).map(x=>({...x,event_id:'ttscore-777',date:'2026-03-03'}));
+ days('competition_dates','2026-02-27');
+ const page=render('player/p1',final,'en').html,event=render('event/ttscore-777',final,'en').html,club=final.fixtures.length?render('club/'+final.fixtures[0].home_club_id,final,'en').html:'';
+ for(const [where,html] of [['profile',page],['competition',event],['club',club]])check(!html.replaceAll('27 Feb – 3 Mar 2026','').includes('3 Mar 2026'),`The ${where} page never gives the last day of such a competition as the day of a match`);
+ check(chipsOf(page).join()==='27 Feb – 3 Mar 2026'&&page.includes('Best wins')&&page.includes('· 27 Feb – 3 Mar 2026</span>'),'It is one entry in form, and best wins give its dates');
+ check(render('player/p1',final,'el').html.includes('27 Φεβ – 3 Μαρ 2026'),'The dates are given in Greek as well');
+ check(event.includes('The source does not say on which day each match was played')&&!event.includes('no day beside'),'The competition page says that the days are not known');
+ days('competition_dates','2026-03-01');
+ check(chipsOf(render('player/p1',final,'en').html).join()==='1–3 Mar 2026','Dates within one month name it once');
+ days('listing','2026-03-01');
+ check(chipsOf(render('player/p1',final,'en').html).join()==='3 Mar 2026','Any other reviewed day is shown as a day');
+}
 const unranked=structuredClone(insight);delete unranked.match_ranks;
 const plain=render('player/p1',unranked,'en').html;
 check(plain.includes('Score lines')&&!plain.includes('Best wins')&&!plain.includes('Opponent ranked higher'),'Ranking panels appear only when positions are known for the player\'s matches');
