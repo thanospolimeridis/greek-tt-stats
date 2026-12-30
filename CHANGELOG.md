@@ -4,6 +4,12 @@ What each public release of the site changed, newest first. `scripts/release.py`
 adds a section when a release is cut, one line per commit since the release
 before it. See "Releases and versions" in the README.
 
+## 1.33.0 — 2026-12-30
+
+- Add the four national finals of 2017-18, showing each competition's dates where no day is known
+- Keep a walkover of the 2018 final 106 as history, by the rule of the reviewed walkovers
+- Join four club abbreviations of the 2018 finals with their clubs, as approved
+
 ## 1.32.0 — 2026-12-30
 
 - Recover 502 singles of 2017-18 whose day the source gives outside their own row
