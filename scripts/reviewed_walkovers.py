@@ -7,7 +7,7 @@ is evidence about a fixture and creates no historical player appearances.
 import hashlib
 import json
 
-SHA256 = 'a95e1ddb9a85b7fe61739b61baf444d5343a23b34436a632b928133d2da3caf7'
+SHA256 = '31d60c7c6a80f85c010c2a913dd67b42fe8b3bffb45184acc3e10783ee9330a7'
 DUPLICATE = 'ttscore-game-214350'
 ORIGINAL = 'ttscore-game-195161'
 
@@ -86,12 +86,12 @@ def apply(data, spec):
                                                 statistics=False, results=[]))
         panel['results'].append(group_entry(matches.get(mid), r))
         excluded.add(mid)
-    require(len(reviewed) == 18 and len(excluded) == 25, 'group coverage')
+    require(len(reviewed) == 19 and len(excluded) == 26, 'group coverage')
     duplicate = duplicate_review(data, spec['duplicate_fixture'], matches)
     require(duplicate['event_id'] not in reviewed, 'duplicate event')
     reviewed[duplicate['event_id']] = duplicate
     excluded.update(row['id'] for row in duplicate['references'])
-    require(len(excluded) == 29, 'exclusion count')
+    require(len(excluded) == 30, 'exclusion count')
     ids = excluded | {row['original_id'] for row in duplicate['references']}
     fixtures = {f['id']: f for f in data['fixtures']}
     snapshot = [matches[x] for x in sorted(ids)] + [fixtures[DUPLICATE], fixtures[ORIGINAL]]

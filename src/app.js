@@ -592,7 +592,7 @@ function walkoverPanel(review,player){
   const refs=review.references.map(r=>`<li data-reference-id="${esc(r.id)}">${esc(r.id)} → ${esc(r.original_id)}</li>`).join('');
   return `${intro}<article class="white-panel"><h4>${datefmt(review.date)} · ${pair} · W.O. ${review.official.join('–')}</h4><p>${external(review.schedule,t('historySchedule'))} · ${external(review.sheet,t('historySheet'))}</p><p>${datefmt(review.original_date)} · ${event(review.original_event)} · ${external(review.original_sheet,t('earlierSheet'))}</p><ol>${refs}</ol></article>`;
  }
- const rows=results.map(r=>`<article class="white-panel" data-history-id="${esc(r.id)}"><h4>${datefmt(r.date)} · ${esc(r.category)} · W.O.</h4><p>${side(r.player1_id)} <strong>${r.score1}–${r.score2}</strong> ${side(r.player2_id)} <span class="smallmuted">(${r.games.map(g=>g.join('–')).join(', ')})</span></p><p>${external(r.source_url,t('historySchedule'))} · ${external(r.matrix_url,t('groupTable'))}</p></article>`).join('');
+ const rows=results.map(r=>`<article class="white-panel" data-history-id="${esc(r.id)}"><h4>${playday(r.date,review.event_id)} · ${esc(r.category)} · W.O.</h4><p>${side(r.player1_id)} <strong>${r.score1}–${r.score2}</strong> ${side(r.player2_id)} <span class="smallmuted">(${r.games.map(g=>g.join('–')).join(', ')})</span></p><p>${external(r.source_url,t('historySchedule'))} · ${external(r.matrix_url,t('groupTable'))}</p></article>`).join('');
  return player?`<details class="white-panel"><summary>${esc(t(title))} · ${results.length}</summary>${intro}${rows}</details>`:intro+rows;
 }
 

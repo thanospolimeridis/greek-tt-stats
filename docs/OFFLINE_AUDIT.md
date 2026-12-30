@@ -158,6 +158,10 @@ CSV files retain the scored rows. Both directions of the group matrix mark
 25 singles as walkovers and the standings omit them. Their historical
 entries preserve both links and the game scores.
 
+One more was added on 30 December 2026 by the same rule: game 50543 of the 2018 final
+106. Games 15040 (event 25) and 32893 (event 60) of 2017–18 meet it too; they are
+published and counted, and stay so until the archive's owner decides.
+
 Fixture 214350 on 31 March 2024 is an official 4–0 walkover. The attached
 sheet repeats all four pairings and scores from fixture 195161 on 3 March.
 The site retains the default and links each entry to the earlier one.

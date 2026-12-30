@@ -19,9 +19,9 @@ class WalkoverReview(unittest.TestCase):
 
     def test_scope_and_integrity(self):
         spec = review.load(self.path, self.requests, self.events)
-        self.assertEqual(len(spec['evidence']), 54)
-        self.assertEqual(len({row['id'] for row in spec['groups']}), 25)
-        self.assertEqual(len({row['event_id'] for row in spec['groups']}), 18)
+        self.assertEqual(len(spec['evidence']), 56)
+        self.assertEqual(len({row['id'] for row in spec['groups']}), 26)
+        self.assertEqual(len({row['event_id'] for row in spec['groups']}), 19)
         pairs = spec['duplicate_fixture']['references']
         self.assertEqual(len(pairs), 4)
         self.assertEqual(len({x for p in pairs for x in p}), 8)

@@ -807,6 +807,10 @@ check(!breakdown.includes('rating'),'The breakdown never calls official position
  check(chipsOf(page).join()==='27 Feb – 3 Mar 2026'&&page.includes('Best wins')&&page.includes('· 27 Feb – 3 Mar 2026</span>'),'It is one entry in form, and best wins give its dates');
  check(render('player/p1',final,'el').html.includes('27 Φεβ – 3 Μαρ 2026'),'The dates are given in Greek as well');
  check(event.includes('The source does not say on which day each match was played')&&!event.includes('no day beside'),'The competition page says that the days are not known');
+ final.walkovers={'ttscore-777':{event_id:'ttscore-777',reason:'group_walkover',statistics:false,results:[{id:'w1',date:'2026-03-03',category:'Men',player1_id:'p1',player2_id:'p2',score1:1,score2:3,games:[[3,11]],source_url:'https://app.ttscore.io/test',matrix_url:'https://app.ttscore.io/test'}]}};
+ const history=render('event/ttscore-777',final,'en');history.click('tab-historyTab');
+ check(history.html.includes('data-history-id="w1"><h4>27 Feb – 3 Mar 2026 ·'),'A walkover kept as history gives the dates too');
+ delete final.walkovers;
  days('competition_dates','2026-03-01');
  check(chipsOf(render('player/p1',final,'en').html).join()==='1–3 Mar 2026','Dates within one month name it once');
  days('listing','2026-03-01');
