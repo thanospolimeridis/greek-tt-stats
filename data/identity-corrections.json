@@ -1364,6 +1364,38 @@
       "to_name": "ΜΕΣ ΝΕΝΗΤΩΝ ΒΟΚΑΡΙΑ",
       "basis": "same_name_different_punctuation",
       "evidence": "The two names are identical once punctuation, spacing and accents are removed. This spelling appears only in the 2018 national finals of event 81 (3 team fixtures) and in no ranking snapshot; the two never meet in a fixture."
+    },
+    {
+      "from": "club-name-d74845d7958b416c",
+      "to": "club-name-8f8d97b99e0ab40d",
+      "from_name": "ΓΑΣΕ",
+      "to_name": "ΓΑΣ ΕΛΕΥΣΙΣ",
+      "basis": "reviewed_same_club",
+      "evidence": "One name is the other abbreviated or without a place name. This spelling comes only from the team sheets of event 81, the 2018 national finals (11 singles, 4 athletes, 3 team fixtures) and appears in no ranking snapshot; the two never meet in a fixture. 4 of its athletes also played under the kept name in 2017-18. Approved by the archive's owner on 2026-12-30."
+    },
+    {
+      "from": "club-name-5f43336818efee66",
+      "to": "club-name-82fe80414efa9691",
+      "from_name": "ΔΑΟΤ",
+      "to_name": "ΑΟ ΔΑΟ ΤΑΥΡΟΥ",
+      "basis": "reviewed_same_club",
+      "evidence": "One name is the other abbreviated or without a place name. This spelling comes only from the team sheets of event 81, the 2018 national finals (12 singles, 3 athletes, 3 team fixtures) and appears in no ranking snapshot; the two never meet in a fixture. 3 of its athletes also played under the kept name in 2017-18. Approved by the archive's owner on 2026-12-30."
+    },
+    {
+      "from": "club-name-443b8b1fdd4291f5",
+      "to": "club-name-872023083cc475ef",
+      "from_name": "ΑΟ ΤΑΤΑΥΛΑ",
+      "to_name": "ΑΟ ΤΑΤΑΥΛΑ ΚΩΝ/ΛΕΩΣ",
+      "basis": "reviewed_same_club",
+      "evidence": "One name is the other abbreviated or without a place name. This spelling comes only from the team sheets of event 81, the 2018 national finals (12 singles, 4 athletes, 3 team fixtures) and appears in no ranking snapshot; the two never meet in a fixture. 3 of its athletes also played under the kept name in 2017-18. Approved by the archive's owner on 2026-12-30."
+    },
+    {
+      "from": "club-name-2d1bd44031b09857",
+      "to": "club-name-d1a27f4c13448385",
+      "from_name": "ΜΓΣ ΕΘΝΙΚΟΣ ΑΛΕΞ/ΠΟΛΗΣ",
+      "to_name": "ΜΓΣ ΕΘΝΙΚΟΣ ΑΛΕΞΑΝΔΡΟΥΠΟΛΗΣ",
+      "basis": "reviewed_same_club",
+      "evidence": "One name is the other abbreviated or without a place name. This spelling comes only from the team sheets of event 81, the 2018 national finals (23 singles, 6 athletes, 6 team fixtures) and appears in no ranking snapshot; the two never meet in a fixture. 4 of its athletes also played under the kept name in 2017-18. Approved by the archive's owner on 2026-12-30."
     }
   ],
   "distinct": [
