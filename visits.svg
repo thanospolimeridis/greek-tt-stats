@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img">
-<title>Greek TT Archive · 86 visits through 2026-12-31 UTC</title>
+<title>Greek TT Archive · 88 visits through 2027-01-01 UTC</title>
 <desc>Daily page loads with a trailing seven-day average. The linked table contains exact counts.</desc>
 <rect width="960" height="360" rx="14" fill="#f5f8f8"/>
 <path fill="#102c38" d="M0 94V14Q0 0 14 0H946Q960 0 960 14V94Z"/>
 <text x="26.0" y="30" text-anchor="start" fill="#b8d5d9" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400">Since 5 Dec 2026</text>
-<text x="26.0" y="71" text-anchor="start" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">86</text>
+<text x="26.0" y="71" text-anchor="start" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">88</text>
 <text x="346.0" y="30" text-anchor="start" fill="#b8d5d9" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400">Last 7 days</text>
-<text x="346.0" y="71" text-anchor="start" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">13</text>
+<text x="346.0" y="71" text-anchor="start" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">15</text>
 <text x="634.0" y="30" text-anchor="start" fill="#b8d5d9" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400">Busiest day · 07 Dec</text>
 <text x="634.0" y="71" text-anchor="start" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">8</text>
 <path d="M318 18v58" stroke="#41616d"/>
 <path d="M606 18v58" stroke="#41616d"/>
-<polyline points="172.0,69.1 176.5,68.2 181.1,64.6 185.6,64.1 190.2,63.2 194.7,60.5 199.2,58.7 203.8,56.8 208.3,55.5 212.8,53.2 217.4,52.8 221.9,51.9 226.5,50.0 231.0,46.9 235.5,45.1 240.1,44.6 244.6,42.8 249.2,41.9 253.7,38.3 258.2,36.9 262.8,36.9 267.3,36.0 271.8,34.6 276.4,33.3 280.9,31.9 285.5,31.0 290.0,31.0" stroke="#8adfd2" fill="none" stroke-width="2.5"/>
+<polyline points="172.0,69.1 176.4,68.2 180.7,64.7 185.1,64.2 189.5,63.4 193.9,60.7 198.2,58.9 202.6,57.1 207.0,55.8 211.3,53.6 215.7,53.2 220.1,52.3 224.4,50.5 228.8,47.4 233.2,45.6 237.6,45.2 241.9,43.4 246.3,42.5 250.7,39.0 255.0,37.6 259.4,37.6 263.8,36.8 268.1,35.4 272.5,34.1 276.9,32.8 281.3,31.9 285.6,31.9 290.0,31.0" stroke="#8adfd2" fill="none" stroke-width="2.5"/>
 <rect x="26" y="115" width="14" height="14" rx="3" fill="#09877d"/>
 <text x="49.0" y="128" text-anchor="start" fill="#102c38" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600">Daily visits</text>
 <path d="M175 122h27" stroke="#af550c" stroke-width="4"/>
 <text x="212.0" y="128" text-anchor="start" fill="#102c38" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600">7-day average</text>
-<text x="932.0" y="128" text-anchor="end" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400">Through 31 Dec 2026 UTC</text>
+<text x="932.0" y="128" text-anchor="end" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400">Through 01 Jan 2027 UTC</text>
 <text x="62.0" y="315.0" text-anchor="end" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">0</text>
 <path d="M74 310.0H934" stroke="#d3dfe1"/>
 <text x="62.0" y="276.5" text-anchor="end" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">2</text>
@@ -27,43 +27,44 @@
 <path d="M74 194.5H934" stroke="#d3dfe1"/>
 <text x="62.0" y="161.0" text-anchor="end" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">8</text>
 <path d="M74 156.0H934" stroke="#d3dfe1"/>
-<rect x="78.30" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-05 · 2 visits</title></rect>
-<text x="89.9" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">05 Dec</text>
-<rect x="110.15" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-06 · 2 visits</title></rect>
-<rect x="142.00" y="156.00" width="23.25" height="154.00" rx="2" fill="#09877d"><title>2026-12-07 · 8 visits</title></rect>
-<rect x="173.86" y="290.75" width="23.25" height="19.25" rx="2" fill="#09877d"><title>2026-12-08 · 1 visits</title></rect>
-<text x="185.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">08 Dec</text>
-<rect x="205.71" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-09 · 2 visits</title></rect>
-<rect x="237.56" y="194.50" width="23.25" height="115.50" rx="2" fill="#09877d"><title>2026-12-10 · 6 visits</title></rect>
-<rect x="269.41" y="233.00" width="23.25" height="77.00" rx="2" fill="#09877d"><title>2026-12-11 · 4 visits</title></rect>
-<text x="281.0" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">11 Dec</text>
-<rect x="301.26" y="233.00" width="23.25" height="77.00" rx="2" fill="#09877d"><title>2026-12-12 · 4 visits</title></rect>
-<rect x="333.11" y="252.25" width="23.25" height="57.75" rx="2" fill="#09877d"><title>2026-12-13 · 3 visits</title></rect>
-<rect x="364.97" y="213.75" width="23.25" height="96.25" rx="2" fill="#09877d"><title>2026-12-14 · 5 visits</title></rect>
-<rect x="396.82" y="290.75" width="23.25" height="19.25" rx="2" fill="#09877d"><title>2026-12-15 · 1 visits</title></rect>
-<text x="408.4" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">15 Dec</text>
-<rect x="428.67" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-16 · 2 visits</title></rect>
-<rect x="460.52" y="233.00" width="23.25" height="77.00" rx="2" fill="#09877d"><title>2026-12-17 · 4 visits</title></rect>
-<rect x="492.37" y="175.25" width="23.25" height="134.75" rx="2" fill="#09877d"><title>2026-12-18 · 7 visits</title></rect>
-<text x="504.0" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">18 Dec</text>
-<rect x="524.23" y="233.00" width="23.25" height="77.00" rx="2" fill="#09877d"><title>2026-12-19 · 4 visits</title></rect>
-<rect x="556.08" y="290.75" width="23.25" height="19.25" rx="2" fill="#09877d"><title>2026-12-20 · 1 visits</title></rect>
-<rect x="587.93" y="233.00" width="23.25" height="77.00" rx="2" fill="#09877d"><title>2026-12-21 · 4 visits</title></rect>
-<text x="599.6" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">21 Dec</text>
-<rect x="619.78" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-22 · 2 visits</title></rect>
-<rect x="651.63" y="156.00" width="23.25" height="154.00" rx="2" fill="#09877d"><title>2026-12-23 · 8 visits</title></rect>
-<rect x="683.49" y="252.25" width="23.25" height="57.75" rx="2" fill="#09877d"><title>2026-12-24 · 3 visits</title></rect>
-<rect x="715.34" y="310.00" width="23.25" height="0.00" rx="2" fill="#09877d"><title>2026-12-25 · 0 visits</title></rect>
-<text x="727.0" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">25 Dec</text>
-<rect x="747.19" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-26 · 2 visits</title></rect>
-<rect x="779.04" y="252.25" width="23.25" height="57.75" rx="2" fill="#09877d"><title>2026-12-27 · 3 visits</title></rect>
-<rect x="810.89" y="252.25" width="23.25" height="57.75" rx="2" fill="#09877d"><title>2026-12-28 · 3 visits</title></rect>
-<text x="822.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">28 Dec</text>
-<rect x="842.74" y="252.25" width="23.25" height="57.75" rx="2" fill="#09877d"><title>2026-12-29 · 3 visits</title></rect>
-<rect x="874.60" y="271.50" width="23.25" height="38.50" rx="2" fill="#09877d"><title>2026-12-30 · 2 visits</title></rect>
-<rect x="906.45" y="310.00" width="23.25" height="0.00" rx="2" fill="#09877d"><title>2026-12-31 · 0 visits</title></rect>
-<text x="918.1" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">31 Dec</text>
-<polyline points="281.04,241.25 312.89,235.75 344.74,233.00 376.59,241.25 408.44,241.25 440.30,241.25 472.15,246.75 504.00,238.50 535.85,238.50 567.70,244.00 599.56,246.75 631.41,244.00 663.26,227.50 695.11,230.25 726.96,249.50 758.81,255.00 790.67,249.50 822.52,252.25 854.37,249.50 886.22,266.00 918.07,274.25" stroke="#fff" fill="none" stroke-width="6" stroke-linejoin="round"/>
-<polyline points="281.04,241.25 312.89,235.75 344.74,233.00 376.59,241.25 408.44,241.25 440.30,241.25 472.15,246.75 504.00,238.50 535.85,238.50 567.70,244.00 599.56,246.75 631.41,244.00 663.26,227.50 695.11,230.25 726.96,249.50 758.81,255.00 790.67,249.50 822.52,252.25 854.37,249.50 886.22,266.00 918.07,274.25" stroke="#af550c" fill="none" stroke-width="3.5" stroke-linejoin="round"/>
-<circle cx="918.07" cy="274.25" r="4" fill="#ffbc69" stroke="#934207" stroke-width="2"/>
+<rect x="78.15" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-05 · 2 visits</title></rect>
+<text x="89.4" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">05 Dec</text>
+<rect x="108.86" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-06 · 2 visits</title></rect>
+<rect x="139.57" y="156.00" width="22.42" height="154.00" rx="2" fill="#09877d"><title>2026-12-07 · 8 visits</title></rect>
+<rect x="170.29" y="290.75" width="22.42" height="19.25" rx="2" fill="#09877d"><title>2026-12-08 · 1 visits</title></rect>
+<text x="181.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">08 Dec</text>
+<rect x="201.00" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-09 · 2 visits</title></rect>
+<rect x="231.72" y="194.50" width="22.42" height="115.50" rx="2" fill="#09877d"><title>2026-12-10 · 6 visits</title></rect>
+<rect x="262.43" y="233.00" width="22.42" height="77.00" rx="2" fill="#09877d"><title>2026-12-11 · 4 visits</title></rect>
+<rect x="293.15" y="233.00" width="22.42" height="77.00" rx="2" fill="#09877d"><title>2026-12-12 · 4 visits</title></rect>
+<text x="304.4" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">12 Dec</text>
+<rect x="323.86" y="252.25" width="22.42" height="57.75" rx="2" fill="#09877d"><title>2026-12-13 · 3 visits</title></rect>
+<rect x="354.57" y="213.75" width="22.42" height="96.25" rx="2" fill="#09877d"><title>2026-12-14 · 5 visits</title></rect>
+<rect x="385.29" y="290.75" width="22.42" height="19.25" rx="2" fill="#09877d"><title>2026-12-15 · 1 visits</title></rect>
+<text x="396.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">15 Dec</text>
+<rect x="416.00" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-16 · 2 visits</title></rect>
+<rect x="446.72" y="233.00" width="22.42" height="77.00" rx="2" fill="#09877d"><title>2026-12-17 · 4 visits</title></rect>
+<rect x="477.43" y="175.25" width="22.42" height="134.75" rx="2" fill="#09877d"><title>2026-12-18 · 7 visits</title></rect>
+<rect x="508.15" y="233.00" width="22.42" height="77.00" rx="2" fill="#09877d"><title>2026-12-19 · 4 visits</title></rect>
+<text x="519.4" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">19 Dec</text>
+<rect x="538.86" y="290.75" width="22.42" height="19.25" rx="2" fill="#09877d"><title>2026-12-20 · 1 visits</title></rect>
+<rect x="569.57" y="233.00" width="22.42" height="77.00" rx="2" fill="#09877d"><title>2026-12-21 · 4 visits</title></rect>
+<rect x="600.29" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-22 · 2 visits</title></rect>
+<text x="611.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">22 Dec</text>
+<rect x="631.00" y="156.00" width="22.42" height="154.00" rx="2" fill="#09877d"><title>2026-12-23 · 8 visits</title></rect>
+<rect x="661.72" y="252.25" width="22.42" height="57.75" rx="2" fill="#09877d"><title>2026-12-24 · 3 visits</title></rect>
+<rect x="692.43" y="310.00" width="22.42" height="0.00" rx="2" fill="#09877d"><title>2026-12-25 · 0 visits</title></rect>
+<text x="703.6" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">25 Dec</text>
+<rect x="723.15" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-26 · 2 visits</title></rect>
+<rect x="753.86" y="252.25" width="22.42" height="57.75" rx="2" fill="#09877d"><title>2026-12-27 · 3 visits</title></rect>
+<rect x="784.58" y="252.25" width="22.42" height="57.75" rx="2" fill="#09877d"><title>2026-12-28 · 3 visits</title></rect>
+<rect x="815.29" y="252.25" width="22.42" height="57.75" rx="2" fill="#09877d"><title>2026-12-29 · 3 visits</title></rect>
+<text x="826.5" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">29 Dec</text>
+<rect x="846.00" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2026-12-30 · 2 visits</title></rect>
+<rect x="876.72" y="310.00" width="22.42" height="0.00" rx="2" fill="#09877d"><title>2026-12-31 · 0 visits</title></rect>
+<rect x="907.43" y="271.50" width="22.42" height="38.50" rx="2" fill="#09877d"><title>2027-01-01 · 2 visits</title></rect>
+<text x="918.6" y="337" text-anchor="middle" fill="#49636d" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400">01 Jan</text>
+<polyline points="273.64,241.25 304.36,235.75 335.07,233.00 365.79,241.25 396.50,241.25 427.21,241.25 457.93,246.75 488.64,238.50 519.36,238.50 550.07,244.00 580.79,246.75 611.50,244.00 642.21,227.50 672.93,230.25 703.64,249.50 734.36,255.00 765.07,249.50 795.79,252.25 826.50,249.50 857.21,266.00 887.93,274.25 918.64,268.75" stroke="#fff" fill="none" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="273.64,241.25 304.36,235.75 335.07,233.00 365.79,241.25 396.50,241.25 427.21,241.25 457.93,246.75 488.64,238.50 519.36,238.50 550.07,244.00 580.79,246.75 611.50,244.00 642.21,227.50 672.93,230.25 703.64,249.50 734.36,255.00 765.07,249.50 795.79,252.25 826.50,249.50 857.21,266.00 887.93,274.25 918.64,268.75" stroke="#af550c" fill="none" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="918.64" cy="268.75" r="4" fill="#ffbc69" stroke="#934207" stroke-width="2"/>
 </svg>
